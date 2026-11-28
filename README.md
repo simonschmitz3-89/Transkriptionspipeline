@@ -4,8 +4,9 @@
 
 Browser-Prototyp für die KI-gestützte Transkription historischer Archivalien. Eine einzige HTML-Datei, keine Installation.
 
-▶ **Direkt im Browser starten:** https://simonschmitz3-89.github.io/Transkriptionspipeline/
-⬇ **Herunterladen:** [`index.html`](https://github.com/simonschmitz3-89/Transkriptionspipeline/raw/main/index.html) speichern und doppelklicken.
+▶ **Projektseite mit Start-Knopf:** https://simonschmitz3-89.github.io/Transkriptionspipeline/
+▶ **Programm direkt:** https://simonschmitz3-89.github.io/Transkriptionspipeline/programm.html
+⬇ **Herunterladen:** [`programm.html`](https://github.com/simonschmitz3-89/Transkriptionspipeline/raw/main/programm.html) speichern und doppelklicken.
 
 Beide Wege führen immer zur neuesten Fassung. Der Prototyp wird laufend weiterentwickelt.
 
@@ -24,7 +25,7 @@ Die Cloud-Modelle sind kostenpflichtig und werden über das Konto des eingetrage
 Schlüssel gehören nie in dieses Repository.
 
 ## Ändern
-Nicht `index.html` bearbeiten, sondern `vorlage.html`, danach `python baue.py` ausführen.
+`index.html` ist die Projektseite. Das Programm nicht in `programm.html` bearbeiten, sondern in `vorlage.html`, danach `python baue.py programm.html` ausführen.
 `baue.py` setzt die Modellanweisungen aus `regeln/` und pdf.js aus `vendor/` ein.
 
 ## Fremdcode

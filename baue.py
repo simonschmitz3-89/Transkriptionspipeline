@@ -63,8 +63,9 @@ def main():
             sys.exit(f"{datei} enthält </script — kann nicht eingebettet werden")
         eingebettet += f'<script type="text/plain" id="{el_id}">{code}</script>\n'
     html = vorlage.replace(marke, daten).replace("<!--__PDFJS__-->", eingebettet)
-    (HIER / "index.html").write_text(html, encoding="utf-8")
-    print(f"index.html gebaut — Regelversion {version}, "
+    ziel = sys.argv[1] if len(sys.argv) > 1 else "index.html"   # öffentliches Repo: programm.html
+    (HIER / ziel).write_text(html, encoding="utf-8")
+    print(f"{ziel} gebaut — Regelversion {version}, "
           f"Nachkorrektur {version_k}, Systemprompt {len(regeln['systemprompt'])} Zeichen")
 
 
