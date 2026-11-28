@@ -23,7 +23,6 @@ Beide Wege führen immer zur neuesten Fassung. Der Prototyp wird laufend weitere
 ## Datenschutz und Kosten
 Die Seite läuft vollständig im Browser. Scans und Schlüssel gehen nur an die gewählten Dienste.
 Die Cloud-Modelle sind kostenpflichtig und werden über das Konto des eingetragenen Schlüssels abgerechnet.
-Schlüssel gehören nie in dieses Repository.
 
 ## Fremdcode
 pdf.js 3.11.174 (Mozilla, Apache-2.0), siehe `vendor/pdfjs-3.11.174/LICENSE`.
