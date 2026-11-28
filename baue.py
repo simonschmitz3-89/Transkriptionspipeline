@@ -1,0 +1,72 @@
+"""Baut lesemaschine/index.html aus vorlage.html und regeln/transkription.md.
+
+Aufruf (aus dem Repo-Ordner):  python lesemaschine/baue.py
+
+Setzt den freigegebenen Systemprompt, die beiden Abkürzungsmodi und den Nachkorrektur-Prompt
+(regeln/nachkorrektur.md) wörtlich ein, damit die
+Lesemaschine dieselben Regeln nutzt wie die Pipeline. Nach jeder neuen Regelversion erneut
+ausführen und index.html mit committen.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent
+# Im Projekt-Repo liegt regeln/ eine Ebene höher, im öffentlichen Repo „lesemaschine“ daneben.
+REGELORDNER = HIER / "regeln" if (HIER / "regeln").is_dir() else HIER.parent / "regeln"
+REGELN = REGELORDNER / "transkription.md"
+REGELN_K = REGELORDNER / "nachkorrektur.md"   # Stufe 4, wie pipeline/nachkorrektur.py
+
+
+def codeblock_nach(text: str, ueberschrift: str) -> str:
+    """Erster ```-Block nach der Zeile, die `ueberschrift` enthält."""
+    pos = text.find(ueberschrift)
+    if pos < 0:
+        sys.exit(f"Abschnitt nicht gefunden: {ueberschrift}")
+    m = re.search(r"```\n(.*?)\n```", text[pos:], re.S)
+    if not m:
+        sys.exit(f"Kein Codeblock nach: {ueberschrift}")
+    return m.group(1)
+
+
+def main():
+    md = REGELN.read_text(encoding="utf-8")
+    md_k = REGELN_K.read_text(encoding="utf-8")
+    version = re.search(r"\*\*Regelversion:\*\*\s*([\d.]+)", md).group(1)
+    version_k = re.search(r"\*\*Regelversion:\*\*\s*([\d.]+)", md_k).group(1)
+    regeln = {
+        "version": version,
+        "systemprompt": codeblock_nach(md, "## Systemprompt"),
+        "modi": {
+            "buchstabenbestand": codeblock_nach(md, "**Modus `buchstabenbestand`:**"),
+            "aufloesen": codeblock_nach(md, "**Modus `aufloesen`:**"),
+        },
+        "version_nachkorrektur": version_k,
+        "nachkorrektur": codeblock_nach(md_k, "## Systemprompt"),
+    }
+    for platzhalter in ("{PDF_SEITE}", "{JAHRHUNDERT}", "{ABKUERZUNGSMODUS}"):
+        if platzhalter not in regeln["systemprompt"]:
+            sys.exit(f"Platzhalter fehlt im Systemprompt: {platzhalter}")
+    vorlage = (HIER / "vorlage.html").read_text(encoding="utf-8")
+    marke = "/*__REGELN__*/null"
+    if marke not in vorlage:
+        sys.exit("Marke /*__REGELN__*/null fehlt in vorlage.html")
+    # </script> im Text würde den Skriptblock beenden — vorsorglich maskieren
+    daten = json.dumps(regeln, ensure_ascii=False, indent=1).replace("</", "<\\/")
+    # pdf.js (Apache-2.0) einbetten, damit PDFs ohne Zugriff auf ein CDN verarbeitet werden können
+    pdfjs = HIER / "vendor" / "pdfjs-3.11.174"
+    eingebettet = ""
+    for el_id, datei in (("pdfjsHaupt", "pdf.min.js"), ("pdfjsWorker", "pdf.worker.min.js")):
+        code = (pdfjs / datei).read_text(encoding="utf-8")
+        if "</script" in code.lower():
+            sys.exit(f"{datei} enthält </script — kann nicht eingebettet werden")
+        eingebettet += f'<script type="text/plain" id="{el_id}">{code}</script>\n'
+    html = vorlage.replace(marke, daten).replace("<!--__PDFJS__-->", eingebettet)
+    (HIER / "index.html").write_text(html, encoding="utf-8")
+    print(f"index.html gebaut — Regelversion {version}, "
+          f"Nachkorrektur {version_k}, Systemprompt {len(regeln['systemprompt'])} Zeichen")
+
+
+if __name__ == "__main__":
+    main()

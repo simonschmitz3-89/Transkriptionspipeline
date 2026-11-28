@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transkriptionspipeline — Prototyp (Fähigkeit 1)</title>
+<!--
+  Transkriptionspipeline — Browser-Prototyp der KI-Transkription (Fähigkeit 1)
+
+  NICHT index.html BEARBEITEN, sondern diese Vorlage (lesemaschine/vorlage.html) und danach
+  `python lesemaschine/baue.py` ausführen. baue.py setzt die freigegebenen Systemprompts aus
+  regeln/transkription.md (Stufe 3) und regeln/nachkorrektur.md (Stufe 4) ein, damit Pipeline
+  und Transkriptionspipeline dieselben Regeln nutzen.
+
+  Datenschutz: Die Seite läuft vollständig im Browser. Scans und Schlüssel gehen nur an die
+  gewählten Dienste (Google Vertex AI / Gemini-API, Anthropic, lokaler LM-Studio-Server).
+-->
+<style>
+  :root{
+    --papier:#f6f2ea; --karte:#fffdf8; --tinte:#2b2620; --blass:#6f665b; --linie:#ddd3c3;
+    --akzent:#7a3b1d; --akzent-hell:#f3e4d8; --gut:#2f6b3a; --gut-hell:#e3efe3;
+    --warn:#8a5a00; --warn-hell:#fbefd3; --stop:#9b2c2c; --stop-hell:#f7e1df;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--papier);color:var(--tinte);
+       font:16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif}
+  header{padding:28px 24px 18px;border-bottom:1px solid var(--linie);background:var(--karte)}
+  header .innen,main{max-width:1180px;margin:0 auto}
+  h1{font:600 28px/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px;letter-spacing:.2px}
+  h2{font:600 19px/1.3 Georgia,"Times New Roman",serif;margin:0 0 12px}
+  h3{font:600 15px/1.3 system-ui,sans-serif;margin:16px 0 8px}
+  .unter{color:var(--blass);margin:0}
+  .marke{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;
+         background:var(--akzent-hell);color:var(--akzent);margin-left:8px;vertical-align:middle;
+         font-family:system-ui,sans-serif;letter-spacing:0}
+  main{padding:20px 24px 60px}
+  .schritt{background:var(--karte);border:1px solid var(--linie);border-radius:10px;
+           padding:18px 20px;margin-bottom:16px}
+  .schritt h2 .nr{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;
+           background:var(--akzent);color:#fff;font:600 14px/1 system-ui;margin-right:8px;vertical-align:2px}
+  .gesperrt{opacity:.45;pointer-events:none}
+  label{display:block}
+  .zeile{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
+  .feld{min-width:180px}
+  .feld>span{display:block;font-size:13px;color:var(--blass);margin-bottom:3px}
+  input[type=number],input[type=text],input[type=password],select{
+    font:inherit;padding:7px 10px;border:1px solid var(--linie);border-radius:6px;background:#fff;
+    min-width:180px;color:var(--tinte)}
+  input:focus,select:focus,textarea:focus,button:focus,summary:focus{outline:2px solid var(--akzent);outline-offset:1px}
+  .haken{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+  .haken input{margin-top:4px}
+  .hinweis{border-radius:8px;padding:10px 14px;margin-top:12px;font-size:15px}
+  .hinweis.gut{background:var(--gut-hell);color:var(--gut)}
+  .hinweis.warn{background:var(--warn-hell);color:var(--warn)}
+  .hinweis.stop{background:var(--stop-hell);color:var(--stop)}
+  .hinweis.info{background:#eef0f3;color:#3b4652}
+  .tabelle{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--linie);vertical-align:top}
+  th{font-size:13px;color:var(--blass);font-weight:600}
+  td.zahl,th.zahl{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr.modell{cursor:pointer}
+  tr.modell:hover td{background:#faf5ee}
+  tr.modell.aus{opacity:.4;cursor:not-allowed}
+  tr.summe td{font-weight:600;border-bottom:2px solid var(--tinte)}
+  .empf{font-size:12px;background:var(--gut-hell);color:var(--gut);padding:1px 7px;border-radius:99px;margin-left:6px}
+  .teuer{font-size:12px;background:var(--warn-hell);color:var(--warn);padding:1px 7px;border-radius:99px;margin-left:6px}
+  button{font:inherit;border:1px solid var(--akzent);background:var(--akzent);color:#fff;
+         padding:9px 18px;border-radius:7px;cursor:pointer}
+  button.zweit{background:#fff;color:var(--akzent)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .ablage{border:2px dashed var(--linie);border-radius:10px;padding:26px;text-align:center;
+          color:var(--blass);background:#fffcf6;cursor:pointer}
+  .ablage.drueber{border-color:var(--akzent);background:var(--akzent-hell)}
+  .klein{font-size:13px;color:var(--blass)}
+  .mono{font-family:var(--mono)}
+  .anleitung{background:#faf7f1;border:1px solid var(--linie);border-radius:8px;padding:10px 14px;margin-top:12px}
+  .anleitung summary{cursor:pointer;color:var(--akzent);font-weight:600}
+  .anleitung ol{padding-left:22px;margin:10px 0}
+  .anleitung li{margin-bottom:7px}
+  .voranschlag{border:2px solid var(--akzent);border-radius:10px;padding:14px 16px;margin-top:14px;background:#fffaf4}
+  .voranschlag h3{margin-top:0;font-family:Georgia,serif;font-size:17px}
+  .fortschritt{height:8px;background:var(--linie);border-radius:99px;overflow:hidden;margin:12px 0 4px}
+  .fortschritt i{display:block;height:100%;width:0;background:var(--akzent);transition:width .3s}
+  .seite{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;
+         border-top:1px solid var(--linie);padding:14px 0}
+  .seite .bild{background:#e9e2d6;border-radius:6px;overflow:auto;max-height:620px}
+  .seite .bild img{display:block;width:100%;height:auto;cursor:zoom-in}
+  .seite .bild.gross img{width:220%;cursor:zoom-out}
+  .seite .text{display:flex;flex-direction:column;gap:6px}
+  .seite textarea{width:100%;flex:1;min-height:320px;max-height:620px;font:14px/1.55 var(--mono);
+         padding:10px;border:1px solid var(--linie);border-radius:6px;background:#fff;resize:vertical;color:var(--tinte)}
+  .seite pre.roh{white-space:pre-wrap;font:13px/1.5 var(--mono);background:#faf7f1;border:1px solid var(--linie);
+         border-radius:6px;padding:8px;max-height:300px;overflow:auto;margin:6px 0 0}
+  .seite .kopf{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+  .status{font-size:13px;padding:1px 8px;border-radius:99px;background:#eee;color:#555}
+  .status.ok{background:var(--gut-hell);color:var(--gut)}
+  .status.fehler{background:var(--stop-hell);color:var(--stop)}
+  .status.laeuft{background:var(--warn-hell);color:var(--warn)}
+  .ampel{font-size:13px;padding:1px 8px;border-radius:99px;margin-left:4px}
+  .ampel.gruen{background:var(--gut-hell);color:var(--gut)}
+  .ampel.gelb{background:var(--warn-hell);color:var(--warn)}
+  .ampel.rot{background:var(--stop-hell);color:var(--stop)}
+  .bericht{border:1px solid var(--linie);border-radius:10px;padding:14px 16px;margin:12px 0 8px;background:#fffcf6}
+  .bericht h3{margin-top:0}
+  .spalten{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 16px;margin:8px 0}
+  .spalten label{font-size:14px;display:flex;gap:6px;align-items:center}
+  details summary{cursor:pointer;color:var(--akzent)}
+  pre.prompt{white-space:pre-wrap;font:12.5px/1.5 var(--mono);background:#faf7f1;border:1px solid var(--linie);
+         border-radius:6px;padding:10px;max-height:340px;overflow:auto}
+  footer{max-width:1180px;margin:0 auto;padding:0 24px 40px;color:var(--blass);font-size:13px}
+  @media (max-width:760px){ .seite{grid-template-columns:1fr} h1{font-size:23px} }
+</style>
+</head>
+<body>
+<header><div class="innen">
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 0.6</span></h1>
+  <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
+</div></header>
+
+<main>
+
+<!-- 0 Schlüsseldatei -->
+<section class="schritt" id="s0">
+  <h2><span class="nr">🔑</span>Schlüsseldatei (optional)</h2>
+  <p class="klein">Eine Schlüsseldatei enthält Ihre Zugangsdaten (Google, Anthropic, lokaler Server), mit einem Passwort verschlüsselt (AES-256-GCM).
+    Ohne das Passwort ist sie wertlos. Legen Sie sie z. B. in Ihrem Google-Drive-Ordner ab und laden Sie sie hier, statt die Schlüssel jedes Mal einzutippen.</p>
+  <div class="zeile">
+    <label class="feld"><span>Schlüsseldatei (.lmkey)</span><input type="file" id="kfDatei" accept=".lmkey,.json,application/json"></label>
+    <label class="feld"><span>Passwort</span><input type="password" id="kfPasswort" autocomplete="off" style="min-width:220px"></label>
+    <button type="button" id="kfLaden">Entsperren</button>
+  </div>
+  <div id="kfMeldung" class="hinweis info" hidden></div>
+  <details class="anleitung">
+    <summary>Neue Schlüsseldatei erstellen</summary>
+    <ol>
+      <li>Unten in Schritt 3 (und ggf. 4) die Zugangsdaten eintragen: Dienst, Google-Schlüssel, Projekt-ID, Region, Anthropic-Schlüssel.
+        Schritt 3 öffnet sich erst nach der Datenschutzabfrage; dafür reicht ein Testjahr wie 1765.</li>
+      <li>Hier ein Passwort vergeben (mindestens 12 Zeichen, am besten ein Satz aus mehreren Wörtern) und wiederholen.</li>
+      <li>„Schlüsseldatei speichern“ klicken und die Datei in Ihren Drive-Ordner legen. Das Passwort nicht in denselben Ordner legen.</li>
+    </ol>
+    <div class="zeile">
+      <label class="feld"><span>OpenAI-Schlüssel (optional, für später)</span><input type="password" id="kfOpenai" autocomplete="off" placeholder="sk-…" style="min-width:220px"></label>
+      <label class="feld"><span>Transkribus-Zugang (optional, für später)</span><input type="password" id="kfTranskribus" autocomplete="off" style="min-width:220px"></label>
+    </div>
+    <p class="klein">Diese beiden nutzt die Transkriptionspipeline noch nicht; sie werden nur sicher mit abgelegt.</p>
+    <div class="zeile">
+      <label class="feld"><span>Neues Passwort</span><input type="password" id="kfNeu1" autocomplete="new-password" style="min-width:220px"></label>
+      <label class="feld"><span>Passwort wiederholen</span><input type="password" id="kfNeu2" autocomplete="new-password" style="min-width:220px"></label>
+      <button type="button" id="kfSpeichern">Schlüsseldatei speichern</button>
+    </div>
+    <p class="klein">Passwort vergessen? Dann ist die Datei nicht mehr zu öffnen; einfach eine neue erstellen. Wird ein Schlüssel bekannt,
+      ihn bei Google bzw. Anthropic löschen und neu anlegen, dann eine neue Datei erstellen. Die Datei hat Platz für weitere Dienste (z. B. Transkribus), sobald die Transkriptionspipeline sie unterstützt.</p>
+  </details>
+</section>
+
+<!-- 1 Datenschutz -->
+<section class="schritt" id="s1">
+  <h2><span class="nr">1</span>Datenschutzabfrage</h2>
+  <div class="zeile">
+    <label class="feld"><span>Entstehungszeit der Vorlage bis (Jahr)</span>
+      <input type="number" id="jahr" min="1000" max="2100" placeholder="z. B. 1765"></label>
+  </div>
+  <div style="margin-top:10px">
+    <label class="haken"><input type="checkbox" id="dsPerson"> Enthält personenbezogene Daten lebender oder möglicherweise lebender Personen</label>
+    <label class="haken"><input type="checkbox" id="dsKritis"> Betrifft kritische Infrastruktur</label>
+    <label class="haken"><input type="checkbox" id="dsUrh"> Enthält urheberrechtlich geschützte Werke</label>
+  </div>
+  <div id="dsErgebnis" class="hinweis info">Bitte das Jahr eintragen.</div>
+</section>
+
+<!-- 2 Vorlage -->
+<section class="schritt gesperrt" id="s2">
+  <h2><span class="nr">2</span>Angaben zur Vorlage</h2>
+  <div class="zeile">
+    <label class="feld"><span>Signatur / Bezeichnung (für die Ausgabedatei)</span>
+      <input type="text" id="signatur" placeholder="z. B. LHAKO Best. 1C Nr. 10625"></label>
+    <label class="feld"><span>Jahrhundert</span>
+      <select id="jh"><option>16. Jh.</option><option>17. Jh.</option><option selected>18. Jh.</option><option>19. Jh.</option></select></label>
+    <label class="feld"><span>Abkürzungen</span>
+      <select id="modus"><option value="buchstabenbestand">wie auf dem Blatt stehen lassen</option>
+        <option value="aufloesen">auflösen, Ergänzungen in { }</option></select></label>
+  </div>
+</section>
+
+<!-- 3 Erstlesung + Zugang -->
+<section class="schritt gesperrt" id="s3">
+  <h2><span class="nr">3</span>Modell für die Erstlesung</h2>
+  <p class="klein" style="margin-top:-4px">Empfehlungsliste aus dem Benchmark vom 22.11.2026 (65 eigene Testseiten, 16.–18. Jh., Regel 1.2).
+     CER = Zeichenfehlerrate, niedriger ist besser. Wörter≈ = sinngemäß richtig gelesene Wörter. Preise = Listenpreise je Seite.</p>
+  <div class="tabelle"><table>
+    <thead><tr><th></th><th>Modell</th><th class="zahl">CER</th><th class="zahl">Wörter≈</th><th class="zahl">≈ $/Seite</th><th>Ort</th></tr></thead>
+    <tbody id="modellListe"></tbody>
+  </table></div>
+
+  <div id="googleZugang">
+    <h3>Zugang zu Google</h3>
+    <div class="zeile">
+      <label class="feld"><span>Dienst</span>
+        <select id="dienst">
+          <option value="vertex" selected>Vertex AI (Google Cloud) — empfohlen</option>
+          <option value="aistudio">Gemini-API (Google AI Studio)</option>
+        </select></label>
+      <label class="feld"><span>Google-API-Schlüssel</span>
+        <input type="password" id="schluessel" autocomplete="off" placeholder="AIza…" style="min-width:280px"></label>
+      <label class="feld vertexFeld"><span>Projekt-ID (leer lassen bei Express-Modus)</span>
+        <input type="text" id="projekt" class="mono" placeholder="faehigkeit-1-transkription"></label>
+      <label class="feld vertexFeld"><span>Region</span>
+        <select id="region"><option value="global" selected>global</option><option value="eu">eu (EU-Multiregion)</option>
+          <option value="europe-west3">europe-west3 (Frankfurt)</option><option value="europe-west4">europe-west4 (Niederlande)</option></select></label>
+    </div>
+    <details class="anleitung" id="anleitungVertex">
+      <summary>So binden Sie Vertex AI ein (einmalig, ca. 10 Minuten)</summary>
+      <ol>
+        <li><strong>Projekt öffnen:</strong> <span class="mono">console.cloud.google.com</span> aufrufen und oben das Projekt wählen,
+            für die Pipeline <span class="mono">faehigkeit-1-transkription</span>, sonst ein neues anlegen. Die Projekt-ID steht im Projekt-Dashboard.</li>
+        <li><strong>Abrechnung prüfen:</strong> Menü „Abrechnung“. Ohne verknüpftes Rechnungskonto laufen keine Aufträge.
+            Vorhandenes Guthaben (Credits) wird zuerst verbraucht, danach wird das Konto belastet.</li>
+        <li><strong>Vertex AI API einschalten:</strong> „APIs &amp; Dienste“ → „Bibliothek“ → „Vertex AI API“ suchen → „Aktivieren“.</li>
+        <li><strong>Schlüssel anlegen:</strong> in Vertex AI Studio (heißt inzwischen teils „Agent Studio“) die Seite „API-Schlüssel“ öffnen → „Schlüssel erstellen“.
+            Alternativ „APIs &amp; Dienste“ → „Anmeldedaten“ → „Anmeldedaten erstellen“ → „API-Schlüssel“. Bietet Google
+            „API-Aufrufe über ein Dienstkonto authentifizieren“ an, das ankreuzen und ein Dienstkonto mit der Rolle „Vertex AI-Nutzer“ wählen.</li>
+        <li><strong>Schlüssel einschränken:</strong> beim Schlüssel „Schlüssel bearbeiten“ → „API-Einschränkungen“ → nur „Vertex AI API“ zulassen.
+            So kann der Schlüssel nichts anderes im Projekt auslösen.</li>
+        <li><strong>Budgetwarnung setzen:</strong> „Abrechnung“ → „Budgets und Benachrichtigungen“ → Budget anlegen, z. B. 20 €, mit E-Mail-Warnung bei 50/90/100 %.
+            Die Warnung stoppt nichts, meldet aber rechtzeitig.</li>
+        <li><strong>Hier eintragen:</strong> Schlüssel, Projekt-ID und Region in die Felder oben. Für Bestände, die in der EU bleiben sollen, Region „eu“ oder eine europäische Region wählen
+            (nicht jedes neue Modell ist in jeder Region verfügbar; dann meldet Google „nicht gefunden“).
+            Meldet Google mit Projekt-ID einen Berechtigungsfehler, das Feld Projekt-ID leeren und erneut versuchen.</li>
+      </ol>
+      <p class="klein"><strong>Ohne eigenes Projekt:</strong> Mit einem privaten Google-Konto gibt es den „Express-Modus“ von Vertex AI
+        (Vertex AI Studio → kostenlos testen). Er liefert direkt einen Schlüssel; dann Projekt-ID leer lassen.<br>
+        <strong>Sicherheit:</strong> Der Schlüssel ist wie ein Passwort zu einem Konto mit Abrechnung. Nicht weitergeben, nicht in E-Mails
+        oder ins Repo schreiben. Die Transkriptionspipeline speichert ihn nicht, außer Sie setzen unten den Haken (dann nur bis zum Schließen des Tabs).</p>
+    </details>
+    <label class="haken klein" id="merkenZeile"><input type="checkbox" id="merken"> Schlüssel für diesen Browser-Tab merken (wird beim Schließen gelöscht)</label>
+  </div>
+
+  <div id="lokalZugang" hidden>
+    <h3>Lokaler Server</h3>
+    <label class="feld"><span>Adresse des lokalen Servers (LM Studio)</span>
+      <input type="text" id="lokalUrl" value="http://127.0.0.1:1234" style="min-width:260px"></label>
+  </div>
+  <div class="zeile" style="margin-top:10px">
+    <label class="feld"><span>Modell-ID</span><input type="text" id="modellId" class="mono"></label>
+  </div>
+  <div id="modellHinweis" class="hinweis info" style="display:none"></div>
+</section>
+
+<!-- 4 Nachkorrektur -->
+<section class="schritt gesperrt" id="s4">
+  <h2><span class="nr">4</span>Nachkorrektur (optional)</h2>
+  <p class="klein" style="margin-top:-4px">Ein zweites Modell prüft die Erstlesung am Bild und verbessert nur, was es am Bild belegen kann (Stufe 4, Regel <span id="rvK"></span>).
+     Werte gemessen auf 23 Testseiten mit Carbon als Erstleser (23.11.2026). Haiku 5.5 und Sonnet 5.5 brachten keinen Gewinn und stehen deshalb nicht in der Liste.</p>
+  <div class="tabelle"><table>
+    <thead><tr><th></th><th>Nachkorrektur</th><th class="zahl">CER danach</th><th class="zahl">+ $/Seite</th><th>Ort</th></tr></thead>
+    <tbody id="korrekturListe"></tbody>
+  </table></div>
+  <div id="anthropicZugang" hidden>
+    <h3>Zugang zu Anthropic</h3>
+    <div class="zeile">
+      <label class="feld"><span>Anthropic-API-Schlüssel</span>
+        <input type="password" id="schluesselA" autocomplete="off" placeholder="sk-ant-…" style="min-width:280px"></label>
+    </div>
+    <details class="anleitung">
+      <summary>So bekommen Sie einen Anthropic-Schlüssel</summary>
+      <ol>
+        <li><span class="mono">console.anthropic.com</span> öffnen und anmelden (getrennt vom Claude-Abo; das Abo enthält keine API-Nutzung).</li>
+        <li>„Billing“: Guthaben aufladen (Vorkasse). Ist es aufgebraucht, bricht die Nachkorrektur mit einer Meldung ab, es entstehen keine Schulden.</li>
+        <li>„Limits“: monatliches Ausgabenlimit setzen.</li>
+        <li>„API Keys“ → „Create Key“, Schlüssel kopieren und hier einfügen. Er wird nur einmal angezeigt.</li>
+      </ol>
+    </details>
+  </div>
+  <div id="korrekturHinweis" class="hinweis info" style="display:none"></div>
+</section>
+
+<!-- 5 Scans + Kostenvoranschlag -->
+<section class="schritt gesperrt" id="s5">
+  <h2><span class="nr">5</span>Scans laden und Auftrag erteilen</h2>
+  <div class="zeile" style="margin-bottom:12px">
+    <label class="feld"><span>Nur diese Seiten bzw. Bilder (leer = alle)</span>
+      <input type="text" id="auswahl" placeholder="z. B. 1-10 oder 1-5, 8, 12-14" style="min-width:280px"></label>
+    <span class="klein" style="max-width:520px">Gezählt wird in der Reihenfolge der Liste: bei einem PDF die PDF-Seiten, bei einem Ordner die Bilder nach Dateinamen.
+      Bei mehreren Dateien wird durchgezählt. Die Auswahl lässt sich auch nach dem Laden noch ändern.</span>
+  </div>
+  <div class="ablage" id="ablage" tabindex="0" role="button">
+    <strong>PDF, Bilder oder ganzen Ordner hierher ziehen</strong> oder klicken zum Auswählen<br>
+    <span class="klein">JPG, PNG oder PDF · mehrere Dateien möglich · Reihenfolge = Dateiname</span>
+  </div>
+  <div class="zeile" style="margin-top:8px"><button type="button" id="ordnerBtn" class="zweit">Ordner auswählen …</button>
+    <span class="klein" style="max-width:640px">Im Auswahlfenster zeigt der Browser nur Ordner, nicht die Bilder darin, der Ordner wirkt also leer.
+      Ordner einfach markieren und „Hochladen“ klicken. Trotz des Wortes wird nichts hochgeladen: Die Dateien bleiben auf dem Rechner, bis Sie einen Auftrag erteilen.</span></div>
+  <input type="file" id="dateien" multiple accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
+  <input type="file" id="ordner" webkitdirectory multiple hidden>
+  <p id="dateiInfo" class="klein"></p>
+  <div class="zeile">
+    <button id="voranschlagBtn" disabled>Kostenvoranschlag erstellen</button>
+    <span id="fehltNoch" class="klein"></span>
+  </div>
+
+  <div class="voranschlag" id="voranschlag" hidden>
+    <h3>Kostenvoranschlag</h3>
+    <div class="tabelle"><table>
+      <thead><tr><th>Posten</th><th>Modell</th><th class="zahl">Seiten</th><th class="zahl">$/Seite</th><th class="zahl">Summe $</th><th>Abrechnung über</th></tr></thead>
+      <tbody id="voranschlagZeilen"></tbody>
+    </table></div>
+    <p class="klein" id="voranschlagNote"></p>
+    <div class="zeile">
+      <label class="feld"><span>Kostenbremse: anhalten bei (USD)</span><input type="number" id="bremse" min="0" step="0.01"></label>
+    </div>
+    <label class="haken" id="kenntnisZeile"><input type="checkbox" id="kenntnis"> <span id="kenntnisText"></span></label>
+    <div class="zeile" style="margin-top:8px">
+      <button id="start" disabled>Auftrag kostenpflichtig erteilen</button>
+      <button id="stopp" class="zweit" disabled>Anhalten</button>
+    </div>
+  </div>
+  <div class="fortschritt"><i id="balken"></i></div>
+  <div id="laufInfo" class="klein"></div>
+</section>
+
+<!-- 6 Ergebnis -->
+<section class="schritt gesperrt" id="s6">
+  <h2><span class="nr">6</span>Ergebnis prüfen und speichern</h2>
+  <p class="klein" style="margin-top:-4px">Der Text ist bearbeitbar. Was Sie ändern, geht in die Ausgabe ein. Klick ins Bild vergrößert.</p>
+  <div class="zeile" style="margin-bottom:6px">
+    <button id="dlTxt" disabled>Volltext speichern (.txt)</button>
+    <button id="dlDocx" disabled>Word-Datei (.docx)</button>
+    <button id="dlJson" class="zweit" disabled>Mit Herkunftsangaben (.json)</button>
+    <label class="haken" style="margin:0"><input type="checkbox" id="geprueft"> Text wurde von mir redaktionell geprüft</label>
+  </div>
+  <div class="bericht" id="bericht" hidden>
+    <h3>Prüfbericht</h3>
+    <div id="berichtKurz" class="klein" style="font-size:15px;color:inherit"></div>
+    <div class="zeile" style="margin-top:10px">
+      <button id="dlBericht">Prüfbericht speichern (.txt)</button>
+    </div>
+    <h3 style="margin-top:16px">Tabelle zum Katalogisieren (.csv)</h3>
+    <p class="klein" style="margin:0 0 6px">Feste, einheitliche Spalten: Berichte mehrerer Aufträge lassen sich untereinander in eine Tabelle kopieren.
+      Ohne Kopfzeile speichern, um an eine bestehende Tabelle anzuhängen. Die Einstellungen merkt sich der Browser.</p>
+    <div class="zeile">
+      <label class="feld"><span>Eine Zeile je</span>
+        <select id="csvEbene"><option value="auftrag">Auftrag (Übersicht)</option><option value="seite">Seite (Einzelwerte)</option></select></label>
+      <label class="feld"><span>Trennzeichen</span>
+        <select id="csvTrenn"><option value=";">Semikolon (Excel, deutsch)</option><option value=",">Komma</option><option value="\t">Tabulator</option></select></label>
+      <label class="haken" style="margin:0 0 8px"><input type="checkbox" id="csvKopf" checked> mit Kopfzeile</label>
+    </div>
+    <details><summary class="klein">Spalten auswählen</summary><div class="spalten" id="csvSpalten"></div></details>
+    <div class="zeile" style="margin-top:10px"><button id="dlCsv" class="zweit">CSV speichern</button></div>
+  </div>
+  <div id="seiten"></div>
+</section>
+
+<section class="schritt">
+  <details><summary>Welche Regeln bekommen die Modelle? (Erstlesung Regel <span id="rv"></span>, Nachkorrektur Regel <span id="rvK2"></span>)</summary>
+    <h3>Erstlesung (Stufe 3)</h3><pre class="prompt" id="promptAnsicht"></pre>
+    <h3>Nachkorrektur (Stufe 4, wird an die Regeln der Erstlesung angehängt)</h3><pre class="prompt" id="promptAnsichtK"></pre></details>
+</section>
+</main>
+
+<footer>
+  Prototyp zur Vorstellung in der KI-AG. Läuft vollständig im Browser; Scans und Schlüssel gehen nur an die gewählten Dienste.
+  Die Nutzung der Cloud-Modelle ist kostenpflichtig und wird über das hinterlegte Konto abgerechnet.
+  KI-Ausgaben sind nach EU-KI-Verordnung als KI-generiert gekennzeichnet. Quelltext und neueste Fassung: <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline">github.com/simonschmitz3-89/Transkriptionspipeline</a>.
+</footer>
+
+<!--__PDFJS__-->
+<script>
+/* ===== Regeln (von baue.py aus regeln/transkription.md und regeln/nachkorrektur.md eingesetzt) ===== */
+const REGELN = /*__REGELN__*/null;
+
+/* ===== Preise (Listenpreise $ je 1 Mio. Tokens, Denk-Tokens zählen als Ausgabe; aus pipeline/preise.json) ===== */
+const vorDez = ()=> new Date() < new Date("2026-12-01");
+const PREIS = {
+  "gemini-4":   ()=> vorDez() ? [2,10] : [4,20],   // Einführungspreis bis 30.11.2026
+  "flash-lite": ()=> [0.10,0.40],
+  "opus":       ()=> [4,20],
+  "fable":      ()=> [8,40],
+  "lokal":      ()=> [0,0]
+};
+
+/* ===== Erstlesung: Empfehlungsliste (Benchmark 22.11.2026) =====
+   seite: gemessene Listenkosten je Seite bei Einführungspreis (für den Kostenvoranschlag). */
+const MODELLE = [
+  {key:"carbon", name:"Gemini 4 Carbon", stufe:"low", id:"gemini-4-carbon", familie:"Gemini", cer:"6,8 %", woerter:"≈ 88 %",
+   ort:"cloud", empf:true, preis:PREIS["gemini-4"], seite:0.013, skaliert:true,
+   info:"Grundlinie der Pipeline: bestes Verhältnis von Genauigkeit und Kosten."},
+  {key:"argon", name:"Gemini 4 Argon", stufe:"low", id:"gemini-4-argon", familie:"Gemini", cer:"7,2 %", woerter:"≈ 88 %",
+   ort:"cloud", preis:PREIS["gemini-4"], seite:0.013, skaliert:true,
+   info:"Gleichauf mit Carbon, gleiche Kosten."},
+  {key:"lite", name:"Gemini 3.1 Flash Lite", stufe:"", id:"gemini-3.1-flash-lite", familie:"Gemini", cer:"27,0 %", woerter:"≈ 56 %",
+   ort:"cloud", preis:PREIS["flash-lite"], seite:0.002,
+   info:"Sehr günstig, aber viele Lesefehler. Nur für einen schnellen Überblick."},
+  {key:"lokal", name:"Lokales Modell (LM Studio)", stufe:"", id:"qwen3-vl-30b-a3b-instruct", familie:"lokal", cer:"–", woerter:"–",
+   ort:"lokal", preis:PREIS["lokal"], seite:0,
+   info:"Noch nicht gegen die Testseiten gemessen (Block C). In LM Studio muss „Enable CORS“ eingeschaltet sein. Scans verlassen den Rechner nicht."}
+];
+
+/* ===== Nachkorrektur (A1, 23 Screening-Seiten, Carbon als Erstleser) ===== */
+const KORREKTOREN = [
+  {key:"aus", name:"Keine Nachkorrektur", cer:"6,9 %", seite:0, ort:"–", empf:true,
+   info:"Carbon allein ist derzeit der Preis-Leistungs-Sieger."},
+  {key:"opus", name:"Claude Opus 5.5", anbieter:"anthropic", id:"claude-opus-5-5", effort:"medium", familie:"Claude",
+   cer:"6,3 %", seite:0.083, preis:PREIS.opus, ort:"Anthropic",
+   info:"Andere Modellfamilie (#14). Bringt 0,6 Punkte, kostet etwa das Siebenfache der Erstlesung."},
+  {key:"fable", name:"Claude Fable 5.2", anbieter:"anthropic", id:"claude-fable-5-2", effort:"medium", familie:"Claude",
+   cer:"5,4 %", seite:0.11, preis:PREIS.fable, ort:"Anthropic", teuer:true,
+   info:"Beste Nachkorrektur ohne Transkribus. Für den Massenbetrieb zu teuer (Entscheidung 22.11.)."},
+  {key:"argon", name:"Gemini 4 Argon", anbieter:"google", id:"gemini-4-argon", stufe:"low", familie:"Gemini",
+   cer:"6,6 %", seite:0.013, skaliert:true, preis:PREIS["gemini-4"], ort:"Google",
+   info:"Kein zweiter Schlüssel nötig. Gleiche Familie wie Carbon, daher kaum Gewinn (nur als Test, Ausnahme von #14)."}
+];
+
+const GRENZJAHR = 1870;
+const ZEITLIMIT_MS = 600000;
+const MAX_TOKENS = 32000;
+const NUTZERTEXT = "Transkribiere diese Seite nach den Regeln.";
+const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Denkaufwand)
+
+/* ===== Zustand ===== */
+let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
+const WERKZEUG = "Transkriptionspipeline 0.6";
+const $ = (id)=>document.getElementById(id);
+
+/* ===== Schritt 1: Datenschutz ===== */
+function pruefeDatenschutz(){
+  const j = parseInt($("jahr").value,10);
+  const box = $("dsErgebnis");
+  const flags = [["dsPerson","personenbezogene Daten"],["dsKritis","kritische Infrastruktur"],["dsUrh","urheberrechtlich geschützte Werke"]]
+                .filter(([id])=>$(id).checked).map(([,t])=>t);
+  if(!j){ box.className="hinweis info"; box.textContent="Bitte das Jahr eintragen."; sperre(true); return; }
+  const gruende = [];
+  if(j > GRENZJAHR) gruende.push(`Entstehung nach ${GRENZJAHR}`);
+  gruende.push(...flags);
+  nurLokal = gruende.length > 0;
+  if(nurLokal){
+    box.className="hinweis stop";
+    box.innerHTML = `<strong>Nur lokale Verarbeitung.</strong> Grund: ${gruende.join(", ")}. Cloud-Modelle und Cloud-Nachkorrektur sind gesperrt; die Scans dürfen den Rechner nicht verlassen.`;
+  } else {
+    box.className="hinweis gut";
+    box.innerHTML = `<strong>Cloud-Verarbeitung zulässig.</strong> Vorlage bis ${j}, keine Schutzgründe angegeben.`;
+  }
+  $("jh").value = j<1600?"16. Jh.": j<1700?"17. Jh.": j<1800?"18. Jh.":"19. Jh.";
+  sperre(false);
+  zeigeModelle(); zeigeKorrektoren();
+}
+function sperre(an){ ["s2","s3","s4"].forEach(s=>$(s).classList.toggle("gesperrt",an)); aktualisiere(); }
+["jahr","dsPerson","dsKritis","dsUrh"].forEach(id=>$(id).addEventListener("input",pruefeDatenschutz));
+
+/* ===== Hilfen Kosten ===== */
+function geld(x){ return x.toLocaleString("de-DE",{minimumFractionDigits:3,maximumFractionDigits:3}); }
+function geld2(x){ return x.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+const proSeite = (m)=> m.seite * (m.skaliert && !vorDez() ? 2 : 1);
+
+/* ===== Schritt 3: Erstlesung ===== */
+function zeigeModelle(){
+  const tb = $("modellListe"); tb.innerHTML="";
+  MODELLE.forEach(m=>{
+    const erlaubt = nurLokal ? m.ort==="lokal" : true;
+    const tr = document.createElement("tr");
+    tr.className = "modell" + (erlaubt?"":" aus");
+    tr.innerHTML = `<td><input type="radio" name="modell" value="${m.key}" ${erlaubt?"":"disabled"} aria-label="${m.name}"></td>
+      <td><strong>${m.name}</strong>${m.empf?'<span class="empf">empfohlen</span>':""}<br><span class="klein">${m.info}</span></td>
+      <td class="zahl">${m.cer}</td><td class="zahl">${m.woerter}</td>
+      <td class="zahl">${m.ort==="lokal"?"0":geld(proSeite(m))}</td><td>${m.ort==="lokal"?"Ihr Rechner":"Google"}</td>`;
+    if(erlaubt) tr.addEventListener("click",()=>waehle(m.key));
+    tb.appendChild(tr);
+  });
+  waehle(nurLokal ? "lokal" : (gewaehlt && gewaehlt.ort==="cloud" ? gewaehlt.key : "carbon"));
+}
+function waehle(key){
+  gewaehlt = MODELLE.find(m=>m.key===key);
+  document.querySelectorAll('input[name=modell]').forEach(r=>r.checked = r.value===key);
+  $("modellId").value = gewaehlt.id;
+  const h = $("modellHinweis"); h.style.display="block";
+  if(gewaehlt.ort==="lokal"){ h.className="hinweis info"; h.textContent="Lokaler Betrieb: Die Scans gehen nur an den LM-Studio-Server auf diesem Rechner. Kostenlos, aber auf der Laptop-Hardware dauert eine Seite mehrere Minuten."; }
+  else { h.className="hinweis warn"; h.innerHTML="<strong>Kostenpflichtig:</strong> Jede Seite wird über das Google-Konto des Schlüssels abgerechnet. Vor dem Start erstellt die Transkriptionspipeline einen Kostenvoranschlag."; }
+  if(korrektor.key!=="aus") waehleKorrektor(korrektor.key);
+  zugangAnzeigen(); aktualisiere();
+}
+function brauchtGoogle(){ return (gewaehlt && gewaehlt.ort==="cloud") || korrektor.anbieter==="google"; }
+function zugangAnzeigen(){
+  $("googleZugang").hidden = !brauchtGoogle();
+  $("lokalZugang").hidden = !(gewaehlt && gewaehlt.ort==="lokal");
+  const vertex = $("dienst").value==="vertex";
+  document.querySelectorAll(".vertexFeld").forEach(e=>e.hidden=!vertex);
+  $("anleitungVertex").hidden = !vertex;
+  $("anthropicZugang").hidden = korrektor.anbieter!=="anthropic";
+}
+$("dienst").addEventListener("change",()=>{ zugangAnzeigen(); aktualisiere(); });
+
+/* ===== Schritt 4: Nachkorrektur ===== */
+function zeigeKorrektoren(){
+  const tb = $("korrekturListe"); tb.innerHTML="";
+  KORREKTOREN.forEach(k=>{
+    const erlaubt = !nurLokal || k.key==="aus";
+    const tr = document.createElement("tr");
+    tr.className = "modell" + (erlaubt?"":" aus");
+    tr.innerHTML = `<td><input type="radio" name="korr" value="${k.key}" ${erlaubt?"":"disabled"} aria-label="${k.name}"></td>
+      <td><strong>${k.name}</strong>${k.empf?'<span class="empf">empfohlen</span>':""}${k.teuer?'<span class="teuer">teuer</span>':""}<br><span class="klein">${k.info}</span></td>
+      <td class="zahl">${k.cer}</td><td class="zahl">${k.seite?geld(proSeite(k)):"–"}</td><td>${k.ort}</td>`;
+    if(erlaubt) tr.addEventListener("click",()=>waehleKorrektor(k.key));
+    tb.appendChild(tr);
+  });
+  waehleKorrektor(nurLokal ? "aus" : korrektor.key);
+}
+function waehleKorrektor(key){
+  korrektor = KORREKTOREN.find(k=>k.key===key);
+  document.querySelectorAll('input[name=korr]').forEach(r=>r.checked = r.value===key);
+  const h = $("korrekturHinweis");
+  h.style.display = korrektor.key==="aus" ? "none" : "block";
+  if(korrektor.key!=="aus"){
+    const gleich = gewaehlt && korrektor.familie===gewaehlt.familie;
+    h.className = "hinweis " + (gleich ? "warn" : "info");
+    h.innerHTML = gleich
+      ? "<strong>Gleiche Modellfamilie wie die Erstlesung.</strong> Ein Modell derselben Familie macht oft dieselben Fehler (Kernentscheidung #14); erwarten Sie wenig Gewinn."
+      : `Die Nachkorrektur verdoppelt ungefähr die Laufzeit je Seite und kostet zusätzlich ≈ ${geld(proSeite(korrektor))} $ je Seite. Die Rohlesung bleibt zum Vergleich erhalten.`;
+  }
+  zugangAnzeigen(); aktualisiere();
+}
+
+/* Schlüssel nur auf Wunsch im Tab merken */
+const MERKEN = [["schluessel","lm_g"],["schluesselA","lm_a"],["projekt","lm_p"]];
+function merkeSchluessel(){
+  try{ MERKEN.forEach(([id,k])=> $("merken").checked ? sessionStorage.setItem(k,$(id).value) : sessionStorage.removeItem(k)); }catch(e){}
+}
+try{ MERKEN.forEach(([id,k])=>{ const v=sessionStorage.getItem(k); if(v){ $(id).value=v; $("merken").checked=true; } }); }catch(e){}
+["schluessel","schluesselA","projekt","region","modellId"].forEach(id=>$(id).addEventListener("input",()=>{ merkeSchluessel(); aktualisiere(); }));
+$("merken").addEventListener("change",merkeSchluessel);
+
+/* ===== Schlüsseldatei (verschlüsselt mit PBKDF2-SHA256 + AES-256-GCM) ===== */
+const KF_FELDER = ["dienst","schluessel","projekt","region","schluesselA","lokalUrl"];
+const KF_ITER = 600000;
+const b64 = u8 => btoa(String.fromCharCode(...u8));
+const unb64 = t => Uint8Array.from(atob(t), c=>c.charCodeAt(0));
+async function kfSchluessel(passwort, salz){
+  const roh = await crypto.subtle.importKey("raw", new TextEncoder().encode(passwort), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", hash:"SHA-256", salt:salz, iterations:KF_ITER}, roh, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+function kfMeldung(text, art){ const m=$("kfMeldung"); m.hidden=false; m.className="hinweis "+art; m.textContent=text; }
+$("kfSpeichern").addEventListener("click", async ()=>{
+  const p1=$("kfNeu1").value, p2=$("kfNeu2").value;
+  if(p1.length<12) return kfMeldung("Das Passwort muss mindestens 12 Zeichen haben.","warn");
+  if(p1!==p2) return kfMeldung("Die beiden Passwörter stimmen nicht überein.","warn");
+  const inhalt = {}; KF_FELDER.forEach(id=>{ const v=$(id).value; if(v) inhalt[id]=v; });
+  if(!inhalt.schluessel && !inhalt.schluesselA && !$("kfOpenai").value) return kfMeldung("Es ist noch kein Schlüssel eingetragen (Schritt 3 bzw. 4).","warn");
+  inhalt.weitere = {};  /* künftige Dienste */
+  if($("kfOpenai").value) inhalt.weitere.openai=$("kfOpenai").value;
+  if($("kfTranskribus").value) inhalt.weitere.transkribus=$("kfTranskribus").value;
+  const salz = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await kfSchluessel(p1, salz);
+  const geheim = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv}, k, new TextEncoder().encode(JSON.stringify(inhalt))));
+  const datei = {format:"transkriptionspipeline-schluesseldatei", version:1, erstellt:new Date().toISOString().slice(0,10),
+    kdf:"PBKDF2-SHA256", iterationen:KF_ITER, salz:b64(salz), iv:b64(iv), daten:b64(geheim)};
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(datei,null,1)],{type:"application/json"}));
+  a.download="transkriptionspipeline-zugang.lmkey"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  $("kfNeu1").value=$("kfNeu2").value=$("kfOpenai").value=$("kfTranskribus").value="";
+  kfMeldung("Schlüsseldatei gespeichert (Download-Ordner). Jetzt in den Drive-Ordner verschieben.","gut");
+});
+$("kfLaden").addEventListener("click", async ()=>{
+  const f=$("kfDatei").files[0];
+  if(!f) return kfMeldung("Bitte zuerst die Schlüsseldatei auswählen.","warn");
+  let d; try{ d=JSON.parse(await f.text()); }catch(e){ return kfMeldung("Das ist keine gültige Schlüsseldatei.","warn"); }
+  if(!["transkriptionspipeline-schluesseldatei","lesemaschine-schluesseldatei"].includes(d.format)) return kfMeldung("Das ist keine Schlüsseldatei der Transkriptionspipeline.","warn");
+  let inhalt;
+  try{
+    const k = await kfSchluessel($("kfPasswort").value, unb64(d.salz));
+    inhalt = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(d.iv)}, k, unb64(d.daten))));
+  }catch(e){ return kfMeldung("Passwort falsch oder Datei beschädigt.","warn"); }
+  KF_FELDER.forEach(id=>{ if(inhalt[id]!==undefined) $(id).value=inhalt[id]; });
+  const w=inhalt.weitere||{}; if(w.openai) $("kfOpenai").value=w.openai; if(w.transkribus) $("kfTranskribus").value=w.transkribus;
+  $("kfPasswort").value="";
+  zugangAnzeigen(); merkeSchluessel(); aktualisiere();
+  const welche=[inhalt.schluessel&&"Google", inhalt.schluesselA&&"Anthropic", inhalt.lokalUrl&&"lokaler Server", (inhalt.weitere||{}).openai&&"OpenAI", (inhalt.weitere||{}).transkribus&&"Transkribus"].filter(Boolean).join(", ");
+  kfMeldung("Entsperrt: "+welche+". Die Zugangsdaten stehen jetzt in Schritt 3/4 (nur in diesem Tab, nichts wird gespeichert).","gut");
+});
+
+/* ===== Schritt 5: Dateien ===== */
+const ablage = $("ablage");
+ablage.addEventListener("click",()=>$("dateien").click());
+ablage.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("dateien").click(); }});
+ablage.addEventListener("dragover",e=>{e.preventDefault();ablage.classList.add("drueber");});
+ablage.addEventListener("dragleave",()=>ablage.classList.remove("drueber"));
+ablage.addEventListener("drop",async e=>{ e.preventDefault(); ablage.classList.remove("drueber");
+  // Ordner: Einträge rekursiv einlesen (Chrome/Edge/Firefox), sonst die einzelnen Dateien
+  const eintraege = [...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if(eintraege.some(x=>x.isDirectory)){
+    $("dateiInfo").textContent = "Lese Ordner …";
+    const dateien = []; for(const x of eintraege) await sammle(x, dateien);
+    ladeDateien(dateien);
+  } else ladeDateien([...e.dataTransfer.files]);
+});
+async function sammle(eintrag, ziel){
+  if(eintrag.isFile){ ziel.push(await new Promise((ok,nein)=>eintrag.file(f=>{ f.pfad = eintrag.fullPath; ok(f); }, nein))); return; }
+  const leser = eintrag.createReader();
+  for(;;){ const teil = await new Promise((ok,nein)=>leser.readEntries(ok,nein)); if(!teil.length) break; for(const x of teil) await sammle(x, ziel); }
+}
+$("dateien").addEventListener("change",e=>ladeDateien([...e.target.files]));
+$("ordnerBtn").addEventListener("click",()=>$("ordner").click());
+$("ordner").addEventListener("change",e=>ladeDateien([...e.target.files]));
+
+/* Seitenauswahl „1-5, 8, 12-14“ → Menge der Nummern (null = alle) */
+function leseAuswahl(text){
+  text = (text||"").trim(); if(!text) return {menge:null, text:""};
+  const menge = new Set();
+  for(const teil of text.split(/[,;\s]+/).filter(Boolean)){
+    const m = teil.match(/^(\d+)(?:[-–](\d+))?$/);
+    if(!m) return {fehler:`„${teil}“ ist keine gültige Angabe. Beispiel: 1-5, 8, 12-14`};
+    const a=+m[1], b=m[2]?+m[2]:a;
+    if(a<1 || b<a) return {fehler:`„${teil}“: Bereich muss bei 1 oder höher beginnen und aufsteigend sein`};
+    if(b-a>100000) return {fehler:`„${teil}“ ist zu groß`};
+    for(let i=a;i<=b;i++) menge.add(i);
+  }
+  return {menge, text};
+}
+let letzteDateien = [], vorlageGesamt = 0, auswahlText = "", ladeNr = 0, laedt = false, auswahlGeaendert = false;
+$("auswahl").addEventListener("change",()=>{ if(letzteDateien.length) ladeDateien(letzteDateien); });
+$("auswahl").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); if(letzteDateien.length) ladeDateien(letzteDateien); }});
+$("auswahl").addEventListener("input",()=>{ auswahlGeaendert = letzteDateien.length>0 && $("auswahl").value.trim()!==auswahlText; aktualisiere(); });
+const istScan = (f)=> /^image\/(jpeg|png|webp)$|^application\/pdf$/.test(f.type) || /\.(jpe?g|png|webp|pdf)$/i.test(f.name);
+const istPdf = (f)=> f.type==="application/pdf" || /\.pdf$/i.test(f.name);
+
+async function ladeDateien(liste){
+  if(laeuft) return;
+  const aw = leseAuswahl($("auswahl").value);
+  if(aw.fehler){ $("dateiInfo").textContent = "Seitenauswahl: " + aw.fehler; auswahlGeaendert = letzteDateien.length>0; aktualisiere(); return; }
+  liste = liste.filter(istScan).sort((a,b)=>(a.pfad||a.webkitRelativePath||a.name).localeCompare(b.pfad||b.webkitRelativePath||b.name,"de",{numeric:true}));
+  letzteDateien = liste;
+  const meinLaden = ++ladeNr;   // ein neuerer Ladevorgang (z. B. geänderte Auswahl) löst diesen ab
+  const neu = [];
+  laedt = true; aktualisiere(); voranschlag=null; $("voranschlag").hidden=true;
+  $("dateiInfo").textContent = "Lese Dateien …";
+  let g = 0;   // fortlaufende Nummer über alle Dateien
+  for(const f of liste){
+    try{
+      if(istPdf(f)){
+        g = await pdfZuBildern(f, g, aw.menge, (b,nr,seite)=>neu.push({nr, name:`${f.name} · S. ${seite}`, ...b}), ()=>meinLaden!==ladeNr);
+      } else {
+        g++;
+        if(aw.menge && !aw.menge.has(g)) continue;
+        neu.push({nr:g, name:f.webkitRelativePath||f.pfad?.replace(/^\//,"")||f.name, ...(await bildVorbereiten(f))});
+      }
+    }catch(err){ if(meinLaden===ladeNr){ laedt=false; $("dateiInfo").textContent = `Fehler bei ${f.name}: ${err.message}`; aktualisiere(); } return; }
+    if(meinLaden!==ladeNr) return;
+  }
+  if(meinLaden!==ladeNr) return;
+  laedt = false; auswahlGeaendert = false;
+  seiten = neu;
+  seiten.forEach(s=>{ s.status="wartet"; s.text=""; });
+  vorlageGesamt = g; auswahlText = aw.text;
+  auftrag = null; $("bericht").hidden = true;
+  const ausserhalb = aw.menge ? [...aw.menge].filter(n=>n>g).length : 0;
+  $("dateiInfo").textContent = !liste.length ? "Keine passenden Dateien (JPG, PNG, PDF)." :
+    (aw.menge ? `${seiten.length} von ${g} Seiten ausgewählt (${aw.text}).` : `${seiten.length} Seite(n) bereit.`) +
+    (ausserhalb ? ` Hinweis: Die Vorlage hat nur ${g} Seiten; ${ausserhalb} angegebene Nummer(n) gibt es nicht.` : "");
+  zeigeSeiten(); aktualisiere();
+}
+
+// Große Bilder auf höchstens 3.500 px Kantenlänge verkleinern (Grenze der Anfragegröße), sonst unverändert lassen.
+async function ladeBild(url){
+  return new Promise((ok,nein)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>nein(new Error("Bild nicht lesbar")); i.src=url; });
+}
+async function verkleinere(img, max){
+  const f = Math.min(1, max/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement("canvas");
+  c.width=Math.round(img.naturalWidth*f); c.height=Math.round(img.naturalHeight*f);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.92));
+}
+async function bildVorbereiten(datei){
+  const url = URL.createObjectURL(datei);
+  const img = await ladeBild(url);
+  if(Math.max(img.naturalWidth,img.naturalHeight) <= 3500 && datei.size < 7e6){
+    return {mime:datei.type, daten:await alsBase64(datei), vorschau:url};
+  }
+  const blob = await verkleinere(img,3500);
+  return {mime:"image/jpeg", daten:await alsBase64(blob), vorschau:URL.createObjectURL(blob)};
+}
+function alsBase64(blob){
+  return new Promise((ok,nein)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(",")[1]); r.onerror=nein; r.readAsDataURL(blob); });
+}
+// Anthropic nimmt höchstens ≈ 5 MB je Bild: bei Bedarf eine kleinere Fassung für die Nachkorrektur erzeugen
+async function bildFuerAnthropic(s){
+  if(s.daten.length < 6.5e6) return {mime:s.mime, daten:s.daten};
+  if(!s.datenK){ const blob = await verkleinere(await ladeBild(s.vorschau),2600); s.datenK = await alsBase64(blob); }
+  return {mime:"image/jpeg", daten:s.datenK};
+}
+
+// PDF seitenweise in JPEG umwandeln (pdf.js wird nur bei Bedarf aus dem Netz geladen)
+let pdfjs = null;
+async function pdfZuBildern(datei, start, menge, aufnehmen, abgeloest=()=>false){
+  if(!pdfjs){
+    // pdf.js ist in index.html eingebettet (baue.py), damit PDFs auch ohne Internetzugang zu einem CDN gehen.
+    const haupt = document.getElementById("pdfjsHaupt"), worker = document.getElementById("pdfjsWorker");
+    const alsUrl = (el)=> URL.createObjectURL(new Blob([el.textContent],{type:"text/javascript"}));
+    const quelle = haupt ? alsUrl(haupt) : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    await new Promise((ok,nein)=>{ const s=document.createElement("script"); s.src=quelle; s.onload=ok;
+      s.onerror=()=>nein(new Error("PDF-Werkzeug konnte nicht geladen werden. Bitte JPG/PNG verwenden.")); document.head.appendChild(s); });
+    pdfjs = window.pdfjsLib;
+    pdfjs.GlobalWorkerOptions.workerSrc = worker ? alsUrl(worker) : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+  const doc = await pdfjs.getDocument({data:await datei.arrayBuffer()}).promise;
+  for(let n=1;n<=doc.numPages;n++){
+    const nr = start + n;
+    if(menge && !menge.has(nr)) continue;   // nicht ausgewählte Seiten gar nicht erst umwandeln
+    if(abgeloest()) return start + doc.numPages;
+    $("dateiInfo").textContent = `Wandle ${datei.name} um: Seite ${n} von ${doc.numPages} …`;
+    const p = await doc.getPage(n), v0 = p.getViewport({scale:1});
+    const scale = Math.min(3500/Math.max(v0.width,v0.height), 4);
+    const v = p.getViewport({scale}), c=document.createElement("canvas");
+    c.width=Math.round(v.width); c.height=Math.round(v.height);
+    await p.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
+    const blob = await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.92));
+    aufnehmen({mime:"image/jpeg", daten:await alsBase64(blob), vorschau:URL.createObjectURL(blob)}, nr, n);
+  }
+  return start + doc.numPages;
+}
+
+/* ===== Bereitschaft prüfen ===== */
+function fehlendes(){
+  const f = [];
+  if($("s3").classList.contains("gesperrt")) f.push("Datenschutzabfrage");
+  if(brauchtGoogle() && $("schluessel").value.trim().length<10) f.push("Google-Schlüssel");
+  if(korrektor.anbieter==="anthropic" && $("schluesselA").value.trim().length<10) f.push("Anthropic-Schlüssel");
+  if(laedt) f.push("Scans werden noch geladen");
+  else if(auswahlGeaendert) f.push("geänderte Seitenauswahl übernehmen (Enter drücken)");
+  else if(!seiten.length) f.push("Scans");
+  return f;
+}
+function aktualisiere(){
+  const bereit = !$("s3").classList.contains("gesperrt") && gewaehlt;
+  $("s5").classList.toggle("gesperrt", !bereit);
+  const f = fehlendes();
+  $("voranschlagBtn").disabled = laeuft || f.length>0;
+  $("fehltNoch").textContent = f.length && bereit ? "Es fehlt noch: " + f.join(", ") : "";
+  // Jede Änderung an Auftrag oder Scans macht einen bestehenden Voranschlag ungültig
+  if(voranschlag && !laeuft && voranschlag.schluessel !== auftragsSchluessel()){ voranschlag=null; $("voranschlag").hidden=true; }
+  $("start").disabled = laeuft || !voranschlag || (voranschlag.summe>0 && !$("kenntnis").checked);
+}
+function auftragsSchluessel(){ return [gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
+
+/* ===== Kostenvoranschlag ===== */
+$("voranschlagBtn").addEventListener("click", erstelleVoranschlag);
+$("kenntnis").addEventListener("change", aktualisiere);
+function erstelleVoranschlag(){
+  const n = seiten.filter(s=>s.status!=="fertig").length;
+  const googleKonto = $("dienst").value==="vertex" ? "Google Cloud (Vertex AI)" : "Google AI Studio";
+  const zeilen = [];
+  zeilen.push({posten:"Erstlesung", modell:gewaehlt.name, je: gewaehlt.ort==="lokal" ? 0 : proSeite(gewaehlt),
+               konto: gewaehlt.ort==="lokal" ? "– (Ihr Rechner)" : googleKonto});
+  if(korrektor.key!=="aus") zeilen.push({posten:"Nachkorrektur", modell:korrektor.name, je:proSeite(korrektor),
+               konto: korrektor.anbieter==="anthropic" ? "Anthropic (Guthaben)" : googleKonto});
+  const summe = zeilen.reduce((a,z)=>a+z.je*n,0);
+  voranschlag = {summe, n, schluessel:auftragsSchluessel()};
+  $("voranschlagZeilen").innerHTML = zeilen.map(z=>`<tr><td>${z.posten}</td><td>${z.modell}</td><td class="zahl">${n}</td>
+      <td class="zahl">${geld(z.je)}</td><td class="zahl">${geld(z.je*n)}</td><td>${z.konto}</td></tr>`).join("") +
+    `<tr class="summe"><td colspan="4">Geschätzte Gesamtkosten</td><td class="zahl">${geld2(summe)}</td><td>${summe? `Spanne ${geld2(summe*SPANNE[0])}–${geld2(summe*SPANNE[1])} $`:"kostenfrei"}</td></tr>`;
+  $("voranschlagNote").innerHTML = summe
+    ? `Grundlage: gemessene Listenpreise aus dem Benchmark (je Seite, in US-Dollar, ohne Steuern). Die echten Kosten hängen von der Textmenge und dem Denkaufwand je Seite ab und können
+       um etwa ${Math.round((1-SPANNE[0])*100)} % darunter bis ${Math.round((SPANNE[1]-1)*100)} % darüber liegen. Bei Fehlversuchen berechnet Google bereits verbrauchte Tokens trotzdem.
+       ${(gewaehlt.skaliert || korrektor.skaliert) && vorDez() ? "<br><strong>Hinweis:</strong> Gemini 4 kostet ab 1.12.2026 das Doppelte (Ende des Einführungspreises)." : ""}`
+    : "Alle Schritte laufen lokal; es entstehen keine Gebühren.";
+  $("bremse").value = summe ? Math.max(0.10, Math.ceil(summe*SPANNE[1]*100)/100).toFixed(2) : "";
+  $("bremse").closest(".zeile").hidden = !summe;
+  $("kenntnisZeile").hidden = !summe;
+  $("kenntnisText").textContent = `Mir ist bekannt, dass der Auftrag kostenpflichtig ist (geschätzt ${geld2(summe)} $) und über das hinterlegte Konto abgerechnet wird.`;
+  $("kenntnis").checked = false;
+  $("start").textContent = summe ? "Auftrag kostenpflichtig erteilen" : "Auftrag starten";
+  $("voranschlag").hidden = false;
+  aktualisiere();
+  $("voranschlag").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+/* ===== Prompts (wie pipeline/pilot_lauf.py und pipeline/nachkorrektur.py) ===== */
+function baueSystemprompt(seiteNr){
+  if(!REGELN) throw new Error("Regeln fehlen — bitte index.html mit baue.py erzeugen.");
+  return REGELN.systemprompt
+    .split("\n").filter(z=>!/^\s*\{(KONTEXT|BAUSTEINE)\}\s*$/.test(z)).join("\n")
+    .replaceAll("{PDF_SEITE}", String(seiteNr))
+    .replaceAll("{JAHRHUNDERT}", $("jh").value)
+    .replaceAll("{ABKUERZUNGSMODUS}", REGELN.modi[$("modus").value]);
+}
+const baueKorrekturprompt = (nr)=> baueSystemprompt(nr) + "\n\n" + REGELN.nachkorrektur;
+const korrekturNutzertext = (roh)=> "Rohtranskription zur Prüfung (aus Stufe 3):\n\n" + roh + "\n\nPrüfe sie am Bild und gib die korrigierte Fassung aus.";
+
+/* ===== Motoren ===== */
+async function mitZeitlimit(url, opt){
+  const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), ZEITLIMIT_MS);
+  try{ return await fetch(url,{...opt, signal:ctl.signal}); }
+  catch(e){ throw new Error(e.name==="AbortError" ? "Zeitlimit überschritten" : "Keine Verbindung: "+e.message); }
+  finally{ clearTimeout(t); }
+}
+function googleUrl(modellId){
+  const id = encodeURIComponent(modellId);
+  if($("dienst").value==="aistudio") return `https://generativelanguage.googleapis.com/v1beta/models/${id}:generateContent`;
+  const p = $("projekt").value.trim(), r = $("region").value;
+  if(!p) return `https://aiplatform.googleapis.com/v1/publishers/google/models/${id}:generateContent`;   // Express-Modus
+  const host = r==="global" ? "aiplatform.googleapis.com" : r==="eu" ? "aiplatform.eu.rep.googleapis.com" : `${r}-aiplatform.googleapis.com`;
+  return `https://${host}/v1/projects/${encodeURIComponent(p)}/locations/${r}/publishers/google/models/${id}:generateContent`;
+}
+async function google(modellId, stufe, system, bild, text){
+  const body = {
+    systemInstruction:{parts:[{text:system}]},
+    contents:[{role:"user",parts:[{inlineData:{mimeType:bild.mime,data:bild.daten}},{text}]}],
+    generationConfig:{maxOutputTokens:MAX_TOKENS, mediaResolution:"MEDIA_RESOLUTION_HIGH",
+      ...(stufe ? {thinkingConfig:{thinkingLevel:stufe.toUpperCase()}} : {})}
+  };
+  const r = await mitZeitlimit(googleUrl(modellId),
+    {method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":$("schluessel").value.trim()}, body:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({}));
+  const antwort = Array.isArray(j) ? j[0] : j;
+  if(!r.ok){ const e=new Error("Google: " + (antwort.error?.message || `HTTP ${r.status}`)); e.status=r.status; throw e; }
+  const k = antwort.candidates?.[0];
+  if(!k) throw new Error("Keine Antwort (evtl. blockiert): " + (antwort.promptFeedback?.blockReason||"unbekannt"));
+  if(k.finishReason==="MAX_TOKENS") throw new Error("Abgeschnitten: Token-Limit erreicht (vermutlich Denkschleife)");
+  const u = antwort.usageMetadata||{};
+  return {text:(k.content?.parts||[]).filter(p=>!p.thought && p.text).map(p=>p.text).join(""),
+          ein:u.promptTokenCount||0, aus:(u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0)};
+}
+async function anthropic(k, system, bild, text){
+  const r = await mitZeitlimit("https://api.anthropic.com/v1/messages",{method:"POST",
+    headers:{"Content-Type":"application/json","x-api-key":$("schluesselA").value.trim(),
+             "anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify({model:k.id, max_tokens:MAX_TOKENS, system, ...(k.effort?{output_config:{effort:k.effort}}:{}),
+      messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:bild.mime,data:bild.daten}},{type:"text",text}]}]})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ const e=new Error("Anthropic: " + (j.error?.message || `HTTP ${r.status}`)); e.status=r.status; throw e; }
+  if(j.stop_reason==="max_tokens") throw new Error("Abgeschnitten: Token-Limit erreicht");
+  return {text:(j.content||[]).filter(b=>b.type==="text").map(b=>b.text).join(""),
+          ein:j.usage?.input_tokens||0, aus:j.usage?.output_tokens||0};
+}
+async function lokal(system, bild, text){
+  const basis = $("lokalUrl").value.trim().replace(/\/+$/,"");
+  const r = await mitZeitlimit(basis+"/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({model:$("modellId").value.trim(), temperature:0, max_tokens:8192,
+      messages:[{role:"system",content:system},
+                {role:"user",content:[{type:"image_url",image_url:{url:`data:${bild.mime};base64,${bild.daten}`}},{type:"text",text}]}]})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error("Lokal: " + (j.error?.message || j.error || `HTTP ${r.status}`));
+  return {text:j.choices?.[0]?.message?.content||"", ein:j.usage?.prompt_tokens||0, aus:j.usage?.completion_tokens||0};
+}
+function erstlesung(s){
+  const sys = baueSystemprompt(s.nr), bild = {mime:s.mime, daten:s.daten};
+  return gewaehlt.ort==="lokal" ? lokal(sys,bild,NUTZERTEXT) : google($("modellId").value.trim(), gewaehlt.stufe, sys, bild, NUTZERTEXT);
+}
+async function nachkorrektur(s){
+  const sys = baueKorrekturprompt(s.nr), text = korrekturNutzertext(s.roh);
+  if(korrektor.anbieter==="anthropic") return anthropic(korrektor, sys, await bildFuerAnthropic(s), text);
+  return google(korrektor.id, korrektor.stufe, sys, {mime:s.mime, daten:s.daten}, text);
+}
+// Ein Wiederholungsversuch bei Netz-, Überlastungs- und Serverfehlern (wie motoren.py)
+async function mitWiederholung(s, schritt, fn){
+  for(let versuch=1;;versuch++){
+    try{ return await fn(); }
+    catch(err){
+      const nochmal = versuch===1 && (!err.status || err.status===429 || err.status===529 || err.status>=500);
+      if(!nochmal) throw err;
+      s.fehler=`${schritt}: ${err.message} — neuer Versuch in 10 s`; zeigeSeite(s);
+      await new Promise(r=>setTimeout(r,10000));
+    }
+  }
+}
+
+/* ===== Lauf ===== */
+$("start").addEventListener("click", lauf);
+$("stopp").addEventListener("click", ()=>{ abbrechen=true; $("laufInfo").textContent="Wird nach der laufenden Seite angehalten …"; });
+
+async function lauf(){
+  laeuft=true; abbrechen=false; aktualisiere(); $("stopp").disabled=false; $("voranschlagBtn").disabled=true;
+  const jetzt = new Date();
+  const zw=(n)=>String(n).padStart(2,"0");
+  if(!auftrag) auftrag = {id:`LM-${jetzt.getFullYear()}${zw(jetzt.getMonth()+1)}${zw(jetzt.getDate())}-${zw(jetzt.getHours())}${zw(jetzt.getMinutes())}`, beginn:jetzt.toISOString(), dauer_s:0, geschaetzt:0, laeufe:0};
+  auftrag.geschaetzt += voranschlag ? voranschlag.summe : 0; auftrag.laeufe++;
+  auftrag.datenschutz = nurLokal ? "nur lokal" : "Cloud zulässig";
+  auftrag.jahr = $("jahr").value; auftrag.schutz = ["dsPerson","dsKritis","dsUrh"].filter(id=>$(id).checked).map(id=>({dsPerson:"Personenbezug",dsKritis:"KRITIS",dsUrh:"Urheberrecht"})[id]).join(", ");
+  const tLauf = performance.now();
+  ["s1","s2","s3","s4"].forEach(s=>$(s).classList.add("gesperrt"));
+  $("s6").classList.remove("gesperrt");
+  const [pe,pa] = gewaehlt.preis(), [ke,ka] = korrektor.preis ? korrektor.preis() : [0,0];
+  const bremse = parseFloat($("bremse").value) || Infinity;
+  const kostenBisher = ()=> seiten.reduce((a,s)=>a+(s.kosten||0),0);
+  let grund = "";
+  for(const s of seiten.filter(x=>x.status!=="fertig")){
+    if(abbrechen) break;
+    if(kostenBisher() >= bremse){ grund = `Kostenbremse erreicht (${geld2(bremse)} $).`; break; }
+    s.fehler=""; s.kosten = s.kosten||0;
+    const t0 = performance.now();
+    try{
+      if(!s.roh){
+        s.status="liest"; zeigeSeite(s);
+        $("laufInfo").textContent = `Seite ${s.nr} von ${seiten.length}: Erstlesung …`;
+        const e = await mitWiederholung(s,"Erstlesung",()=>erstlesung(s));
+        Object.assign(s,{roh:e.text.trim(), text:e.text.trim(), modell:$("modellId").value.trim(), stufe:gewaehlt.stufe,
+                         tokens:{lesen:[e.ein,e.aus]}});
+        s.kosten += (e.ein*pe+e.aus*pa)/1e6;
+      }
+      if(korrektor.key!=="aus" && !s.korrigiert){
+        s.status="korrigiert"; s.fehler=""; zeigeSeite(s);
+        $("laufInfo").textContent = `Seite ${s.nr} von ${seiten.length}: Nachkorrektur durch ${korrektor.name} …`;
+        const e = await mitWiederholung(s,"Nachkorrektur",()=>nachkorrektur(s));
+        Object.assign(s,{text:e.text.trim(), korrigiert:true, korrektor:korrektor.id});
+        s.tokens.korrektur=[e.ein,e.aus];
+        s.kosten += (e.ein*ke+e.aus*ka)/1e6;
+      }
+      Object.assign(s,{status:"fertig", fehler:"", sek:(s.sek||0)+(performance.now()-t0)/1000, zeit:new Date().toISOString()});
+    }catch(err){
+      s.status="fehler"; s.fehler=err.message; s.sek=(s.sek||0)+(performance.now()-t0)/1000;
+      if([400,401,403,404].includes(err.status)){ abbrechen=true; grund="Abgebrochen: Schlüssel, Projekt, Region oder Modell-ID prüfen."; }
+    }
+    zeigeSeite(s);
+    $("balken").style.width = `${100*seiten.filter(x=>x.status==="fertig").length/seiten.length}%`;
+  }
+  laeuft=false; $("stopp").disabled=true; voranschlag=null; $("voranschlag").hidden=true;
+  ["s1","s2","s3","s4"].forEach(s=>$(s).classList.remove("gesperrt"));
+  const fertig = seiten.filter(s=>s.status==="fertig"), fehler = seiten.filter(s=>s.status==="fehler").length;
+  const sek = fertig.reduce((a,s)=>a+(s.sek||0),0);
+  $("laufInfo").textContent = `${fertig.length} von ${seiten.length} Seiten fertig` +
+     ` · tatsächliche Kosten ≈ ${geld(kostenBisher())} $ (Listenpreis)` +
+     (fertig.length?` · Ø ${(sek/fertig.length).toFixed(0)} s je Seite`:"") +
+     (fehler?` · ${fehler} mit Fehler (neuen Kostenvoranschlag erstellen, um nur diese zu wiederholen)`:"") +
+     (grund?` · ${grund}`:"");
+  auftrag.dauer_s += (performance.now()-tLauf)/1000; auftrag.ende = new Date().toISOString();
+  seiten.forEach(s=>{ if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s); zeigeSeite(s); });
+  $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = !fertig.length;
+  zeigeBericht();
+  aktualisiere();
+}
+
+/* ===== Anzeige ===== */
+function zeigeSeiten(){ $("seiten").innerHTML=""; seiten.forEach(zeigeSeite); }
+function zeigeSeite(s){
+  let el = document.getElementById("seite"+s.nr);
+  if(!el){
+    el = document.createElement("div"); el.className="seite"; el.id="seite"+s.nr;
+    el.innerHTML = `<div class="kopf"><span><strong>Seite ${s.nr}</strong> · <span class="klein">${esc(s.name)}</span></span><span class="meta"></span></div>
+      <div class="bild"><img alt="Scan Seite ${s.nr}" src="${s.vorschau}"></div>
+      <div class="text"><textarea spellcheck="false" aria-label="Transkription Seite ${s.nr}"></textarea>
+        <details class="rohWahl" hidden><summary class="klein">Rohlesung vor der Nachkorrektur anzeigen</summary><pre class="roh"></pre></details></div>`;
+    el.querySelector(".bild").addEventListener("click",e=>e.currentTarget.classList.toggle("gross"));
+    el.querySelector("textarea").addEventListener("input",e=>{ s.text=e.target.value; s.bearbeitet=true; });
+    el.querySelector("textarea").addEventListener("change",()=>{ if(s.qs){ s.qs=pruefeSeite(s); zeigeSeite(s); zeigeBericht(); } });
+    $("seiten").appendChild(el); $("s6").classList.remove("gesperrt");
+  }
+  const kl = {fertig:"ok",fehler:"fehler",liest:"laeuft",korrigiert:"laeuft"}[s.status]||"";
+  const label = {liest:"Erstlesung läuft", korrigiert:"Nachkorrektur läuft"}[s.status] || s.status;
+  el.querySelector(".meta").innerHTML = `<span class="status ${kl}">${label}</span>` +
+    (s.qs ? ` <span class="ampel ${s.qs.ampel}" title="${esc(s.qs.hinweise.join("; "))}">QS: ${s.qs.ampel}</span>` : "") +
+    (s.status==="fertig" ? ` <span class="klein">${s.korrigiert?"mit Nachkorrektur · ":""}${s.sek.toFixed(0)} s · ≈ ${geld(s.kosten)} $</span>` : "") +
+    (s.fehler ? ` <span class="klein" style="color:var(--stop)">${esc(s.fehler)}</span>` : "");
+  const ta = el.querySelector("textarea");
+  if(document.activeElement!==ta) ta.value = s.text || "";
+  const rw = el.querySelector(".rohWahl");
+  rw.hidden = !s.korrigiert; if(s.korrigiert) rw.querySelector("pre").textContent = s.roh;
+}
+function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+/* ===== Qualitätsprüfung ohne Vergleichstext (Heuristik, Schwellen vorläufig und noch nicht kalibriert) ===== */
+const QS_REGELN = "Schwellen vorläufig (24.11.2026), noch nicht an der Ground Truth kalibriert";
+function aenderungsanteil(a,b){
+  // Zeichen-Editierdistanz / Länge; bei sehr langen Seiten zeilenweise genähert
+  if(!a || !b) return 0;
+  if(a.length*b.length > 4e7){ const A=a.split("\n"), B=new Set(b.split("\n")); return A.filter(z=>!B.has(z)).length/Math.max(A.length,1); }
+  let vor = new Uint32Array(b.length+1).map((_,j)=>j), akt = new Uint32Array(b.length+1);
+  for(let i=1;i<=a.length;i++){ akt[0]=i; for(let j=1;j<=b.length;j++) akt[j]=Math.min(vor[j]+1, akt[j-1]+1, vor[j-1]+(a[i-1]===b[j-1]?0:1)); [vor,akt]=[akt,vor]; }
+  return vor[b.length]/Math.max(a.length,1);
+}
+function pruefeSeite(s){
+  const h = [];
+  if(s.status!=="fertig"){ return {ampel:"rot", hinweise:["nicht transkribiert: "+(s.fehler||s.status)], zeichen:0, zeilen:0, unsicher_buchstaben:0, unsicher_woerter:0, unleserliche_zeilen:0, aenderung:0}; }
+  const t = s.text||"", zeilen = t.split("\n"), rumpf = zeilen.filter(z=>!/^\s*\[Seite\s*\d*\]\s*$/.test(z)).join("\n");
+  const woerter = rumpf.split(/\s+/).filter(Boolean).length;
+  const unleserlZ = zeilen.filter(z=>/^\s*\?\?\?\s*$/.test(z)).length;
+  const unsW = (rumpf.match(/(^|\s)\?\?(?=\s|$)/g)||[]).length;
+  const unsB = (rumpf.match(/[A-Za-zÄÖÜäöüßſ]\?+|\?+(?=[A-Za-zÄÖÜäöüßſ])/g)||[]).reduce((a,m)=>a+m.replace(/[^?]/g,"").length,0);
+  const dichte = woerter ? 100*(unsW+unsB+unleserlZ*5)/woerter : 0;
+  const aend = s.korrigiert ? aenderungsanteil(s.roh, s.text) : 0;
+  const kopf = zeilen[0]?.match(/^\[Seite\s*(\d+)\]/);
+  let rot=false, gelb=false;
+  if(/\[Blatt ganz unleserlich\]/.test(t)){ rot=true; h.push("Modell meldet: Blatt ganz unleserlich"); }
+  if(/\[Blatt teilweise unleserlich\]/.test(t)){ rot=true; h.push("Modell meldet: Blatt teilweise unleserlich"); }
+  if(rumpf.replace(/\s/g,"").length < 40){ rot=true; h.push("fast kein Text erkannt (leeres Blatt oder Lesefehler?)"); }
+  else if(rumpf.replace(/\s/g,"").length < 200){ gelb=true; h.push("wenig Text"); }
+  if(unleserlZ>=3){ rot=true; h.push(`${unleserlZ} unleserliche Zeilen`); } else if(unleserlZ){ gelb=true; h.push(`${unleserlZ} unleserliche Zeile(n)`); }
+  if(dichte>5){ rot=true; h.push(`viele unsichere Stellen (${dichte.toFixed(1).replace(".",",")} je 100 Wörter)`); }
+  else if(unsW+unsB){ gelb=true; h.push(`${unsW} unsichere Wörter, ${unsB} unsichere Buchstaben`); }
+  if(aend>0.25){ rot=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} % (Erst- und Nachlesung weichen stark ab)`); }
+  else if(aend>0.08){ gelb=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} %`); }
+  if(!kopf){ gelb=true; h.push("Seitenkopf [Seite N] fehlt"); }
+  else if(+kopf[1]!==s.nr){ gelb=true; h.push(`Seitenkopf nennt Seite ${kopf[1]} statt ${s.nr}`); }
+  if(s.bearbeitet) h.push("von Hand bearbeitet");
+  return {ampel: rot?"rot":gelb?"gelb":"gruen", hinweise:h, zeichen:rumpf.length, zeilen:zeilen.length-(kopf?1:0),
+          unsicher_buchstaben:unsB, unsicher_woerter:unsW, unleserliche_zeilen:unleserlZ, aenderung:aend};
+}
+// Reproduzierbare Zufallsstichprobe aus den grünen Seiten (10 %, mindestens 1), Startwert = Auftrags-ID
+function stichprobe(){
+  const gruen = seiten.filter(s=>s.qs && s.qs.ampel==="gruen");
+  if(!gruen.length) return [];
+  let x = [...(auftrag?.id||"LM")].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0, 7);
+  const zufall = ()=>((x = (x*1664525+1013904223)>>>0)/4294967296);
+  const n = Math.max(1, Math.ceil(gruen.length*0.1)), liste = [...gruen];
+  for(let i=liste.length-1;i>0;i--){ const j=Math.floor(zufall()*(i+1)); [liste[i],liste[j]]=[liste[j],liste[i]]; }
+  return liste.slice(0,n).map(s=>s.nr).sort((a,b)=>a-b);
+}
+function auftragsWerte(){
+  const geprueftSeiten = seiten.filter(s=>s.qs), f = seiten.filter(s=>s.status==="fertig");
+  const zahl = (a)=>geprueftSeiten.filter(s=>s.qs.ampel===a).length;
+  const sum = (fn)=>f.reduce((a,s)=>a+fn(s),0);
+  const ein = sum(s=>(s.tokens?.lesen?.[0]||0)+(s.tokens?.korrektur?.[0]||0)), aus = sum(s=>(s.tokens?.lesen?.[1]||0)+(s.tokens?.korrektur?.[1]||0));
+  const sp = stichprobe();
+  return {
+    auftrag_id:auftrag?.id||"", datum:(auftrag?.beginn||"").slice(0,10), signatur:$("signatur").value.trim(),
+    jahr_bis:auftrag?.jahr||"", jahrhundert:$("jh").value, datenschutz:auftrag?.datenschutz||"", schutzgruende:auftrag?.schutz||"",
+    abkuerzungsmodus:$("modus").value,
+    zugang: gewaehlt?.ort==="lokal" ? "lokal (LM Studio)" : $("dienst").value==="vertex" ? `Vertex AI (${$("region").value})` : "Gemini-API (AI Studio)",
+    modell_erstlesung:f[0]?.modell||$("modellId").value, denkstufe:gewaehlt?.stufe||"", modell_nachkorrektur:f.find(s=>s.korrektor)?.korrektor||"",
+    regelversion:REGELN?.version||"", regelversion_nachkorrektur:f.some(s=>s.korrektor)?REGELN?.version_nachkorrektur:"",
+    seiten_vorlage:vorlageGesamt, seitenauswahl:auswahlText||"alle", seiten_gesamt:seiten.length, seiten_fertig:f.length, seiten_fehler:seiten.filter(s=>s.status==="fehler").length,
+    seiten_offen:seiten.filter(s=>s.status!=="fertig"&&s.status!=="fehler").length,
+    nicht_transkribiert:seiten.filter(s=>s.status!=="fertig").map(s=>s.nr).join(" "),
+    qs_rot:zahl("rot"), qs_gelb:zahl("gelb"), qs_gruen:zahl("gruen"),
+    unsichere_woerter:sum(s=>s.qs?.unsicher_woerter||0), unsichere_buchstaben:sum(s=>s.qs?.unsicher_buchstaben||0),
+    unleserliche_zeilen:sum(s=>s.qs?.unleserliche_zeilen||0),
+    stichprobe_seiten:sp.join(" "), pruefseiten_empfohlen:[...seiten.filter(s=>s.qs&&s.qs.ampel!=="gruen").map(s=>s.nr), ...sp].sort((a,b)=>a-b).join(" "),
+    kosten_geschaetzt_usd:(auftrag?.geschaetzt||0).toFixed(4), kosten_usd:sum(s=>s.kosten||0).toFixed(4),
+    dauer_gesamt_s:Math.round(auftrag?.dauer_s||0), sek_je_seite:f.length?(sum(s=>s.sek||0)/f.length).toFixed(1):"",
+    tokens_ein:ein, tokens_aus:aus, von_hand_bearbeitet:seiten.filter(s=>s.bearbeitet).length,
+    redaktionell_geprueft:$("geprueft").checked?"ja":"nein", werkzeug:WERKZEUG, qs_regeln:QS_REGELN
+  };
+}
+function seitenWerte(s){
+  const q = s.qs||{}, w = auftragsWerte();
+  return {auftrag_id:w.auftrag_id, signatur:w.signatur, seite:s.nr, datei:s.name, status:s.status, qs_ampel:q.ampel||"",
+    qs_hinweise:(q.hinweise||[]).join("; "), stichprobe:w.stichprobe_seiten.split(" ").includes(String(s.nr))?"ja":"nein",
+    zeichen:q.zeichen??"", zeilen:q.zeilen??"", unsichere_woerter:q.unsicher_woerter??"", unsichere_buchstaben:q.unsicher_buchstaben??"",
+    unleserliche_zeilen:q.unleserliche_zeilen??"", aenderung_nachkorrektur_prozent:s.korrigiert?Math.round((q.aenderung||0)*100):"",
+    von_hand_bearbeitet:s.bearbeitet?"ja":"nein", sekunden:s.sek!=null?s.sek.toFixed(1):"",
+    tokens_ein:(s.tokens?.lesen?.[0]||0)+(s.tokens?.korrektur?.[0]||0)||"", tokens_aus:(s.tokens?.lesen?.[1]||0)+(s.tokens?.korrektur?.[1]||0)||"",
+    kosten_usd:s.kosten!=null?s.kosten.toFixed(4):"", modell_erstlesung:s.modell||"", modell_nachkorrektur:s.korrektor||"", fehler:s.fehler||""};
+}
+const SPALTEN = {
+  auftrag:["auftrag_id","datum","signatur","jahr_bis","jahrhundert","datenschutz","schutzgruende","abkuerzungsmodus","zugang","modell_erstlesung","denkstufe",
+    "modell_nachkorrektur","regelversion","regelversion_nachkorrektur","seiten_vorlage","seitenauswahl","seiten_gesamt","seiten_fertig","seiten_fehler","seiten_offen","nicht_transkribiert",
+    "qs_rot","qs_gelb","qs_gruen","unsichere_woerter","unsichere_buchstaben","unleserliche_zeilen","stichprobe_seiten","pruefseiten_empfohlen",
+    "kosten_geschaetzt_usd","kosten_usd","dauer_gesamt_s","sek_je_seite","tokens_ein","tokens_aus","von_hand_bearbeitet","redaktionell_geprueft","werkzeug","qs_regeln"],
+  seite:["auftrag_id","signatur","seite","datei","status","qs_ampel","qs_hinweise","stichprobe","zeichen","zeilen","unsichere_woerter","unsichere_buchstaben",
+    "unleserliche_zeilen","aenderung_nachkorrektur_prozent","von_hand_bearbeitet","sekunden","tokens_ein","tokens_aus","kosten_usd","modell_erstlesung","modell_nachkorrektur","fehler"]
+};
+const CSV_SPEICHER = "lm_csv_einstellungen";
+function csvEinstellungen(){ try{ return JSON.parse(localStorage.getItem(CSV_SPEICHER))||{}; }catch(e){ return {}; } }
+function speichereCsvEinstellungen(){
+  const e = csvEinstellungen(); e.ebene=$("csvEbene").value; e.trenn=$("csvTrenn").value; e.kopf=$("csvKopf").checked;
+  e.aus = e.aus||{}; e.aus[e.ebene] = [...document.querySelectorAll("#csvSpalten input")].filter(i=>!i.checked).map(i=>i.value);
+  try{ localStorage.setItem(CSV_SPEICHER, JSON.stringify(e)); }catch(x){}
+}
+function zeigeSpalten(){
+  const e = csvEinstellungen(), aus = new Set((e.aus||{})[$("csvEbene").value]||[]);
+  $("csvSpalten").innerHTML = SPALTEN[$("csvEbene").value].map(k=>`<label><input type="checkbox" value="${k}" ${aus.has(k)?"":"checked"}> ${k}</label>`).join("");
+}
+(function(){ const e = csvEinstellungen();
+  if(e.ebene) $("csvEbene").value=e.ebene; if(e.trenn) $("csvTrenn").value=e.trenn; if(e.kopf===false) $("csvKopf").checked=false; zeigeSpalten(); })();
+$("csvEbene").addEventListener("change",()=>{ zeigeSpalten(); speichereCsvEinstellungen(); });
+["csvTrenn","csvKopf"].forEach(id=>$(id).addEventListener("change",speichereCsvEinstellungen));
+$("csvSpalten").addEventListener("change",speichereCsvEinstellungen);
+function baueCsv(){
+  const ebene=$("csvEbene").value, t=$("csvTrenn").value==="\\t"?"\t":$("csvTrenn").value;
+  // Spalten immer in fester Reihenfolge, damit Tabellen verschiedener Aufträge zusammenpassen
+  const spalten = SPALTEN[ebene].filter(k=>document.querySelector(`#csvSpalten input[value="${k}"]`)?.checked);
+  const DEZIMAL = new Set(["kosten_geschaetzt_usd","kosten_usd","sek_je_seite","sekunden"]);
+  const feld = (v,k)=>{ v = v==null?"":String(v).replace(/\r?\n/g," ");
+    if(t===";" && DEZIMAL.has(k) && /^-?\d+\.\d+$/.test(v)) v = v.replace(".",",");   /* deutsches Excel: Dezimalkomma */
+    return /["\n]/.test(v)||v.includes(t) ? `"${v.replace(/"/g,'""')}"` : v; };
+  const zeilen = ebene==="auftrag" ? [auftragsWerte()] : seiten.map(seitenWerte);
+  const text = [ ...($("csvKopf").checked?[spalten.join(t)]:[]), ...zeilen.map(z=>spalten.map(k=>feld(z[k],k)).join(t)) ].join("\r\n")+"\r\n";
+  return {text, ebene};
+}
+$("dlCsv").addEventListener("click",()=>{ const c=baueCsv(); speichere("\ufeff"+c.text,"text/csv;charset=utf-8",dateiname(c.ebene==="auftrag"?"auftrag.csv":"seiten.csv")); });
+
+function berichtText(){
+  const w = auftragsWerte(), rot = seiten.filter(s=>s.qs?.ampel==="rot"), gelb = seiten.filter(s=>s.qs?.ampel==="gelb");
+  const L = [];
+  L.push("PRÜFBERICHT ZUR KI-TRANSKRIPTION", "=".repeat(60), ...kennzeichnung(), "");
+  L.push("AUFTRAG", `Auftrags-ID: ${w.auftrag_id}`, `Zeitraum: ${auftrag?.beginn?new Date(auftrag.beginn).toLocaleString("de-DE"):"—"} bis ${auftrag?.ende?new Date(auftrag.ende).toLocaleString("de-DE"):"—"}`,
+    `Datenschutz: ${w.datenschutz}${w.schutzgruende?` (${w.schutzgruende})`:""}, Vorlage bis ${w.jahr_bis||"?"}`, `Zugang: ${w.zugang}`, "");
+  L.push("UMFANG", `Vorlage: ${w.seiten_vorlage} Seiten/Bilder · Auswahl: ${w.seitenauswahl}`, `Seiten im Auftrag: ${w.seiten_gesamt} · transkribiert: ${w.seiten_fertig} · mit Fehler: ${w.seiten_fehler} · nicht bearbeitet: ${w.seiten_offen}`);
+  const nicht = seiten.filter(s=>s.status!=="fertig");
+  if(nicht.length){ L.push("Nicht transkribierte Seiten:"); nicht.forEach(s=>L.push(`  - Seite ${s.nr} (${s.name}): ${s.fehler||s.status}`)); }
+  L.push("");
+  L.push("KOSTEN UND ZEIT", `Kostenvoranschlag: ${geld(+w.kosten_geschaetzt_usd)} $ · tatsächlich (Listenpreis): ${geld(+w.kosten_usd)} $`,
+    `Dauer gesamt: ${w.dauer_gesamt_s} s · je Seite: ${w.sek_je_seite?String(w.sek_je_seite).replace(".",","):"—"} s · Tokens: ${w.tokens_ein} ein, ${w.tokens_aus} aus`, "");
+  L.push("QUALITÄTSPRÜFUNG (automatisch, ohne Vergleichstext)", `Ampel: ${w.qs_rot} rot · ${w.qs_gelb} gelb · ${w.qs_gruen} grün`,
+    `Unsichere Stellen gesamt: ${w.unsichere_woerter} Wörter, ${w.unsichere_buchstaben} Buchstaben, ${w.unleserliche_zeilen} Zeilen`, `Hinweis: ${QS_REGELN}.`, "");
+  L.push("SEITEN IM EINZELNEN");
+  seiten.forEach(s=>{ const q=s.qs; L.push(`  Seite ${s.nr} [${q?q.ampel:"ungeprüft"}] ${s.name}${q&&q.hinweise.length?" — "+q.hinweise.join("; "):""}`); });
+  L.push("", "EMPFEHLUNGEN ZUR QUALITÄTSPRÜFUNG");
+  if(rot.length) L.push(`1. Vollständig gegen den Scan prüfen (rot): Seite ${rot.map(s=>s.nr).join(", ")}. Bei nicht transkribierten Seiten den Auftrag für diese Seiten wiederholen.`);
+  if(gelb.length) L.push(`${rot.length?2:1}. Gezielt die markierten Stellen prüfen (gelb): Seite ${gelb.map(s=>s.nr).join(", ")}. Fragezeichen (?, ??, ???) zeigen die unsicheren Stellen.`);
+  L.push(`${1+!!rot.length+!!gelb.length}. Stichprobe aus den unauffälligen Seiten (10 %, mindestens eine, zufällig): Seite ${w.stichprobe_seiten||"—"}.`);
+  L.push("Auf allen Seiten besonders prüfen: Namen, Orte, Daten, Zahlen, Geld- und Maßangaben. Hier wirken sich Lesefehler am stärksten aus.");
+  L.push("Wird die Stichprobe mit mehreren Fehlern beanstandet, weitere Seiten prüfen oder den Auftrag mit Nachkorrektur wiederholen.");
+  L.push("Nach der Prüfung in der Transkriptionspipeline „redaktionell geprüft“ ankreuzen und die Dateien neu speichern (Kennzeichnung [KI, geprüft]).");
+  return L.join("\n")+"\n";
+}
+function zeigeBericht(){
+  if(!auftrag || !seiten.some(s=>s.qs)) return;
+  const w = auftragsWerte();
+  $("bericht").hidden = false;
+  $("berichtKurz").innerHTML = `${w.seiten_fertig} von ${w.seiten_gesamt} Seiten transkribiert` +
+    (w.nicht_transkribiert?` · <strong>nicht transkribiert: Seite ${esc(w.nicht_transkribiert)}</strong>`:"") +
+    ` · Ampel: <span class="ampel rot">${w.qs_rot} rot</span> <span class="ampel gelb">${w.qs_gelb} gelb</span> <span class="ampel gruen">${w.qs_gruen} grün</span>` +
+    `<br>Zum Prüfen empfohlen: Seite ${esc(w.pruefseiten_empfohlen||"—")} (rote und gelbe Seiten plus Stichprobe) · Kosten ≈ ${geld(+w.kosten_usd)} $ · Ø ${esc(w.sek_je_seite?String(w.sek_je_seite).replace(".",","):"—")} s je Seite`;
+}
+$("dlBericht").addEventListener("click",()=> speichere("\ufeff"+berichtText(),"text/plain;charset=utf-8",dateiname("pruefbericht.txt")));
+
+/* ===== Export mit KI-Kennzeichnung ===== */
+function kennzeichnung(){
+  const f = seiten.find(s=>s.status==="fertig") || {};
+  const geprueft = $("geprueft").checked;
+  return [
+    `[KI${geprueft?", geprüft":""}] Diese Transkription wurde mit künstlicher Intelligenz erzeugt (EU-KI-Verordnung, Art. 50).`,
+    `Signatur: ${$("signatur").value.trim()||"—"}`,
+    `Erstlesung: ${f.modell||"—"}${f.stufe?` (Denkstufe ${f.stufe})`:""} · Regelversion ${REGELN?.version||"?"} · Abkürzungen: ${$("modus").value} · ${$("jh").value}`,
+    `Nachkorrektur: ${f.korrektor ? `${f.korrektor} (Regelversion ${REGELN?.version_nachkorrektur||"?"})` : "keine"}`,
+    `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 0.6)`,
+    `Redaktionell geprüft: ${geprueft?"ja":"nein — Lesefehler sind möglich, besonders bei Namen, Orten und Zahlen"}`,
+    `Zeichen: [ ] = Anmerkung, { } = Text mit Besonderheit/Auflösung, ? = unleserlicher Buchstabe, ?? = unleserliches Wort`
+  ];
+}
+function dateiname(endung){
+  const b = ($("signatur").value.trim()||"transkription").replace(/[^\wäöüÄÖÜß.-]+/g,"_");
+  return `${b}_KI_${new Date().toISOString().slice(0,10)}.${endung}`;
+}
+function speichere(inhalt, typ, name){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([inhalt],{type:typ})); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+$("dlTxt").addEventListener("click",()=>{
+  const teile = [kennzeichnung().join("\n"), "=".repeat(70)];
+  seiten.forEach(s=>{ teile.push(s.status==="fertig" ? s.text : `[Seite ${s.nr}]\n[nicht transkribiert: ${s.fehler||s.status}]`); });
+  speichere("﻿"+teile.join("\n\n")+"\n","text/plain;charset=utf-8",dateiname("txt"));
+});
+$("dlJson").addEventListener("click",()=>{
+  const daten = {kennzeichnung:kennzeichnung(), ki_generiert:true, redaktionell_geprueft:$("geprueft").checked,
+    signatur:$("signatur").value.trim(), jahrhundert:$("jh").value, abkuerzungsmodus:$("modus").value,
+    regelversion:REGELN?.version, regelversion_nachkorrektur:REGELN?.version_nachkorrektur, werkzeug:WERKZEUG,
+    auftrag: auftrag ? auftragsWerte() : null,
+    zugang: gewaehlt?.ort==="lokal" ? "lokal" : $("dienst").value + ($("dienst").value==="vertex" ? ` (${$("projekt").value.trim()||"Express-Modus"}, ${$("region").value})` : ""),
+    seiten:seiten.map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe, nachkorrektur:s.korrektor||null,
+      zeitpunkt:s.zeit, sekunden:s.sek, tokens:s.tokens, kosten_usd_liste:s.kosten,
+      von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs, text:s.text, rohlesung: s.korrigiert ? s.roh : undefined}))};
+  speichere(JSON.stringify(daten,null,2),"application/json",dateiname("json"));
+});
+
+/* ===== Word-Ausgabe (.docx) — ohne Zusatzbibliothek: minimales Office-Open-XML-Paket, ZIP ohne Kompression ===== */
+const CRC_TAB = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c = CRC_TAB[(c^b[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipOhneKompression(dateien){
+  const enc = new TextEncoder(), teile = [], zentral = []; let pos = 0;
+  for(const d of dateien){
+    const name = enc.encode(d.name), daten = enc.encode(d.text), crc = crc32(daten);
+    const kopf = new DataView(new ArrayBuffer(30));
+    [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,0,2],[12,0x21,2],[14,crc,4],[18,daten.length,4],[22,daten.length,4],[26,name.length,2],[28,0,2]]
+      .forEach(([o,v,l])=> l===4 ? kopf.setUint32(o,v,true) : kopf.setUint16(o,v,true));
+    const z = new DataView(new ArrayBuffer(46));
+    [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,0,2],[14,0x21,2],[16,crc,4],[20,daten.length,4],[24,daten.length,4],
+     [28,name.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,pos,4]].forEach(([o,v,l])=> l===4 ? z.setUint32(o,v,true) : z.setUint16(o,v,true));
+    teile.push(kopf, name, daten); zentral.push(z, name);
+    pos += 30 + name.length + daten.length;
+  }
+  const groesse = zentral.reduce((a,x)=>a+x.byteLength,0), ende = new DataView(new ArrayBuffer(22));
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,dateien.length,2],[10,dateien.length,2],[12,groesse,4],[16,pos,4],[20,0,2]]
+    .forEach(([o,v,l])=> l===4 ? ende.setUint32(o,v,true) : ende.setUint16(o,v,true));
+  return new Blob([...teile, ...zentral, ende], {type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+}
+function xml(t){ return String(t).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function absatz(text, opt={}){
+  const rpr = `<w:rPr><w:rFonts w:ascii="${opt.font||"Calibri"}" w:hAnsi="${opt.font||"Calibri"}" w:cs="${opt.font||"Calibri"}"/>${opt.fett?"<w:b/>":""}${opt.farbe?`<w:color w:val="${opt.farbe}"/>`:""}<w:sz w:val="${opt.groesse||22}"/></w:rPr>`;
+  return `<w:p><w:pPr><w:spacing w:after="${opt.nach??0}" w:line="276" w:lineRule="auto"/></w:pPr><w:r>${rpr}<w:t xml:space="preserve">${xml(text)}</w:t></w:r></w:p>`;
+}
+function baueDocx(){
+  const k = kennzeichnung(), body = [];
+  body.push(absatz(`Transkription: ${$("signatur").value.trim()||"ohne Signatur"}`, {fett:true, groesse:32, nach:120}));
+  k.forEach(z=> body.push(absatz(z, {groesse:18, farbe:"6F665B"})));
+  seiten.forEach((s,i)=>{
+    body.push(i===0 ? absatz("",{nach:240}) : '<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+    const text = s.status==="fertig" ? s.text : `[Seite ${s.nr}]\n[nicht transkribiert: ${s.fehler||s.status}]`;
+    text.split(/\r?\n/).forEach((z,j)=> body.push(absatz(z, j===0 && /^\[Seite/.test(z) ? {fett:true, nach:120} : {})));
+  });
+  const dok = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body.join("")}
+<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  return zipOhneKompression([
+    {name:"[Content_Types].xml", text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`},
+    {name:"_rels/.rels", text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`},
+    {name:"word/document.xml", text:dok}
+  ]);
+}
+$("dlDocx").addEventListener("click",()=>{
+  const a=document.createElement("a"); a.href=URL.createObjectURL(baueDocx()); a.download=dateiname("docx");
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+});
+
+/* ===== Start ===== */
+if(REGELN){
+  $("rv").textContent=REGELN.version; $("rvK").textContent=$("rvK2").textContent=REGELN.version_nachkorrektur;
+  $("promptAnsicht").textContent=REGELN.systemprompt; $("promptAnsichtK").textContent=REGELN.nachkorrektur;
+} else { $("dsErgebnis").className="hinweis stop"; $("dsErgebnis").textContent="Regeln fehlen: Diese Datei ist die Vorlage. Bitte index.html öffnen (erzeugt mit baue.py)."; }
+zugangAnzeigen();
+</script>
+</body>
+</html>
