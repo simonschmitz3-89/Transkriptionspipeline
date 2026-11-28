@@ -1189,6 +1189,7 @@ function kennzeichnung(){
     `Erstlesung: ${f.modell||"—"}${f.stufe?` (Denkstufe ${f.stufe})`:""} · Regelversion ${REGELN?.version||"?"} · Abkürzungen: ${$("modus").value} · ${$("jh").value}`,
     `Nachkorrektur: ${f.korrektor ? `${f.korrektor} (Regelversion ${REGELN?.version_nachkorrektur||"?"})` : "keine"}`,
     `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 0.6)`,
+    `Verfügbar unter: https://simonschmitz3-89.github.io/Transkriptionspipeline/`,
     `Redaktionell geprüft: ${geprueft?"ja":"nein — Lesefehler sind möglich, besonders bei Namen, Orten und Zahlen"}`,
     `Zeichen: [ ] = Anmerkung, { } = Text mit Besonderheit/Auflösung, ? = unleserlicher Buchstabe, ?? = unleserliches Wort`
   ];
