@@ -182,6 +182,9 @@
     <label class="feld"><span>Abkürzungen</span>
       <select id="modus"><option value="buchstabenbestand">wie auf dem Blatt stehen lassen</option>
         <option value="aufloesen">auflösen, Ergänzungen in { }</option></select></label>
+    <label class="feld"><span>Art der Vorlage</span>
+      <select id="art"><option value="text">Fließtext (Urkunden, Akten, Protokolle)</option>
+        <option value="tabelle">Tabelle oder Liste (Spalten werden getrennt, Ausgabe auch als Excel/CSV)</option></select></label>
   </div>
 </section>
 
@@ -329,6 +332,8 @@
     <button id="dlTxt" disabled>Volltext speichern (.txt)</button>
     <button id="dlDocx" disabled>Word-Datei (.docx)</button>
     <button id="dlJson" class="zweit" disabled>Mit Herkunftsangaben (.json)</button>
+    <button id="dlXlsx" class="zweit" disabled title="Zeilen mit Tabulatoren werden zu Tabellenzeilen">Tabelle als Excel (.xlsx)</button>
+    <button id="dlCsv" class="zweit" disabled title="Zeilen mit Tabulatoren werden zu Tabellenzeilen">Tabelle als CSV</button>
     <label class="haken" style="margin:0"><input type="checkbox" id="geprueft"> Text wurde von mir redaktionell geprüft</label>
   </div>
   <div class="bericht" id="bericht" hidden>
@@ -780,8 +785,15 @@ function baueSystemprompt(seiteNr){
     .split("\n").filter(z=>!/^\s*\{(KONTEXT|BAUSTEINE)\}\s*$/.test(z)).join("\n")
     .replaceAll("{PDF_SEITE}", String(seiteNr))
     .replaceAll("{JAHRHUNDERT}", $("jh").value)
-    .replaceAll("{ABKUERZUNGSMODUS}", REGELN.modi[$("modus").value]);
+    .replaceAll("{ABKUERZUNGSMODUS}", REGELN.modi[$("modus").value])
+    + ($("art").value==="tabelle" ? "\n\n" + TABELLEN_REGEL : "");
 }
+/* Zusatz für Tabellen und Listen — Formulierung zur Freigabe durch Simon (28.11.2026) */
+const TABELLEN_REGEL = "TABELLEN UND LISTEN: Diese Vorlage enthält Tabellen oder tabellarische Listen. " +
+  "Gib jede Tabellenzeile als eine eigene Zeile aus und trenne die Spalten durch genau ein Tabulatorzeichen. " +
+  "Übernimm die Kopfzeile der Tabelle als erste Zeile, falls vorhanden. Eine leere Zelle bleibt leer (zwei Tabulatoren hintereinander). " +
+  "Wiederholungszeichen wie \" oder „dto.“ schreibst du so, wie sie dastehen; du füllst sie nicht aus. " +
+  "Text außerhalb der Tabelle (Überschriften, Vermerke) gibst du wie üblich als eigene Zeilen ohne Tabulator aus.";
 const baueKorrekturprompt = (nr)=> baueSystemprompt(nr) + "\n\n" + REGELN.nachkorrektur;
 const korrekturNutzertext = (roh)=> "Rohtranskription zur Prüfung (aus Stufe 3):\n\n" + roh + "\n\nPrüfe sie am Bild und gib die korrigierte Fassung aus.";
 
@@ -924,6 +936,7 @@ async function lauf(){
   auftrag.dauer_s += (performance.now()-tLauf)/1000; auftrag.ende = new Date().toISOString();
   seiten.forEach(s=>{ if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s); zeigeSeite(s); });
   $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = !fertig.length;
+  $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
   zeigeBericht();
   aktualisiere();
 }
@@ -1198,6 +1211,46 @@ function baueDocx(){
     {name:"word/document.xml", text:dok}
   ]);
 }
+
+/* ===== Tabellen-Ausgabe: Zeilen mit Tabulator → Tabellenzeilen (Spalte 1 = Seite) ===== */
+function tabellenZeilen(){
+  const z = [["Seite"]];
+  let breite = 1;
+  seiten.forEach(x=>{
+    if(x.status!=="fertig") return;
+    (x.text||"").split("\n").forEach(zeile=>{
+      if(!zeile.includes("\t")) return;
+      const zellen = zeile.split("\t").map(c=>c.trim());
+      breite = Math.max(breite, zellen.length+1);
+      z.push([String(x.nr), ...zellen]);
+    });
+  });
+  for(let i=1;i<breite;i++) z[0].push("Spalte "+i);
+  return z;
+}
+$("dlCsv").addEventListener("click",()=>{
+  const feld = c => /[;"\n]/.test(c) ? '"'+c.replace(/"/g,'""')+'"' : c;
+  const zeilen = tabellenZeilen().map(r=>r.map(feld).join(";"));
+  zeilen.push("", feld("KI-generiert (EU-KI-Verordnung Art. 50), " + WERKZEUG + ", redaktionell geprüft: " + ($("geprueft").checked?"ja":"nein")));
+  speichere("\uFEFF"+zeilen.join("\r\n")+"\r\n","text/csv;charset=utf-8",dateiname("csv"));
+});
+function spaltenName(i){ let n=""; i++; while(i>0){ const m=(i-1)%26; n=String.fromCharCode(65+m)+n; i=Math.floor((i-1)/26); } return n; }
+$("dlXlsx").addEventListener("click",()=>{
+  const daten = tabellenZeilen();
+  daten.push([], ["KI-generiert (EU-KI-Verordnung Art. 50), " + WERKZEUG + ", redaktionell geprüft: " + ($("geprueft").checked?"ja":"nein")]);
+  const zeilen = daten.map((r,ri)=>`<row r="${ri+1}">` + r.map((c,ci)=>{
+    const ref = spaltenName(ci)+(ri+1);
+    return /^-?\d+$/.test(c) && c.length<15 ? `<c r="${ref}"><v>${c}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xml(c)}</t></is></c>`;
+  }).join("") + "</row>").join("");
+  const blob = zipOhneKompression([
+    {name:"[Content_Types].xml", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+    {name:"_rels/.rels", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name:"xl/workbook.xml", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Transkription" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+    {name:"xl/_rels/workbook.xml.rels", text:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'},
+    {name:"xl/worksheets/sheet1.xml", text:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${zeilen}</sheetData></worksheet>`}
+  ]);
+  speichere(new Blob([blob],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",dateiname("xlsx"));
+});
 $("dlDocx").addEventListener("click",()=>{
   const a=document.createElement("a"); a.href=URL.createObjectURL(baueDocx()); a.download=dateiname("docx");
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
