@@ -182,9 +182,6 @@
     <label class="feld"><span>Abkürzungen</span>
       <select id="modus"><option value="buchstabenbestand">wie auf dem Blatt stehen lassen</option>
         <option value="aufloesen">auflösen, Ergänzungen in { }</option></select></label>
-    <label class="feld"><span>Art der Vorlage</span>
-      <select id="art"><option value="text">Fließtext (Urkunden, Akten, Protokolle)</option>
-        <option value="tabelle">Tabelle oder Liste (Spalten werden getrennt, Ausgabe auch als Excel/CSV)</option></select></label>
   </div>
 </section>
 
@@ -786,14 +783,15 @@ function baueSystemprompt(seiteNr){
     .replaceAll("{PDF_SEITE}", String(seiteNr))
     .replaceAll("{JAHRHUNDERT}", $("jh").value)
     .replaceAll("{ABKUERZUNGSMODUS}", REGELN.modi[$("modus").value])
-    + ($("art").value==="tabelle" ? "\n\n" + TABELLEN_REGEL : "");
+    + "\n\n" + TABELLEN_REGEL;
 }
-/* Zusatz für Tabellen und Listen — Formulierung zur Freigabe durch Simon (28.11.2026) */
-const TABELLEN_REGEL = "TABELLEN UND LISTEN: Diese Vorlage enthält Tabellen oder tabellarische Listen. " +
-  "Gib jede Tabellenzeile als eine eigene Zeile aus und trenne die Spalten durch genau ein Tabulatorzeichen. " +
-  "Übernimm die Kopfzeile der Tabelle als erste Zeile, falls vorhanden. Eine leere Zelle bleibt leer (zwei Tabulatoren hintereinander). " +
-  "Wiederholungszeichen wie \" oder „dto.“ schreibst du so, wie sie dastehen; du füllst sie nicht aus. " +
-  "Text außerhalb der Tabelle (Überschriften, Vermerke) gibst du wie üblich als eigene Zeilen ohne Tabulator aus.";
+/* Tabellen und Listen — von Simon freigegeben am 28.11.2026 (erkennt Tabellen selbst; Wiederholungszeichen aufgelöst) */
+const TABELLEN_REGEL = "TABELLEN UND LISTEN: Prüfe, ob die Seite eine Tabelle oder eine tabellarische Liste enthält, auch wenn sie nur einen Teil der Seite einnimmt. " +
+  "Fließtext gibst du wie üblich aus. Den Tabellenteil gibst du so aus: jede Tabellenzeile als eigene Zeile, die Spalten durch genau ein Tabulatorzeichen getrennt; " +
+  "die Kopfzeile der Tabelle, falls vorhanden, als erste Zeile; eine leere Zelle bleibt leer (zwei Tabulatoren hintereinander). " +
+  "Wiederholungszeichen wie \", „dto.“ oder „ditto“ löst du auf: Du schreibst den wiederholten Wert in geschweiften Klammern, z. B. {1902}. " +
+  "Text vor, neben oder nach der Tabelle (Überschriften, Vermerke, Fließtext) gibst du als eigene Zeilen ohne Tabulator aus. " +
+  "Enthält die Seite keine Tabelle, verwendest du keine Tabulatoren.";
 const baueKorrekturprompt = (nr)=> baueSystemprompt(nr) + "\n\n" + REGELN.nachkorrektur;
 const korrekturNutzertext = (roh)=> "Rohtranskription zur Prüfung (aus Stufe 3):\n\n" + roh + "\n\nPrüfe sie am Bild und gib die korrigierte Fassung aus.";
 
