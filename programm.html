@@ -116,7 +116,7 @@
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 0.6</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 0.7</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -478,7 +478,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 0.6";
+const WERKZEUG = "Transkriptionspipeline 0.7";
 const $ = (id)=>document.getElementById(id);
 
 /* ===== Schritt 1: Datenschutz ===== */
@@ -1320,7 +1320,7 @@ function kennzeichnung(){
     `Signatur: ${$("signatur").value.trim()||"—"}`,
     `Erstlesung: ${f.modell||"—"}${f.stufe?` (Denkstufe ${f.stufe})`:""} · Regelversion ${REGELN?.version||"?"} · Abkürzungen: ${$("modus").value} · ${$("jh").value}`,
     `Nachkorrektur: ${f.korrektor ? `${f.korrektor} (Regelversion ${REGELN?.version_nachkorrektur||"?"})` : "keine"}`,
-    `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 0.6)`,
+    `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 0.7)`,
     `Verfügbar unter: https://simonschmitz3-89.github.io/Transkriptionspipeline/`,
     `Redaktionell geprüft: ${geprueft?"ja":"nein — Lesefehler sind möglich, besonders bei Namen, Orten und Zahlen"}`,
     `Zeichen: [ ] = Anmerkung, { } = Text mit Besonderheit/Auflösung, ? = unleserlicher Buchstabe, ?? = unleserliches Wort`
