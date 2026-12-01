@@ -116,7 +116,7 @@
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 0.7</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 0.8</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -425,7 +425,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 0.7";
+const WERKZEUG = "Transkriptionspipeline 0.8";
 const $ = (id)=>document.getElementById(id);
 
 /* ===== Schritt 1: Datenschutz ===== */
@@ -874,15 +874,17 @@ async function nachkorrektur(s){
   if(korrektor.anbieter==="anthropic") return anthropic(korrektor, sys, await bildFuerAnthropic(s), text);
   return google(korrektor.id, korrektor.stufe, sys, {mime:s.mime, daten:s.daten}, text);
 }
-// Ein Wiederholungsversuch bei Netz-, Überlastungs- und Serverfehlern (wie motoren.py)
+// Bis zu 5 Wiederholungen bei Netz-, Überlastungs- und Serverfehlern (15/30/60/120/240 s)
 async function mitWiederholung(s, schritt, fn){
-  for(let versuch=1;;versuch++){
+  const pausen=[15,30,60,120,240];
+  for(let versuch=0;;versuch++){
     try{ return await fn(); }
     catch(err){
-      const nochmal = versuch===1 && (!err.status || err.status===429 || err.status===529 || err.status>=500);
+      const nochmal = versuch<pausen.length && !abbrechen && (!err.status || err.status===429 || err.status===529 || err.status>=500);
       if(!nochmal) throw err;
-      s.fehler=`${schritt}: ${err.message} — neuer Versuch in 10 s`; zeigeSeite(s);
-      await new Promise(r=>setTimeout(r,10000));
+      const w=pausen[versuch];
+      s.fehler=`${schritt}: ${err.message} — Versuch ${versuch+2} von ${pausen.length+1} in ${w} s`; zeigeSeite(s);
+      await new Promise(r=>setTimeout(r,w*1000));
     }
   }
 }
@@ -1267,7 +1269,7 @@ function kennzeichnung(){
     `Signatur: ${$("signatur").value.trim()||"—"}`,
     `Erstlesung: ${f.modell||"—"}${f.stufe?` (Denkstufe ${f.stufe})`:""} · Regelversion ${REGELN?.version||"?"} · Abkürzungen: ${$("modus").value} · ${$("jh").value}`,
     `Nachkorrektur: ${f.korrektor ? `${f.korrektor} (Regelversion ${REGELN?.version_nachkorrektur||"?"})` : "keine"}`,
-    `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 0.7)`,
+    `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 0.8)`,
     `Verfügbar unter: https://simonschmitz3-89.github.io/Transkriptionspipeline/`,
     `Redaktionell geprüft: ${geprueft?"ja":"nein — Lesefehler sind möglich, besonders bei Namen, Orten und Zahlen"}`,
     `Zeichen: [ ] = Anmerkung, { } = Text mit Besonderheit/Auflösung, ? = unleserlicher Buchstabe, ?? = unleserliches Wort`
