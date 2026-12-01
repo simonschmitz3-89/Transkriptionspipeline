@@ -643,7 +643,9 @@ async function ladeDateien(liste){
       } else {
         g++;
         if(aw.menge && !aw.menge.has(g)) continue;
-        neu.push({nr:g, name:f.webkitRelativePath||f.pfad?.replace(/^\//,"")||f.name, ...(await bildVorbereiten(f))});
+        // Ordner-Modus: beim Laden nur auflisten; verkleinert und eingelesen wird jedes Bild erst kurz vor seiner Lesung
+        neu.push({nr:g, name:f.webkitRelativePath||f.pfad?.replace(/^\//,"")||f.name, datei:f, vorschau:URL.createObjectURL(f)});
+        if(g % 50 === 0) $("dateiInfo").textContent = `Lese Dateien … ${g} gefunden`;
       }
     }catch(err){ if(meinLaden===ladeNr){ laedt=false; $("dateiInfo").textContent = `Fehler bei ${f.name}: ${err.message}`; aktualisiere(); } return; }
     if(meinLaden!==ladeNr) return;
@@ -678,8 +680,16 @@ async function bildVorbereiten(datei){
     return {mime:datei.type, daten:await alsBase64(datei), vorschau:url};
   }
   const blob = await verkleinere(img,3500);
+  URL.revokeObjectURL(url);
   return {mime:"image/jpeg", daten:await alsBase64(blob), vorschau:URL.createObjectURL(blob)};
 }
+// Bild erst bei Bedarf vorbereiten (spart Speicher bei großen Ordnern) und nach der Seite wieder freigeben
+async function bildBereit(s){
+  if(s.daten || !s.datei) return;
+  const b = await bildVorbereiten(s.datei);
+  s.mime = b.mime; s.daten = b.daten;
+}
+function bildFreigeben(s){ if(s.datei){ s.daten = null; s.datenK = null; } }
 function alsBase64(blob){
   return new Promise((ok,nein)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(",")[1]); r.onerror=nein; r.readAsDataURL(blob); });
 }
@@ -898,6 +908,7 @@ async function lauf(){
     s.fehler=""; s.kosten = s.kosten||0;
     const t0 = performance.now();
     try{
+      await bildBereit(s);
       if(!s.roh){
         s.status="liest"; zeigeSeite(s);
         $("laufInfo").textContent = `Seite ${s.nr} von ${seiten.length}: Erstlesung …`;
@@ -915,6 +926,7 @@ async function lauf(){
         s.kosten += (e.ein*ke+e.aus*ka)/1e6;
       }
       Object.assign(s,{status:"fertig", fehler:"", sek:(s.sek||0)+(performance.now()-t0)/1000, zeit:new Date().toISOString()});
+      bildFreigeben(s);
     }catch(err){
       s.status="fehler"; s.fehler=err.message; s.sek=(s.sek||0)+(performance.now()-t0)/1000;
       if([400,401,403,404].includes(err.status)){ abbrechen=true; grund="Abgebrochen: Schlüssel, Projekt, Region oder Modell-ID prüfen."; }
@@ -946,7 +958,7 @@ function zeigeSeite(s){
   if(!el){
     el = document.createElement("div"); el.className="seite"; el.id="seite"+s.nr;
     el.innerHTML = `<div class="kopf"><span><strong>Seite ${s.nr}</strong> · <span class="klein">${esc(s.name)}</span></span><span class="meta"></span></div>
-      <div class="bild"><img alt="Scan Seite ${s.nr}" src="${s.vorschau}"></div>
+      <div class="bild"><img alt="Scan Seite ${s.nr}" loading="lazy" decoding="async" src="${s.vorschau}"></div>
       <div class="text"><textarea spellcheck="false" aria-label="Transkription Seite ${s.nr}"></textarea>
         <details class="rohWahl" hidden><summary class="klein">Rohlesung vor der Nachkorrektur anzeigen</summary><pre class="roh"></pre></details></div>`;
     el.querySelector(".bild").addEventListener("click",e=>e.currentTarget.classList.toggle("gross"));
