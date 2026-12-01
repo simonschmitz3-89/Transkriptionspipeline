@@ -312,9 +312,11 @@
       <label class="feld"><span>Kostenbremse: anhalten bei (USD)</span><input type="number" id="bremse" min="0" step="0.01"></label>
     </div>
     <label class="haken" id="kenntnisZeile"><input type="checkbox" id="kenntnis"> <span id="kenntnisText"></span></label>
+    <label class="haken" id="batchZeile"><input type="checkbox" id="batch"> <span><strong>Batch-Modus:</strong> halber Preis, Auftrag jetzt erteilen und später abholen (meist nach Minuten, spätestens nach 24 Stunden). Nur Erstlesung; nur mit Dienst „Gemini-API (Google AI Studio)“. Die Nachkorrektur läuft danach auf Wunsch sofort.</span></label>
     <div class="zeile" style="margin-top:8px">
       <button id="start" disabled>Auftrag kostenpflichtig erteilen</button>
       <button id="stopp" class="zweit" disabled>Anhalten</button>
+      <button id="abholen" class="zweit" hidden>Batch-Ergebnis abholen</button>
     </div>
   </div>
   <div class="fortschritt"><i id="balken"></i></div>
@@ -696,7 +698,9 @@ async function ladeDateien(liste){
       } else {
         g++;
         if(aw.menge && !aw.menge.has(g)) continue;
-        neu.push({nr:g, name:f.webkitRelativePath||f.pfad?.replace(/^\//,"")||f.name, ...(await bildVorbereiten(f))});
+        // Ordner-Modus: beim Laden nur auflisten; verkleinert und eingelesen wird jedes Bild erst kurz vor seiner Lesung
+        neu.push({nr:g, name:f.webkitRelativePath||f.pfad?.replace(/^\//,"")||f.name, datei:f, vorschau:URL.createObjectURL(f)});
+        if(g % 50 === 0) $("dateiInfo").textContent = `Lese Dateien … ${g} gefunden`;
       }
     }catch(err){ if(meinLaden===ladeNr){ laedt=false; $("dateiInfo").textContent = `Fehler bei ${f.name}: ${err.message}`; aktualisiere(); } return; }
     if(meinLaden!==ladeNr) return;
@@ -731,8 +735,16 @@ async function bildVorbereiten(datei){
     return {mime:datei.type, daten:await alsBase64(datei), vorschau:url};
   }
   const blob = await verkleinere(img,3500);
+  URL.revokeObjectURL(url);
   return {mime:"image/jpeg", daten:await alsBase64(blob), vorschau:URL.createObjectURL(blob)};
 }
+// Bild erst bei Bedarf vorbereiten (spart Speicher bei großen Ordnern) und nach der Seite wieder freigeben
+async function bildBereit(s){
+  if(s.daten || !s.datei) return;
+  const b = await bildVorbereiten(s.datei);
+  s.mime = b.mime; s.daten = b.daten;
+}
+function bildFreigeben(s){ if(s.datei){ s.daten = null; s.datenK = null; } }
 function alsBase64(blob){
   return new Promise((ok,nein)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(",")[1]); r.onerror=nein; r.readAsDataURL(blob); });
 }
@@ -794,16 +806,18 @@ function aktualisiere(){
   if(voranschlag && !laeuft && voranschlag.schluessel !== auftragsSchluessel()){ voranschlag=null; $("voranschlag").hidden=true; }
   $("start").disabled = laeuft || !voranschlag || (voranschlag.summe>0 && !$("kenntnis").checked);
 }
-function auftragsSchluessel(){ return [gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
+function auftragsSchluessel(){ return [$("batch").checked,gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
 
 /* ===== Kostenvoranschlag ===== */
 $("voranschlagBtn").addEventListener("click", erstelleVoranschlag);
 $("kenntnis").addEventListener("change", aktualisiere);
+$("batch").addEventListener("change", aktualisiere);
 function erstelleVoranschlag(){
   const n = seiten.filter(s=>s.status!=="fertig").length;
   const googleKonto = $("dienst").value==="vertex" ? "Google Cloud (Vertex AI)" : "Google AI Studio";
   const zeilen = [];
-  zeilen.push({posten:"Erstlesung", modell:gewaehlt.name, je: gewaehlt.ort==="lokal" ? 0 : proSeite(gewaehlt),
+  const imBatch = $("batch").checked && gewaehlt.ort!=="lokal";
+  zeilen.push({posten: imBatch ? "Erstlesung (Batch, halber Preis)" : "Erstlesung", modell:gewaehlt.name, je: gewaehlt.ort==="lokal" ? 0 : proSeite(gewaehlt)*(imBatch?0.5:1),
                konto: gewaehlt.ort==="lokal" ? "– (Ihr Rechner)" : googleKonto});
   if(korrektor.key!=="aus") zeilen.push({posten:"Nachkorrektur", modell:korrektor.name, je:proSeite(korrektor),
                konto: korrektor.anbieter==="anthropic" ? "Anthropic (Guthaben)" : googleKonto});
@@ -931,6 +945,7 @@ $("start").addEventListener("click", lauf);
 $("stopp").addEventListener("click", ()=>{ abbrechen=true; $("laufInfo").textContent="Wird nach der laufenden Seite angehalten …"; });
 
 async function lauf(){
+  if($("batch").checked && gewaehlt.ort!=="lokal") return batchAuftrag();
   laeuft=true; abbrechen=false; aktualisiere(); $("stopp").disabled=false; $("voranschlagBtn").disabled=true;
   const jetzt = new Date();
   const zw=(n)=>String(n).padStart(2,"0");
@@ -951,6 +966,7 @@ async function lauf(){
     s.fehler=""; s.kosten = s.kosten||0;
     const t0 = performance.now();
     try{
+      await bildBereit(s);
       if(!s.roh){
         s.status="liest"; zeigeSeite(s);
         $("laufInfo").textContent = `Seite ${s.nr} von ${seiten.length}: Erstlesung …`;
@@ -968,6 +984,7 @@ async function lauf(){
         s.kosten += (e.ein*ke+e.aus*ka)/1e6;
       }
       Object.assign(s,{status:"fertig", fehler:"", sek:(s.sek||0)+(performance.now()-t0)/1000, zeit:new Date().toISOString()});
+      bildFreigeben(s);
     }catch(err){
       s.status="fehler"; s.fehler=err.message; s.sek=(s.sek||0)+(performance.now()-t0)/1000;
       if([400,401,403,404].includes(err.status)){ abbrechen=true; grund="Abgebrochen: Schlüssel, Projekt, Region oder Modell-ID prüfen."; }
@@ -992,6 +1009,123 @@ async function lauf(){
   aktualisiere();
 }
 
+/* ===== Batch-Modus (Gemini-API, halber Preis) =====
+   Ablauf wie pipeline/batch_lauf.py: Bilder einzeln über die File-API hochladen (je Bild nur kurz im Speicher),
+   eine JSONL-Datei mit einer Anfrage je Seite hochladen, Batch-Auftrag anlegen. Der Auftrag wird im Browser gemerkt
+   und kann später (auch nach Neuladen der Seite) abgeholt werden. Ergebnisse hält Google bis zu 6 Wochen bereit. */
+const GAPI = "https://generativelanguage.googleapis.com", BATCH_SPEICHER = "tp-batchauftrag";
+function gHead(extra){ return {"x-goog-api-key":$("schluessel").value.trim(), ...extra}; }
+async function gJson(r, schritt){
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ const e = new Error(`${schritt}: ${j.error?.message || "HTTP "+r.status}`); e.status=r.status; throw e; }
+  return j;
+}
+async function dateiHochladen(blob, mime, anzeigename){
+  const start = await fetch(`${GAPI}/upload/v1beta/files`, {method:"POST", headers:gHead({
+      "X-Goog-Upload-Protocol":"resumable", "X-Goog-Upload-Command":"start",
+      "X-Goog-Upload-Header-Content-Length":String(blob.size), "X-Goog-Upload-Header-Content-Type":mime,
+      "Content-Type":"application/json"}), body:JSON.stringify({file:{display_name:anzeigename}})});
+  if(!start.ok) await gJson(start, "Hochladen");
+  const url = start.headers.get("x-goog-upload-url");
+  if(!url) throw new Error("Hochladen: keine Upload-Adresse erhalten");
+  const r = await fetch(url, {method:"POST", headers:{"X-Goog-Upload-Offset":"0","X-Goog-Upload-Command":"upload, finalize"}, body:blob});
+  return (await gJson(r, "Hochladen")).file;
+}
+const b64zuBlob = (b64, mime)=> new Blob([Uint8Array.from(atob(b64), c=>c.charCodeAt(0))], {type:mime});
+function batchGemerkt(){ try{ return JSON.parse(localStorage.getItem(BATCH_SPEICHER)); }catch(e){ return null; } }
+function batchMerken(a){ try{ a ? localStorage.setItem(BATCH_SPEICHER, JSON.stringify(a)) : localStorage.removeItem(BATCH_SPEICHER); }catch(e){} }
+
+async function batchAuftrag(){
+  if($("dienst").value!=="aistudio"){
+    $("laufInfo").textContent = "Batch-Modus: Bitte unter „Zugang zu Google“ den Dienst „Gemini-API (Google AI Studio)“ mit einem Gemini-API-Schlüssel wählen. Mit einem Vertex-Schlüssel ist der Batch im Browser nicht möglich.";
+    return;
+  }
+  laeuft=true; aktualisiere(); $("stopp").disabled=false;
+  const modell = $("modellId").value.trim(), offen = seiten.filter(x=>x.status!=="fertig" && !x.roh);
+  const zeilen = [];
+  try{
+    for(const [i,s] of offen.entries()){
+      if(abbrechen) throw new Error("abgebrochen");
+      $("laufInfo").textContent = `Batch: Bild ${i+1} von ${offen.length} wird hochgeladen …`;
+      if(!s.fileUri){
+        await bildBereit(s);
+        const f = await dateiHochladen(b64zuBlob(s.daten, s.mime), s.mime, `seite-${s.nr}`);
+        s.fileUri = f.uri; bildFreigeben(s);
+      }
+      zeilen.push(JSON.stringify({key:`s${s.nr}`, request:{
+        systemInstruction:{parts:[{text:baueSystemprompt(s.nr)}]},
+        contents:[{role:"user", parts:[{fileData:{fileUri:s.fileUri, mimeType:s.mime||"image/jpeg"}},{text:NUTZERTEXT}]}],
+        generationConfig:{maxOutputTokens:MAX_TOKENS, mediaResolution:"MEDIA_RESOLUTION_HIGH",
+          ...(gewaehlt.stufe ? {thinkingConfig:{thinkingLevel:gewaehlt.stufe.toUpperCase()}} : {})}}}));
+      $("balken").style.width = `${100*(i+1)/offen.length}%`;
+    }
+    $("laufInfo").textContent = "Batch: Auftragsliste wird hochgeladen …";
+    const liste = await dateiHochladen(new Blob([zeilen.join("\n")], {type:"application/jsonl"}), "jsonl", "auftrag");
+    const j = await gJson(await fetch(`${GAPI}/v1beta/models/${encodeURIComponent(modell)}:batchGenerateContent`, {method:"POST",
+      headers:gHead({"Content-Type":"application/json"}),
+      body:JSON.stringify({batch:{display_name:`Transkriptionspipeline ${new Date().toISOString().slice(0,16)}`, input_config:{file_name:liste.name}}})}), "Batch-Auftrag");
+    const name = j.name || j.metadata?.name;
+    batchMerken({name, modell, stufe:gewaehlt.stufe, key:gewaehlt.key, zeit:new Date().toISOString(),
+                 seiten:offen.map(s=>({nr:s.nr, name:s.name}))});
+    $("laufInfo").textContent = `Batch-Auftrag erteilt (${offen.length} Seiten, ${name}). Mit „Batch-Ergebnis abholen“ in einigen Minuten nachsehen; die Seite darf dazwischen geschlossen werden.`;
+  }catch(err){
+    $("laufInfo").textContent = "Batch: " + err.message + (err.message==="abgebrochen" ? "" : " — bereits hochgeladene Bilder werden beim nächsten Versuch wiederverwendet.");
+  }
+  laeuft=false; abbrechen=false; $("stopp").disabled=true; voranschlag=null; $("voranschlag").hidden=true;
+  $("abholen").hidden = !batchGemerkt(); aktualisiere();
+}
+
+$("abholen").addEventListener("click", batchAbholen);
+async function batchAbholen(){
+  const a = batchGemerkt(); if(!a) return;
+  try{
+    const j = await gJson(await fetch(`${GAPI}/v1beta/${a.name}`, {headers:gHead()}), "Abholen");
+    const zustand = j.metadata?.state || j.state || (j.done ? "JOB_STATE_SUCCEEDED" : "unbekannt");
+    const min = Math.round((Date.now()-Date.parse(a.zeit))/60000);
+    if(!/SUCCEEDED/.test(zustand)){
+      $("laufInfo").textContent = /FAILED|CANCELLED|EXPIRED/.test(zustand)
+        ? `Batch-Auftrag beendet mit ${zustand}: ${j.error?.message||""}` : `Batch-Auftrag läuft noch (${zustand}, seit ${min} Min.). Bitte später erneut abholen.`;
+      if(/FAILED|CANCELLED|EXPIRED/.test(zustand)){ batchMerken(null); $("abholen").hidden=true; }
+      return;
+    }
+    const datei = j.response?.responsesFile || j.dest?.fileName || j.metadata?.output?.responsesFile;
+    let zeilen = [];
+    if(datei){
+      const r = await fetch(`${GAPI}/download/v1beta/${datei}:download?alt=media`, {headers:gHead()});
+      if(!r.ok) throw new Error("Ergebnisdatei: HTTP " + r.status);
+      zeilen = (await r.text()).split("\n").filter(z=>z.trim()).map(z=>JSON.parse(z));
+    } else {
+      zeilen = (j.response?.inlinedResponses?.inlinedResponses || j.response?.inlinedResponses || []).map(x=>({key:x.metadata?.key, response:x.response, error:x.error}));
+    }
+    if(!seiten.length) seiten = a.seiten.map(x=>({...x, status:"wartet", text:""}));
+    const m = MODELLE.find(x=>x.key===a.key) || gewaehlt, [pe,pa] = m.preis();
+    let ok = 0;
+    for(const z of zeilen){
+      const s = seiten.find(x=>`s${x.nr}`===z.key); if(!s) continue;
+      const k = z.response?.candidates?.[0];
+      const text = (k?.content?.parts||[]).filter(t=>!t.thought).map(t=>t.text||"").join("").trim();
+      if(!text){ s.status="fehler"; s.fehler = z.error?.message || "leere Antwort"; zeigeSeite(s); continue; }
+      const u = z.response?.usageMetadata || {}, ein = u.promptTokenCount||0, aus = (u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0);
+      Object.assign(s, {roh:text, text, modell:a.modell, stufe:a.stufe, batch:true, tokens:{lesen:[ein,aus]},
+                        kosten:(s.kosten||0) + (ein*pe+aus*pa)/1e6*0.5, fehler:""});
+      s.status = korrektor.key==="aus" ? "fertig" : "wartet";
+      if(s.status==="fertig") s.zeit = new Date().toISOString();
+      ok++; zeigeSeite(s);
+    }
+    batchMerken(null); $("abholen").hidden = true;
+    if(!auftrag){ const d=new Date(); auftrag={id:`TP-${d.toISOString().slice(0,16).replace(/[-:T]/g,"")}`, beginn:a.zeit, dauer_s:0, geschaetzt:0, laeufe:1}; }
+    auftrag.ende = new Date().toISOString();
+    const kosten = seiten.reduce((x,s)=>x+(s.kosten||0),0);
+    $("laufInfo").textContent = `Batch-Ergebnis abgeholt: ${ok} von ${a.seiten.length} Seiten gelesen · Kosten ≈ ${geld(kosten)} $ (Listenpreis, Batch)` +
+      (korrektor.key!=="aus" ? ` · Für die Nachkorrektur Kostenvoranschlag erstellen und Auftrag erteilen (ohne Batch-Haken).` : "");
+    seiten.forEach(s=>{ if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s); zeigeSeite(s); });
+    $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = !seiten.some(x=>x.status==="fertig");
+    $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
+    $("s6").classList.remove("gesperrt"); zeigeBericht(); aktualisiere();
+  }catch(err){ $("laufInfo").textContent = "Abholen: " + err.message; }
+}
+if(batchGemerkt()){ $("abholen").hidden = false; }
+
 /* ===== Anzeige ===== */
 function zeigeSeiten(){ $("seiten").innerHTML=""; seiten.forEach(zeigeSeite); }
 function zeigeSeite(s){
@@ -999,7 +1133,7 @@ function zeigeSeite(s){
   if(!el){
     el = document.createElement("div"); el.className="seite"; el.id="seite"+s.nr;
     el.innerHTML = `<div class="kopf"><span><strong>Seite ${s.nr}</strong> · <span class="klein">${esc(s.name)}</span></span><span class="meta"></span></div>
-      <div class="bild"><img alt="Scan Seite ${s.nr}" src="${s.vorschau}"></div>
+      <div class="bild"><img alt="Scan Seite ${s.nr}" loading="lazy" decoding="async" src="${s.vorschau||""}"></div>
       <div class="text"><textarea spellcheck="false" aria-label="Transkription Seite ${s.nr}"></textarea>
         <details class="rohWahl" hidden><summary class="klein">Rohlesung vor der Nachkorrektur anzeigen</summary><pre class="roh"></pre></details></div>`;
     el.querySelector(".bild").addEventListener("click",e=>e.currentTarget.classList.toggle("gross"));
