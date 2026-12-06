@@ -137,6 +137,11 @@
   #pv .pv-diff ins{background:#d7f0d4;text-decoration:none;color:#1d5a17}
   #pv .pv-diff del{background:#f8d6d2;color:#8a1f14}
   #pv .pv-fuss{font-size:13px;color:var(--blass)}
+  #pv .pv-lern{font-size:13px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+  #pv .pv-lern button{font-size:12.5px;padding:1px 8px}
+  .lernliste{max-height:360px;overflow:auto;margin-top:8px}
+  .lernliste td,.lernliste th{padding:3px 8px;font-size:13.5px}
+  .lernliste td.mono{font-family:var(--mono)}
   #pv .pv-protokoll{font-size:12.5px;color:var(--blass);max-height:70px;overflow:auto}
 </style>
 </head>
@@ -183,6 +188,20 @@
 </section>
 
 <!-- 1 Datenschutz -->
+<section class="schritt" id="sFort">
+  <h2><span class="nr">↺</span>Frühere Arbeit fortsetzen (optional)</h2>
+  <p class="klein" style="margin-top:-4px;max-width:900px">Einen gespeicherten Bearbeitungsstand (.json aus Schritt 6) laden, um Korrekturen fortzusetzen oder einen Band in mehreren Sitzungen zu transkribieren.
+    Danach dieselben Scans laden (hier oder in Schritt 5): Die Seiten werden über den Dateinamen zugeordnet, fertige Seiten werden nicht noch einmal gelesen.</p>
+  <div class="zeile">
+    <button type="button" id="standLaden" class="zweit">Bearbeitungsstand laden (.json) …</button>
+    <button type="button" id="standOrdner" class="zweit">Scans dazu laden: Ordner …</button>
+    <button type="button" id="standDateien" class="zweit">Scans dazu laden: Dateien …</button>
+    <button type="button" id="sicherungBtn" class="zweit" hidden></button>
+  </div>
+  <input type="file" id="standDatei" accept=".json,application/json" hidden>
+  <p id="standInfo" class="klein"></p>
+</section>
+
 <section class="schritt" id="s1">
   <h2><span class="nr">1</span>Datenschutzabfrage</h2>
   <div class="zeile">
@@ -353,7 +372,7 @@
 <!-- 6 Ergebnis -->
 <section class="schritt gesperrt" id="s6">
   <h2><span class="nr">6</span>Ergebnis prüfen und speichern</h2>
-  <p class="klein" style="margin-top:-4px">Der Text ist bearbeitbar. Was Sie ändern, geht in die Ausgabe ein. Klick ins Bild vergrößert.</p>
+  <p class="klein" style="margin-top:-4px">Der Text ist bearbeitbar. Was Sie ändern, geht in die Ausgabe ein; die Ausgabe der Pipeline bleibt daneben erhalten. Klick ins Bild oder auf „Prüfen“ öffnet die Prüfansicht mit großem Bild, Änderungsanzeige und Lernkartei-Vorschlägen.</p>
   <div class="zeile" style="margin-bottom:6px">
     <button id="dlTxt" disabled>Volltext speichern (.txt)</button>
     <button id="dlDocx" disabled>Word-Datei (.docx)</button>
@@ -383,6 +402,25 @@
     <div class="zeile" style="margin-top:10px"><button id="dlCsv" class="zweit">CSV speichern</button></div>
   </div>
   <div id="seiten"></div>
+</section>
+
+<section class="schritt" id="sLern">
+  <details id="lernDetails"><summary>Lernkartei: <span id="lernZahl">0 Einträge</span></summary>
+    <p class="klein" style="max-width:900px">Aus jeder Korrektur in der Prüfansicht merkt sich der Browser, welches Wort die Pipeline falsch gelesen hat und wie es richtig heißt
+      (z. B. <span class="mono">Kaysersteld → Kayserfeld</span>). Die Lernkartei gilt über alle Aufträge hinweg. Bisher wird sie nur genutzt, um in der Prüfansicht
+      passende Stellen vorzuschlagen; an die Modelle geht sie erst, wenn die zugehörige Regel freigegeben ist. Bitte regelmäßig exportieren und im Projektordner sichern:
+      Sie liegt sonst nur in diesem Browser.</p>
+    <div class="zeile">
+      <button type="button" id="lernJson" class="zweit">Exportieren (.json)</button>
+      <button type="button" id="lernTsv" class="zweit">Exportieren (.tsv für Excel)</button>
+      <button type="button" id="lernImport" class="zweit">Importieren und zusammenführen …</button>
+      <button type="button" id="lernLeeren" class="zweit">Leeren …</button>
+      <input type="file" id="lernDatei" accept=".json,.tsv,.txt,application/json,text/tab-separated-values" hidden>
+    </div>
+    <div class="tabelle lernliste"><table>
+      <thead><tr><th>Pipeline las</th><th>richtig</th><th class="zahl">Anzahl</th><th>Belege (Auftrag · Datei)</th><th>zuletzt</th><th></th></tr></thead>
+      <tbody id="lernZeilen"></tbody></table></div>
+  </details>
 </section>
 
 <section class="schritt">
@@ -418,6 +456,7 @@
       </div>
       <textarea id="pvText" spellcheck="false" aria-label="Transkription bearbeiten"></textarea>
       <div class="pv-diff" id="pvDiff" hidden></div>
+      <div class="pv-lern" id="pvLern"></div>
       <div class="pv-fuss" id="pvFuss"></div>
       <div class="pv-protokoll" id="pvProtokoll"></div>
     </div>
@@ -770,6 +809,7 @@ async function ladeDateien(liste){
   seiten.forEach(s=>{ s.status="wartet"; s.text=""; });
   vorlageGesamt = g; auswahlText = aw.text;
   auftrag = null; $("bericht").hidden = true;
+  if(importStand) standAnwenden(importStand);   // 0.9: geladener Bearbeitungsstand wird über die Dateinamen zugeordnet
   const ausserhalb = aw.menge ? [...aw.menge].filter(n=>n>g).length : 0;
   $("dateiInfo").textContent = !liste.length ? "Keine passenden Dateien (JPG, PNG, PDF)." :
     (aw.menge ? `${seiten.length} von ${g} Seiten ausgewählt (${aw.text}).` : `${seiten.length} Seite(n) bereit.`) +
@@ -1112,7 +1152,7 @@ async function lauf(){
   $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = !fertig.length;
   $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
   zeigeBericht();
-  aktualisiere();
+  aktualisiere(); sichernBald();
 }
 
 /* ===== Batch-Modus (Gemini-API, halber Preis) =====
@@ -1226,6 +1266,7 @@ async function batchAbholen(){
     $("laufInfo").textContent = `Batch-Ergebnis abgeholt: ${ok} von ${a.seiten.length} Seiten gelesen · Kosten ≈ ${geld(kosten)} $ (Listenpreis, Batch)` +
       (korrektor.key!=="aus" ? ` · Für die Nachkorrektur Kostenvoranschlag erstellen und Auftrag erteilen (ohne Batch-Haken).` : "");
     seiten.forEach(s=>{ if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s); zeigeSeite(s); });
+    sichernBald();
     $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = !seiten.some(x=>x.status==="fertig");
     $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
     $("s6").classList.remove("gesperrt"); zeigeBericht(); aktualisiere();
@@ -1453,7 +1494,8 @@ $("dlTxt").addEventListener("click",()=>{
   speichere("﻿"+teile.join("\n\n")+"\n","text/plain;charset=utf-8",dateiname("txt"));
 });
 $("dlJson").addEventListener("click",()=>{
-  const daten = {kennzeichnung:kennzeichnung(), ki_generiert:true, redaktionell_geprueft:$("geprueft").checked,
+  if(pvSeite && !$("pv").hidden) pvVerlassen();
+  const daten = {format:"transkriptionspipeline-stand", formatversion:1, kennzeichnung:kennzeichnung(), ki_generiert:true, redaktionell_geprueft:$("geprueft").checked,
     signatur:$("signatur").value.trim(), jahrhundert:$("jh").value, abkuerzungsmodus:$("modus").value,
     regelversion:REGELN?.version, regelversion_nachkorrektur:REGELN?.version_nachkorrektur, werkzeug:WERKZEUG,
     auftrag: auftrag ? auftragsWerte() : null,
@@ -1461,7 +1503,7 @@ $("dlJson").addEventListener("click",()=>{
     seiten:seiten.map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe, nachkorrektur:s.korrektor||null,
       zeitpunkt:s.zeit, sekunden:s.sek, tokens:s.tokens, kosten_usd_liste:s.kosten,
       von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs,
-      text:s.text, text_pipeline: s.bearbeitet ? s.ausgabe : undefined, rohlesung: s.korrigiert ? s.roh : undefined,
+      text:s.text, text_pipeline: s.ausgabe ?? undefined, rohlesung: s.korrigiert ? s.roh : undefined,
       redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined}))};
   speichere(JSON.stringify(daten,null,2),"application/json",dateiname("json"));
 });
@@ -1516,6 +1558,7 @@ function korrekturErfassen(s){
   (s.korrekturen = s.korrekturen||[]).push({zeit:new Date().toISOString(), von:bearbeiter(), stellen, zuruecksetzung: s.text===s.ausgabe || undefined});
   s.stand = s.text; s.bearbeitet = s.text !== s.ausgabe;
   if(s.qs) s.qs = pruefeSeite(s);
+  lernkarteiSeite(s); sichernBald();
 }
 
 let pvSeite = null, pvModus = "bearb", pvZoom = {z:1,x:0,y:0,art:"breite"};
@@ -1545,6 +1588,7 @@ function pvZeige(s){
   $("pvTitel").textContent = `Seite ${s.nr} · ${pos+1} von ${liste.length}` + ($("pvNurEmpf").checked ? " Prüfseiten" : "") + ` · ${s.name}`;
   $("pvZurueck").disabled = pos<=0; $("pvVor").disabled = pos<0 || pos>=liste.length-1;
   $("pvText").value = s.text || "";
+  pvLernTreffer();
   const img = $("pvImg");
   img.onload = ()=> pvEinpassen(pvZoom.art);
   img.src = s.vorschau || "";
@@ -1614,7 +1658,8 @@ $("pvTeiler").addEventListener("pointerdown", e=>{
   $("pvTeiler").addEventListener("pointermove", zieh); $("pvTeiler").addEventListener("pointerup", los);
 });
 window.addEventListener("resize", ()=>{ if(!$("pv").hidden) pvEinpassen(pvZoom.art); });
-$("pvText").addEventListener("input", ()=>{ pvSeite.text = $("pvText").value; pvKopfAktualisieren(); });
+$("pvText").addEventListener("input", ()=>{ pvSeite.text = $("pvText").value; pvKopfAktualisieren(); clearTimeout(pvLernTimer); pvLernTimer = setTimeout(pvLernTreffer, 600); });
+let pvLernTimer = null;
 $("pvText").addEventListener("blur", ()=>{ if(!pvSeite) return; pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite); pvKopfAktualisieren(); });
 $("pvBearb").addEventListener("click", ()=>pvAnsicht("bearb"));
 $("pvAend").addEventListener("click", ()=>pvAnsicht("aend"));
@@ -1627,7 +1672,7 @@ $("pvReset").addEventListener("click", ()=>{
 $("pvGeprueft").addEventListener("click", ()=>{
   pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite);
   pvSeite.geprueft = pvSeite.geprueft ? null : {von:bearbeiter(), zeit:new Date().toISOString()};
-  pvKopfAktualisieren(); zeigeSeite(pvSeite);
+  pvKopfAktualisieren(); zeigeSeite(pvSeite); sichernBald();
 });
 $("pvZurueck").addEventListener("click", ()=>pvBlaettern(-1));
 $("pvVor").addEventListener("click", ()=>pvBlaettern(1));
@@ -1658,6 +1703,215 @@ ins{background:#d7f0d4;text-decoration:none;color:#1d5a17}del{background:#f8d6d2
 <del>rot durchgestrichen</del> = Text der Pipeline, von Hand entfernt · <ins>grün</ins> = von Hand eingefügt. ${k.length} Seite(n) bearbeitet oder geprüft.</p>
 ${k.length ? k.map(teil).join("\n") : "<p>Keine Seite wurde von Hand korrigiert oder als geprüft markiert.</p>"}</body></html>`;
   speichere(html, "text/html;charset=utf-8", dateiname("html").replace(/\.html$/,"_korrekturen.html"));
+});
+
+
+/* ===== Bearbeitungsstand: Import und automatische Sicherung (0.9, 6.12.2026) ===== */
+let importStand = null;
+const SICHERUNG = "tp-sicherung";
+function knoepfeAktualisieren(){
+  const f = seiten.some(x=>x.status==="fertig");
+  $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = !f;
+  $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
+}
+// Stand aus JSON (Export aus Schritt 6 oder automatische Sicherung) auf die Seiten übertragen
+function standAnwenden(d){
+  const nachName = new Map((d.seiten||[]).map(x=>[x.datei, x]));
+  let zugeordnet = 0;
+  if(!seiten.length){
+    // Noch keine Scans geladen: Seiten ohne Bild anlegen, Zuordnung folgt beim Laden der Scans
+    seiten = (d.seiten||[]).map(x=>({nr:x.nr, name:x.datei, vorschau:""}));
+  } else if(!seiten.some(s=>nachName.has(s.name))){
+    $("standInfo").textContent = "Keine der geladenen Scans passt zum Bearbeitungsstand (Dateinamen verschieden). Der Stand wurde nicht übernommen.";
+    importStand = null; return 0;
+  }
+  for(const s of seiten){
+    const x = nachName.get(s.name); if(!x) continue;
+    zugeordnet++;
+    const ausgabe = x.text_pipeline ?? x.text ?? "";
+    Object.assign(s, {status:x.status==="fertig" ? "fertig" : (x.status==="fehler" ? "fehler" : "wartet"),
+      text:x.text||"", ausgabe, stand:x.text||"", roh:x.rohlesung ?? ausgabe, korrigiert: x.rohlesung!=null, korrektor:x.nachkorrektur||undefined,
+      modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, tokens:x.tokens||{}, kosten:x.kosten_usd_liste||0,
+      fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung});
+    if(s.status!=="fertig"){ s.roh = s.status==="fehler" ? null : s.roh; if(!x.text){ s.roh=null; s.text=""; } }
+    s.bearbeitet = s.status==="fertig" && s.text !== s.ausgabe;
+    if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s);
+  }
+  const a = d.auftrag||{};
+  auftrag = {id:a.auftrag_id || d.auftrag_id || `TP-${new Date().toISOString().slice(0,16).replace(/[-:T]/g,"")}`, beginn:a.datum||new Date().toISOString(),
+    dauer_s:+a.dauer_gesamt_s||0, geschaetzt:+a.kosten_geschaetzt_usd||0, laeufe:1, jahr:a.jahr_bis, datenschutz:a.datenschutz, schutz:a.schutzgruende};
+  if(d.signatur && !$("signatur").value.trim()) $("signatur").value = d.signatur;
+  if(d.jahrhundert) $("jh").value = d.jahrhundert;
+  if(d.abkuerzungsmodus) $("modus").value = d.abkuerzungsmodus;
+  seiten.filter(s=>s.bearbeitet).forEach(lernkarteiSeite);
+  $("s6").classList.remove("gesperrt");
+  zeigeSeiten(); knoepfeAktualisieren();
+  if(seiten.some(s=>s.qs)) zeigeBericht();
+  const ohneBild = seiten.filter(s=>s.status==="fertig" && !s.vorschau).length;
+  $("standInfo").textContent = `Bearbeitungsstand geladen (Auftrag ${auftrag.id}): ${seiten.filter(s=>s.status==="fertig").length} fertige Seiten, ` +
+    `${seiten.filter(s=>s.bearbeitet).length} von Hand korrigiert, ${seiten.filter(s=>s.geprueft).length} als geprüft markiert.` +
+    (ohneBild ? ` Für ${ohneBild} Seite(n) fehlt noch das Bild: bitte dieselben Scans dazu laden.` : ` Alle Seiten sind ihren Scans zugeordnet.`) +
+    ((d.seiten||[]).length > zugeordnet ? ` ${(d.seiten||[]).length - zugeordnet} Seite(n) des Stands fehlen in den geladenen Scans (andere Auswahl oder andere Dateinamen?).` : "");
+  aktualisiere();
+  return zugeordnet;
+}
+function standLesen(d, quelle){
+  if(!d || !Array.isArray(d.seiten)) throw new Error("Die Datei enthält keinen Bearbeitungsstand der Transkriptionspipeline.");
+  if(laeuft) throw new Error("Während eines Laufs kann kein Stand geladen werden.");
+  importStand = d;
+  standAnwenden(d);
+  $("standInfo").textContent = `${quelle}: ` + $("standInfo").textContent;
+}
+$("standLaden").addEventListener("click", ()=>$("standDatei").click());
+$("standDatei").addEventListener("change", async e=>{
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  try{ standLesen(JSON.parse(await f.text()), f.name); }
+  catch(err){ $("standInfo").textContent = "Nicht geladen: " + err.message; }
+});
+// Scans dazu laden, ohne Schritt 1–4 erneut durchlaufen zu müssen (es wird nichts gesendet)
+$("standOrdner").addEventListener("click", ()=>$("ordner").click());
+$("standDateien").addEventListener("click", ()=>$("dateien").click());
+
+// Automatische Sicherung der Texte (ohne Bilder) im Browser, damit ein Absturz oder versehentliches Schließen nichts kostet
+let sicherTimer = null;
+function sichernBald(){ clearTimeout(sicherTimer); sicherTimer = setTimeout(sichernJetzt, 1500); }
+function standDaten(){
+  return {format:"transkriptionspipeline-stand", formatversion:1, gesichert:new Date().toISOString(), werkzeug:WERKZEUG,
+    signatur:$("signatur").value.trim(), jahrhundert:$("jh").value, abkuerzungsmodus:$("modus").value,
+    auftrag: auftrag ? {auftrag_id:auftrag.id, datum:auftrag.beginn, dauer_gesamt_s:auftrag.dauer_s, kosten_geschaetzt_usd:auftrag.geschaetzt,
+                       jahr_bis:auftrag.jahr, datenschutz:auftrag.datenschutz, schutzgruende:auftrag.schutz} : null,
+    seiten: seiten.filter(s=>s.status==="fertig"||s.status==="fehler").map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe,
+      nachkorrektur:s.korrektor||null, zeitpunkt:s.zeit, sekunden:s.sek, tokens:s.tokens, kosten_usd_liste:s.kosten, fehler:s.fehler||undefined,
+      text:s.text, text_pipeline:s.ausgabe, rohlesung:s.korrigiert ? s.roh : undefined, aufloesung:s.aufloesung,
+      redaktionell_geprueft:s.geprueft||undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined}))};
+}
+function sichernJetzt(){
+  if(!seiten.some(s=>s.status==="fertig")) return;
+  try{ localStorage.setItem(SICHERUNG, JSON.stringify(standDaten())); sicherungKnopf(); }
+  catch(e){ $("standInfo").textContent = "Automatische Sicherung nicht möglich (Browserspeicher voll). Bitte den Stand über „Mit Herkunftsangaben (.json)“ speichern."; }
+}
+function gelesenSicherung(){ try{ return JSON.parse(localStorage.getItem(SICHERUNG)); }catch(e){ return null; } }
+function sicherungKnopf(){
+  const d = gelesenSicherung(), b = $("sicherungBtn");
+  if(!d || !d.seiten?.length){ b.hidden = true; return; }
+  b.hidden = false;
+  b.textContent = `Automatische Sicherung vom ${new Date(d.gesichert).toLocaleString("de-DE")} wiederherstellen (${d.seiten.length} Seiten${d.auftrag?.auftrag_id ? ", "+d.auftrag.auftrag_id : ""})`;
+}
+$("sicherungBtn").addEventListener("click", ()=>{
+  const d = gelesenSicherung(); if(!d) return;
+  if(seiten.some(s=>s.status==="fertig") && !confirm("Die Seiten im aktuellen Fenster werden durch die Sicherung ersetzt. Fortfahren?")) return;
+  if(seiten.some(s=>s.status==="fertig")) seiten = [];
+  try{ standLesen(d, "Automatische Sicherung"); }catch(err){ $("standInfo").textContent = "Nicht geladen: " + err.message; }
+});
+sicherungKnopf();
+
+/* ===== Lernkartei (0.9, 6.12.2026) =====
+   Ein Eintrag = Pipeline las „falsch“, von Hand korrigiert zu „richtig“. Belege je Seite (Auftrag|Datei → Anzahl),
+   damit eine erneut bearbeitete oder zurückgesetzte Seite ihren Beitrag ersetzt statt verdoppelt. Gespeichert im Browser. */
+const LERN = "tp-lernkartei";
+let lern = (()=>{ try{ return JSON.parse(localStorage.getItem(LERN)) || {version:1, eintraege:{}}; }catch(e){ return {version:1, eintraege:{}}; } })();
+const lernSpeichern = ()=>{ try{ localStorage.setItem(LERN, JSON.stringify(lern)); }catch(e){} };
+const RAND = /^[.,;:!?()\[\]{}"„“”‚‘'’«»\-–=]+|[.,;:!?()\[\]{}"„“”‚‘'’«»\-–=]+$/g;
+const saeubern = w=> w.replace(RAND,"");
+// Ersetzungen aus dem Vergleich Pipeline-Fassung → korrigierte Fassung
+function ersetzungen(a, b){
+  const d = diffTeile(a||"", b||""), r = [];
+  for(let i=0;i<d.length-1;i++){
+    const x=d[i], y=d[i+1];
+    if(x.t==="=" || y.t==="=" || x.t===y.t) continue;
+    const del = (x.t==="-"?x:y).s.trim(), ins = (x.t==="+"?x:y).s.trim();
+    if(!del || !ins) continue;
+    const A = del.split(/\s+/), B = ins.split(/\s+/);
+    const paare = A.length===B.length && A.length<=6 ? A.map((w,k)=>[w,B[k]]) : (A.length<=3 && B.length<=3 ? [[A.join(" "),B.join(" ")]] : []);
+    for(const [f0,r0] of paare){
+      const f = saeubern(f0), k = saeubern(r0);
+      if(f && k && f!==k && f.length<=40 && k.length<=40) r.push([f,k]);
+    }
+    i++;
+  }
+  return r;
+}
+function lernkarteiSeite(s){
+  const beleg = `${auftrag?.id || "ohne Auftrag"} · ${s.name}`;
+  for(const [key,e] of Object.entries(lern.eintraege)){ if(e.belege[beleg]){ delete e.belege[beleg]; if(!Object.keys(e.belege).length) delete lern.eintraege[key]; } }
+  if(s.ausgabe!=null && s.text!==s.ausgabe){
+    for(const [f,k] of ersetzungen(s.ausgabe, s.text)){
+      const key = f+"\u0001"+k, e = lern.eintraege[key] = lern.eintraege[key] || {falsch:f, richtig:k, belege:{}, von:[]};
+      e.belege[beleg] = (e.belege[beleg]||0)+1; e.zuletzt = new Date().toISOString();
+      if(!e.von.includes(bearbeiter())) e.von.push(bearbeiter());
+    }
+  }
+  lernSpeichern(); lernZeigen();
+}
+const lernAnzahl = e=> Object.values(e.belege).reduce((a,n)=>a+n,0);
+function lernZeigen(){
+  const liste = Object.entries(lern.eintraege).sort((a,b)=>lernAnzahl(b[1])-lernAnzahl(a[1]) || a[1].falsch.localeCompare(b[1].falsch,"de"));
+  $("lernZahl").textContent = `${liste.length} Eintr${liste.length===1?"ag":"äge"}`;
+  $("lernZeilen").innerHTML = liste.map(([key,e])=>`<tr><td class="mono">${esc(e.falsch)}</td><td class="mono">${esc(e.richtig)}</td><td class="zahl">${lernAnzahl(e)}</td>
+    <td class="klein">${esc(Object.keys(e.belege).slice(0,3).join("; "))}${Object.keys(e.belege).length>3?" …":""}</td>
+    <td class="klein">${e.zuletzt?new Date(e.zuletzt).toLocaleDateString("de-DE"):""}</td>
+    <td><button class="zweit knopfklein" data-weg="${esc(key)}" title="Eintrag löschen">✕</button></td></tr>`).join("");
+}
+$("lernZeilen").addEventListener("click", e=>{ const b = e.target.closest("[data-weg]"); if(!b) return; delete lern.eintraege[b.dataset.weg]; lernSpeichern(); lernZeigen(); });
+$("lernJson").addEventListener("click", ()=>speichere(JSON.stringify({format:"transkriptionspipeline-lernkartei", ...lern, exportiert:new Date().toISOString()},null,2),
+  "application/json", `lernkartei_${new Date().toISOString().slice(0,10)}.json`));
+$("lernTsv").addEventListener("click", ()=>{
+  const z = ["falsch\trichtig\tanzahl\tbelege\tbearbeitet_von\tzuletzt", ...Object.values(lern.eintraege).map(e=>
+    [e.falsch, e.richtig, lernAnzahl(e), Object.entries(e.belege).map(([b,n])=>`${b} (${n})`).join(" | "), e.von.join(", "), e.zuletzt||""].join("\t"))];
+  speichere("﻿"+z.join("\n")+"\n", "text/tab-separated-values;charset=utf-8", `lernkartei_${new Date().toISOString().slice(0,10)}.tsv`);
+});
+$("lernImport").addEventListener("click", ()=>$("lernDatei").click());
+$("lernDatei").addEventListener("change", async e=>{
+  const f = e.target.files[0]; e.target.value=""; if(!f) return;
+  const text = await f.text(); let neu = 0;
+  const dazu = (falsch, richtig, belege, von, zuletzt)=>{
+    const key = falsch+"\u0001"+richtig, x = lern.eintraege[key] = lern.eintraege[key] || {falsch, richtig, belege:{}, von:[]};
+    if(!Object.keys(x.belege).length) neu++;
+    for(const [b,n] of Object.entries(belege)) x.belege[b] = Math.max(x.belege[b]||0, n);
+    for(const v of von) if(v && !x.von.includes(v)) x.von.push(v);
+    if(zuletzt && (!x.zuletzt || zuletzt > x.zuletzt)) x.zuletzt = zuletzt;
+  };
+  try{
+    if(/^\s*\{/.test(text)){
+      const d = JSON.parse(text);
+      for(const e2 of Object.values(d.eintraege||{})) dazu(e2.falsch, e2.richtig, e2.belege||{}, e2.von||[], e2.zuletzt);
+    } else {
+      for(const zeile of text.replace(/^﻿/,"").split(/\r?\n/).slice(1)){
+        const [falsch, richtig, anzahl, belege, von, zuletzt] = zeile.split("\t"); if(!falsch || !richtig) continue;
+        const b = {}; (belege||"").split(" | ").filter(Boolean).forEach(x=>{ const m = x.match(/^(.*) \((\d+)\)$/); if(m) b[m[1]] = +m[2]; });
+        if(!Object.keys(b).length) b[`Import ${f.name}`] = +anzahl||1;
+        dazu(falsch, richtig, b, (von||"").split(", "), zuletzt);
+      }
+    }
+    lernSpeichern(); lernZeigen(); $("lernDetails").open = true;
+    alert(`Lernkartei zusammengeführt: ${neu} neue Einträge.`);
+  }catch(err){ alert("Import nicht möglich: " + err.message); }
+});
+$("lernLeeren").addEventListener("click", ()=>{
+  if(!confirm("Alle Einträge der Lernkartei in diesem Browser löschen? Vorher exportieren, wenn sie noch gebraucht werden.")) return;
+  lern = {version:1, eintraege:{}}; lernSpeichern(); lernZeigen();
+});
+lernZeigen();
+// Prüfansicht: Lernkartei-Einträge, deren falsche Lesung auf der aktuellen Seite vorkommt, als Vorschlag anbieten
+const wortRegex = w=> new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}(?![\\p{L}\\p{N}])`, "gu");
+function pvLernTreffer(){
+  if(!pvSeite) return;
+  const text = $("pvText").value, treffer = [];
+  for(const [key,e] of Object.entries(lern.eintraege)){
+    const n = (text.match(wortRegex(e.falsch))||[]).length;
+    if(n) treffer.push({key, e, n});
+  }
+  treffer.sort((a,b)=>lernAnzahl(b.e)-lernAnzahl(a.e));
+  $("pvLern").innerHTML = treffer.length ? `<span>Lernkartei:</span>` + treffer.slice(0,8).map(x=>
+    `<span><span class="mono">${esc(x.e.falsch)} → ${esc(x.e.richtig)}</span> <span class="klein">(${lernAnzahl(x.e)}× korrigiert${x.n>1?`, hier ${x.n}×`:""})</span>
+     <button class="zweit" data-ersetze="${esc(x.key)}">ersetzen</button></span>`).join("") + (treffer.length>8?` <span class="klein">+ ${treffer.length-8} weitere</span>`:"") : "";
+}
+$("pvLern").addEventListener("click", e=>{
+  const b = e.target.closest("[data-ersetze]"); if(!b) return;
+  const x = lern.eintraege[b.dataset.ersetze]; if(!x) return;
+  $("pvText").value = $("pvText").value.replace(wortRegex(x.falsch), x.richtig);
+  pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite); pvLernTreffer(); pvKopfAktualisieren();
+  if(pvModus!=="bearb") pvAnsicht(pvModus);
 });
 
 /* ===== Word-Ausgabe (.docx) — ohne Zusatzbibliothek: minimales Office-Open-XML-Paket, ZIP ohne Kompression ===== */
