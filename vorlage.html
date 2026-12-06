@@ -112,6 +112,11 @@
          border-radius:6px;padding:10px;max-height:340px;overflow:auto}
   footer{max-width:1180px;margin:0 auto;padding:0 24px 40px;color:var(--blass);font-size:13px}
   @media (max-width:760px){ .seite{grid-template-columns:1fr} h1{font-size:23px} }
+  /* Laufleiste (0.9): bleibt beim Scrollen sichtbar */
+  #laufLeiste{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fffcf6;border-top:2px solid var(--akzent);
+      padding:8px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 -4px 14px rgba(0,0,0,.08);font-size:14px}
+  #laufLeiste[hidden]{display:none}
+  #laufLeiste .text{flex:1}
   /* Prüfansicht (0.9) */
   .knopfklein{font-size:13px;padding:2px 10px;margin-left:6px}
   .marke-k{font-size:13px;padding:1px 8px;border-radius:99px;margin-left:4px;background:#e8eef8;color:#2b4a7a}
@@ -366,7 +371,7 @@
     <label class="haken" id="batchZeile"><input type="checkbox" id="batch"> <span><strong>Batch-Modus:</strong> halber Preis, Auftrag jetzt erteilen und später abholen (meist nach Minuten, spätestens nach 24 Stunden). Nur Erstlesung; nur mit Dienst „Gemini-API (Google AI Studio)“. Die Nachkorrektur läuft danach auf Wunsch sofort.</span></label>
     <div class="zeile" style="margin-top:8px">
       <button id="start" disabled>Auftrag kostenpflichtig erteilen</button>
-      <button id="stopp" class="zweit" disabled>Anhalten</button>
+      <button id="stopp" class="zweit" disabled>Sofort abbrechen</button>
       <button id="abholen" class="zweit" hidden>Batch-Ergebnis abholen</button>
     </div>
   </div>
@@ -468,6 +473,8 @@
     </div>
   </div>
 </div>
+<div id="laufLeiste" hidden><span class="text" id="leisteText"></span>
+  <button id="leisteStopp" title="Laufende Anfragen werden sofort beendet; die Seiten bleiben offen und können später erneut gelesen werden">Lauf sofort abbrechen</button></div>
 <footer>
   Prototyp zur Vorstellung in der KI-AG. Läuft vollständig im Browser; Scans und Schlüssel gehen nur an die gewählten Dienste.
   Die Nutzung der Cloud-Modelle ist kostenpflichtig und wird über das hinterlegte Konto abgerechnet.
@@ -952,12 +959,32 @@ const baueKorrekturprompt = (nr)=> baueSystemprompt(nr) + "\n\n" + REGELN.nachko
 const korrekturNutzertext = (roh)=> "Rohtranskription zur Prüfung (aus Stufe 3):\n\n" + roh + "\n\nPrüfe sie am Bild und gib die korrigierte Fassung aus.";
 
 /* ===== Motoren ===== */
-async function mitZeitlimit(url, opt){
-  const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), ZEITLIMIT_MS);
-  try{ return await fetch(url,{...opt, signal:ctl.signal}); }
-  catch(e){ throw new Error(e.name==="AbortError" ? "Zeitlimit überschritten" : "Keine Verbindung: "+e.message); }
-  finally{ clearTimeout(t); }
+// Abbruch (0.9): ein Signal je Lauf beendet laufende Anfragen und Wartepausen sofort
+let laufSignal = new AbortController();
+function abgebrochenFehler(){ const e = new Error("abgebrochen"); e.abgebrochen = true; return e; }
+function sofortAbbrechen(grundText){
+  if(!laeuft) return;
+  abbrechen = true; laufSignal.abort();
+  $("laufInfo").textContent = grundText || "Abgebrochen — laufende Anfragen werden beendet …";
+  $("leisteText").textContent = $("laufInfo").textContent;
 }
+async function mitZeitlimit(url, opt){
+  if(laufSignal.signal.aborted) throw abgebrochenFehler();
+  const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), ZEITLIMIT_MS);
+  const weiter = ()=>ctl.abort(); laufSignal.signal.addEventListener("abort", weiter);
+  try{ return await fetch(url,{...opt, signal:ctl.signal}); }
+  catch(e){
+    if(laufSignal.signal.aborted) throw abgebrochenFehler();
+    throw new Error(e.name==="AbortError" ? "Zeitlimit überschritten" : "Keine Verbindung: "+e.message);
+  }
+  finally{ clearTimeout(t); laufSignal.signal.removeEventListener("abort", weiter); }
+}
+const warte = (sek)=> new Promise((ok, nein)=>{
+  if(laufSignal.signal.aborted) return nein(abgebrochenFehler());
+  const t = setTimeout(()=>{ laufSignal.signal.removeEventListener("abort", ab); ok(); }, sek*1000);
+  const ab = ()=>{ clearTimeout(t); nein(abgebrochenFehler()); };
+  laufSignal.signal.addEventListener("abort", ab, {once:true});
+});
 function googleUrl(modellId){
   const id = encodeURIComponent(modellId);
   if($("dienst").value==="aistudio") return `https://generativelanguage.googleapis.com/v1beta/models/${id}:generateContent`;
@@ -1035,22 +1062,26 @@ async function mitWiederholung(s, schritt, fn){
     try{ return await fn(); }
     catch(err){
       // Ablehnungen nicht sofort wiederholen: Die Seite wird zurückgestellt und am Ende des Laufs erneut versucht
+      if(err.abgebrochen) throw err;
       const nochmal = versuch<pausen.length && !abbrechen && !err.blockiert && (!err.status || err.status===429 || err.status===529 || err.status>=500);
       if(!nochmal) throw err;
       const w=pausen[versuch];
       s.fehler=`${schritt}: ${err.message} — Versuch ${versuch+2} von ${pausen.length+1} in ${w} s`; zeigeSeite(s);
-      await new Promise(r=>setTimeout(r,w*1000));
+      await warte(w);
     }
   }
 }
 
 /* ===== Lauf ===== */
 $("start").addEventListener("click", lauf);
-$("stopp").addEventListener("click", ()=>{ abbrechen=true; $("laufInfo").textContent="Wird nach den laufenden Seiten angehalten …"; });
+$("stopp").addEventListener("click", ()=>sofortAbbrechen());
+$("leisteStopp").addEventListener("click", ()=>sofortAbbrechen());
 
 async function lauf(){
   if($("batch").checked && gewaehlt.ort!=="lokal") return batchAuftrag();
-  laeuft=true; abbrechen=false; aktualisiere(); $("stopp").disabled=false; $("voranschlagBtn").disabled=true;
+  laeuft=true; abbrechen=false; laufSignal = new AbortController(); aktualisiere(); $("stopp").disabled=false; $("voranschlagBtn").disabled=true;
+  $("laufLeiste").hidden = false; $("leisteText").textContent = "Lauf startet …";
+  let fehlerFolge = {text:"", n:0};   // gleiche Fehlermeldung hintereinander → automatischer Stopp
   const jetzt = new Date();
   const zw=(n)=>String(n).padStart(2,"0");
   if(!auftrag) auftrag = {id:`LM-${jetzt.getFullYear()}${zw(jetzt.getMonth()+1)}${zw(jetzt.getDate())}-${zw(jetzt.getHours())}${zw(jetzt.getMinutes())}`, beginn:jetzt.toISOString(), dauer_s:0, geschaetzt:0, laeufe:0};
@@ -1075,6 +1106,7 @@ async function lauf(){
       `${zaehle("fertig")} von ${seiten.length} Seiten fertig · ${inArbeit} in Arbeit` +
       (zurueck ? ` · ${zurueck} zurückgestellt` : "") + (zaehle("fehler") ? ` · ${zaehle("fehler")} mit Fehler` : "");
     $("balken").style.width = `${100*zaehle("fertig")/seiten.length}%`;
+    if(!abbrechen) $("leisteText").textContent = $("laufInfo").textContent;
   };
   async function bearbeite(s, runde2){
     s.fehler=""; s.kosten = s.kosten||0;
@@ -1107,13 +1139,25 @@ async function lauf(){
       Object.assign(s,{status:"fertig", fehler:s.hinweis||"", sek:(s.sek||0)+(performance.now()-t0)/1000, zeit:new Date().toISOString()});
     }catch(err){
       s.sek=(s.sek||0)+(performance.now()-t0)/1000;
-      if(err.blockiert && !runde2){ s.status="zurueckgestellt"; s.fehler=`${err.message} — wird am Ende des Laufs noch einmal versucht`; }
+      if(err.abgebrochen){
+        // Seite bleibt offen und wird beim nächsten Auftrag erneut gelesen (fertige Erstlesung bleibt erhalten)
+        s.status = "wartet"; s.fehler = "abgebrochen";
+      }
+      else if(err.blockiert && !runde2){ s.status="zurueckgestellt"; s.fehler=`${err.message} — wird am Ende des Laufs noch einmal versucht`; }
       else{
         s.status="fehler";
         s.fehler = err.blockiert ? `${err.message}, auch im zweiten Versuch — bitte von Hand transkribieren` : err.message;
-        if([400,401,403,404].includes(err.status)){ abbrechen=true; grund="Abgebrochen: Schlüssel, Projekt, Region oder Modell-ID prüfen."; }
+        if([400,401,403,404].includes(err.status)){
+          grund = `Abgebrochen nach Fehler von Google (HTTP ${err.status}): ${err.message}` + (err.status===400 ? "" : " — Schlüssel, Projekt, Region oder Modell-ID prüfen.");
+          sofortAbbrechen(grund);
+        } else {
+          const kern = err.message.slice(0,120);
+          fehlerFolge = fehlerFolge.text===kern ? {text:kern, n:fehlerFolge.n+1} : {text:kern, n:1};
+          if(fehlerFolge.n>=3){ grund = `Automatisch abgebrochen: dreimal hintereinander derselbe Fehler („${kern}“).`; sofortAbbrechen(grund); }
+        }
       }
     }
+    if(s.status==="fertig") fehlerFolge = {text:"", n:0};
     bildFreigeben(s);
     zeigeSeite(s); fortschritt(runde2);
   }
@@ -1131,7 +1175,8 @@ async function lauf(){
   await runde(seiten.filter(x=>x.status!=="fertig"), false);
   const zurueckgestellt = seiten.filter(x=>x.status==="zurueckgestellt");
   if(zurueckgestellt.length && !abbrechen && !grund) await runde(zurueckgestellt, true);
-  laeuft=false; $("stopp").disabled=true; voranschlag=null; $("voranschlag").hidden=true;
+  laeuft=false; $("stopp").disabled=true; voranschlag=null; $("voranschlag").hidden=true; $("laufLeiste").hidden = true;
+  if(abbrechen && !grund) grund = "Von Hand abgebrochen; offene Seiten werden beim nächsten Auftrag gelesen (neuen Kostenvoranschlag erstellen).";
   ["s1","s2","s3","s4"].forEach(s=>$(s).classList.remove("gesperrt"));
   const fertig = seiten.filter(s=>s.status==="fertig"), fehler = seiten.filter(s=>s.status==="fehler"||s.status==="zurueckgestellt").length;
   const sek = fertig.reduce((a,s)=>a+(s.sek||0),0), dauer = (performance.now()-tLauf)/1000;
