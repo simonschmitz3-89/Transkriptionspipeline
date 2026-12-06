@@ -17,6 +17,7 @@ HIER = Path(__file__).resolve().parent
 REGELORDNER = HIER / "regeln" if (HIER / "regeln").is_dir() else HIER.parent / "regeln"
 REGELN = REGELORDNER / "transkription.md"
 REGELN_K = REGELORDNER / "nachkorrektur.md"   # Stufe 4, wie pipeline/nachkorrektur.py
+REGELN_L = REGELORDNER / "lernkartei.md"      # Lernkartei-Zusatz (freigegeben 6.12.2026)
 
 
 def codeblock_nach(text: str, ueberschrift: str) -> str:
@@ -33,6 +34,7 @@ def codeblock_nach(text: str, ueberschrift: str) -> str:
 def main():
     md = REGELN.read_text(encoding="utf-8")
     md_k = REGELN_K.read_text(encoding="utf-8")
+    md_l = REGELN_L.read_text(encoding="utf-8")
     version = re.search(r"\*\*Regelversion:\*\*\s*([\d.]+)", md).group(1)
     version_k = re.search(r"\*\*Regelversion:\*\*\s*([\d.]+)", md_k).group(1)
     regeln = {
@@ -44,7 +46,11 @@ def main():
         },
         "version_nachkorrektur": version_k,
         "nachkorrektur": codeblock_nach(md_k, "## Systemprompt"),
+        "version_lernkartei": re.search(r"\*\*Regelversion:\*\*\s*([\d.]+)", md_l).group(1),
+        "lernkartei": codeblock_nach(md_l, "## Systemprompt"),
     }
+    if "{LISTE}" not in regeln["lernkartei"]:
+        sys.exit("Platzhalter {LISTE} fehlt in regeln/lernkartei.md")
     for platzhalter in ("{PDF_SEITE}", "{JAHRHUNDERT}", "{ABKUERZUNGSMODUS}"):
         if platzhalter not in regeln["systemprompt"]:
             sys.exit(f"Platzhalter fehlt im Systemprompt: {platzhalter}")
@@ -66,7 +72,7 @@ def main():
     ziel = sys.argv[1] if len(sys.argv) > 1 else "index.html"   # öffentliches Repo: programm.html
     (HIER / ziel).write_text(html, encoding="utf-8")
     print(f"{ziel} gebaut — Regelversion {version}, "
-          f"Nachkorrektur {version_k}, Systemprompt {len(regeln['systemprompt'])} Zeichen")
+          f"Nachkorrektur {version_k}, Lernkartei {regeln['version_lernkartei']}, Systemprompt {len(regeln['systemprompt'])} Zeichen")
 
 
 if __name__ == "__main__":

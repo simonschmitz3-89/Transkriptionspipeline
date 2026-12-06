@@ -355,6 +355,11 @@
     <p class="klein" id="voranschlagNote"></p>
     <div class="zeile">
       <label class="feld"><span>Kostenbremse: anhalten bei (USD)</span><input type="number" id="bremse" min="0" step="0.01"></label>
+      <div class="feld" style="max-width:640px"><span>Lernkartei</span>
+        <label class="haken" style="margin:0"><input type="checkbox" id="lernAn" checked> mitgeben: die häufigsten
+          <input type="number" id="lernMax" value="300" min="1" step="50" style="width:80px"> Einträge</label>
+        <span id="lernKosten" class="klein"></span>
+        <label class="haken" style="margin:0"><input type="checkbox" id="lernOhneEigene" checked> Einträge weglassen, die nur aus Seiten dieses Auftrags stammen (saubere Messung, #12)</label></div>
       <label class="feld"><span>Seiten gleichzeitig lesen</span><select id="parallel"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option></select></label>
     </div>
     <label class="haken" id="kenntnisZeile"><input type="checkbox" id="kenntnis"> <span id="kenntnisText"></span></label>
@@ -424,9 +429,10 @@
 </section>
 
 <section class="schritt">
-  <details><summary>Welche Regeln bekommen die Modelle? (Erstlesung Regel <span id="rv"></span>, Nachkorrektur Regel <span id="rvK2"></span>)</summary>
+  <details><summary>Welche Regeln bekommen die Modelle? (Erstlesung Regel <span id="rv"></span>, Nachkorrektur Regel <span id="rvK2"></span>, Lernkartei Regel <span id="rvL"></span>)</summary>
     <h3>Erstlesung (Stufe 3)</h3><pre class="prompt" id="promptAnsicht"></pre>
-    <h3>Nachkorrektur (Stufe 4, wird an die Regeln der Erstlesung angehängt)</h3><pre class="prompt" id="promptAnsichtK"></pre></details>
+    <h3>Nachkorrektur (Stufe 4, wird an die Regeln der Erstlesung angehängt)</h3><pre class="prompt" id="promptAnsichtK"></pre>
+    <h3>Lernkartei (wird an die Regeln angehängt, wenn eingeschaltet; {LISTE} = die häufigsten Einträge)</h3><pre class="prompt" id="promptAnsichtL"></pre></details>
 </section>
 </main>
 
@@ -852,7 +858,7 @@ function aktualisiere(){
   if(voranschlag && !laeuft && voranschlag.schluessel !== auftragsSchluessel()){ voranschlag=null; $("voranschlag").hidden=true; }
   $("start").disabled = laeuft || !voranschlag || (voranschlag.summe>0 && !$("kenntnis").checked);
 }
-function auftragsSchluessel(){ return [$("batch").checked,gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
+function auftragsSchluessel(){ return [$("lernAn").checked,$("lernMax").value,$("lernOhneEigene").checked,$("batch").checked,gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
 
 /* ===== Kostenvoranschlag ===== */
 $("voranschlagBtn").addEventListener("click", erstelleVoranschlag);
@@ -867,6 +873,9 @@ function erstelleVoranschlag(){
                konto: gewaehlt.ort==="lokal" ? "– (Ihr Rechner)" : googleKonto});
   if(korrektor.key!=="aus") zeilen.push({posten:"Nachkorrektur", modell:korrektor.name, je:proSeite(korrektor),
                konto: korrektor.anbieter==="anthropic" ? "Anthropic (Guthaben)" : googleKonto});
+  const lk = lernKostenZeigen();
+  if(lk.eintraege && lk.zusatz>0) zeilen.push({posten:`Lernkartei im Prompt (${lk.eintraege} Einträge)`, modell:`≈ ${lk.tokens.toLocaleString("de-DE")} Tokens je Aufruf`,
+    je: lk.zusatz*(imBatch && korrektor.key==="aus" ? 0.5 : 1), konto:"wie oben"});
   const summe = zeilen.reduce((a,z)=>a+z.je*n,0);
   voranschlag = {summe, n, schluessel:auftragsSchluessel()};
   $("voranschlagZeilen").innerHTML = zeilen.map(z=>`<tr><td>${z.posten}</td><td>${z.modell}</td><td class="zahl">${n}</td>
@@ -896,7 +905,41 @@ function baueSystemprompt(seiteNr){
     .replaceAll("{PDF_SEITE}", String(seiteNr))
     .replaceAll("{JAHRHUNDERT}", $("jh").value)
     .replaceAll("{ABKUERZUNGSMODUS}", REGELN.modi[$("modus").value])
-    + "\n\n" + TABELLEN_REGEL;
+    + "\n\n" + TABELLEN_REGEL + (lernStand?.block || "");
+}
+/* Lernkartei im Prompt (Regel lernkartei.md 1.0, freigegeben 6.12.2026). Die Liste wird zu Beginn eines Laufs
+   eingefroren (lernStand), damit alle Seiten eines Laufs dieselbe Lernkartei sehen. */
+let lernStand = null;
+const tokensGeschaetzt = (text)=> Math.ceil((text||"").length/3.5);   // grobe Schätzung für deutsche Texte
+function lernAuswahl(){
+  if(!$("lernAn").checked || !REGELN?.lernkartei) return {liste:[], weg:0};
+  let liste = Object.values(lern.eintraege);
+  let weg = 0;
+  if($("lernOhneEigene").checked){
+    // #12: Einträge weglassen, deren Belege alle aus Seiten (Dateinamen) dieses Auftrags stammen
+    const namen = new Set(seiten.map(s=>s.name));
+    const vorher = liste.length;
+    liste = liste.filter(e=>Object.keys(e.belege).some(b=>!namen.has(b.split(" · ").slice(1).join(" · "))));
+    weg = vorher - liste.length;
+  }
+  liste.sort((a,b)=>lernAnzahl(b)-lernAnzahl(a) || a.falsch.localeCompare(b.falsch,"de"));
+  return {liste: liste.slice(0, Math.max(0, parseInt($("lernMax").value)||0)), weg};
+}
+function lernBlockBauen(){
+  const {liste, weg} = lernAuswahl();
+  if(!liste.length) return {block:"", eintraege:0, tokens:0, weg};
+  const block = "\n\n" + REGELN.lernkartei.replace("{LISTE}", liste.map(e=>`${e.falsch} → ${e.richtig}`).join("\n"));
+  return {block, eintraege:liste.length, tokens:tokensGeschaetzt(block), weg, version:REGELN.version_lernkartei};
+}
+function lernKostenZeigen(){
+  const b = lernBlockBauen(), [pe] = gewaehlt?.preis ? gewaehlt.preis() : [0];
+  const [ke] = korrektor.key!=="aus" && korrektor.preis ? korrektor.preis() : [0];
+  const zusatz = b.tokens*(pe+ke)/1e6;
+  if(!gewaehlt || gewaehlt.ort==="lokal") { $("lernKosten").textContent = !$("lernAn").checked ? "(aus)" : `→ ${b.eintraege} Einträge, ≈ ${b.tokens.toLocaleString("de-DE")} Tokens je Aufruf`; return {...b, zusatz:0}; }
+  $("lernKosten").textContent = !$("lernAn").checked ? "(aus)" : !b.eintraege ? `(Lernkartei leer${b.weg?`; ${b.weg} Einträge aus diesem Auftrag weggelassen`:""})` :
+    `→ ${b.eintraege} Einträge, ≈ ${b.tokens.toLocaleString("de-DE")} Tokens, ≈ +${(zusatz*100).toFixed(2).replace(".",",")} US-Cent je Seite` +
+    (b.weg ? `; ${b.weg} Einträge aus diesem Auftrag weggelassen` : "");
+  return {...b, zusatz};
 }
 /* Tabellen und Listen — von Simon freigegeben am 28.11.2026 (erkennt Tabellen selbst; Wiederholungszeichen aufgelöst) */
 const TABELLEN_REGEL = "TABELLEN UND LISTEN: Prüfe, ob die Seite eine Tabelle oder eine tabellarische Liste enthält, auch wenn sie nur einen Teil der Seite einnimmt. " +
@@ -934,9 +977,10 @@ function abgelehnt(grund){ const e = new Error(`Von Google abgelehnt (${grund||"
 async function google(modellId, stufe, system, bild, text, aufloesung=AUFL_HOCH){
   const body = {
     systemInstruction:{parts:[{text:system}]},
-    contents:[{role:"user",parts:[{inlineData:{mimeType:bild.mime,data:bild.daten}},{text}]}],
+    // Ultra gibt es nur je Bild (Part), nicht in generationConfig — wie pipeline/motoren.py
+    contents:[{role:"user",parts:[{inlineData:{mimeType:bild.mime,data:bild.daten}, ...(aufloesung===AUFL_ULTRA ? {mediaResolution:{level:AUFL_ULTRA}} : {})},{text}]}],
     safetySettings:SICHERHEIT_AUS,
-    generationConfig:{maxOutputTokens:MAX_TOKENS, mediaResolution:aufloesung,
+    generationConfig:{maxOutputTokens:MAX_TOKENS, ...(aufloesung===AUFL_ULTRA ? {} : {mediaResolution:aufloesung}),
       ...(stufe ? {thinkingConfig:{thinkingLevel:stufe.toUpperCase()}} : {})}
   };
   const r = await mitZeitlimit(googleUrl(modellId),
@@ -1014,6 +1058,8 @@ async function lauf(){
   auftrag.datenschutz = nurLokal ? "nur lokal" : "Cloud zulässig";
   auftrag.jahr = $("jahr").value; auftrag.schutz = ["dsPerson","dsKritis","dsUrh"].filter(id=>$(id).checked).map(id=>({dsPerson:"Personenbezug",dsKritis:"KRITIS",dsUrh:"Urheberrecht"})[id]).join(", ");
   const tLauf = performance.now();
+  lernStand = lernBlockBauen();
+  auftrag.lernkartei = {eintraege:lernStand.eintraege, tokens:lernStand.tokens, regel:lernStand.version||null, weggelassen:lernStand.weg};
   ["s1","s2","s3","s4"].forEach(s=>$(s).classList.add("gesperrt"));
   $("s6").classList.remove("gesperrt");
   const [pe,pa] = gewaehlt.preis(), [ke,ka] = korrektor.preis ? korrektor.preis() : [0,0];
@@ -1040,7 +1086,7 @@ async function lauf(){
         // Zweiter Versuch nach Ablehnung mit anderer Auflösung: veränderte Eingabe, gleiche Regeln
         const aufl = runde2 ? AUFL_HOCH : AUFL_ULTRA;
         const e = await mitWiederholung(s,"Erstlesung",()=>erstlesung(s, aufl));
-        Object.assign(s,{roh:e.text.trim(), text:e.text.trim(), modell:$("modellId").value.trim(), stufe:gewaehlt.stufe,
+        Object.assign(s,{roh:e.text.trim(), text:e.text.trim(), modell:$("modellId").value.trim(), stufe:gewaehlt.stufe, lernkartei:lernStand?.eintraege||0,
                          aufloesung: gewaehlt.ort==="lokal" ? "" : aufl, tokens:{lesen:[e.ein,e.aus]}});
         s.kosten += (e.ein*pe+e.aus*pa)/1e6;
       }
@@ -1134,6 +1180,7 @@ async function batchAuftrag(){
     return;
   }
   laeuft=true; aktualisiere(); $("stopp").disabled=false;
+  lernStand = lernBlockBauen();
   const modell = $("modellId").value.trim(), offen = seiten.filter(x=>x.status!=="fertig" && !x.roh);
   const zeilen = [];
   try{
@@ -1147,9 +1194,9 @@ async function batchAuftrag(){
       }
       zeilen.push(JSON.stringify({key:`s${s.nr}`, request:{
         systemInstruction:{parts:[{text:baueSystemprompt(s.nr)}]},
-        contents:[{role:"user", parts:[{fileData:{fileUri:s.fileUri, mimeType:s.mime||"image/jpeg"}},{text:NUTZERTEXT}]}],
+        contents:[{role:"user", parts:[{fileData:{fileUri:s.fileUri, mimeType:s.mime||"image/jpeg"}, mediaResolution:{level:AUFL_ULTRA}},{text:NUTZERTEXT}]}],
         safetySettings:SICHERHEIT_AUS,
-        generationConfig:{maxOutputTokens:MAX_TOKENS, mediaResolution:AUFL_ULTRA,
+        generationConfig:{maxOutputTokens:MAX_TOKENS,
           ...(gewaehlt.stufe ? {thinkingConfig:{thinkingLevel:gewaehlt.stufe.toUpperCase()}} : {})}}}));
       $("balken").style.width = `${100*(i+1)/offen.length}%`;
     }
@@ -1445,11 +1492,13 @@ $("dlJson").addEventListener("click",()=>{
   const daten = {format:"transkriptionspipeline-stand", formatversion:1, kennzeichnung:kennzeichnung(), ki_generiert:true, redaktionell_geprueft:$("geprueft").checked,
     signatur:$("signatur").value.trim(), jahrhundert:$("jh").value, abkuerzungsmodus:$("modus").value,
     regelversion:REGELN?.version, regelversion_nachkorrektur:REGELN?.version_nachkorrektur, werkzeug:WERKZEUG,
+    lernkartei: auftrag?.lernkartei ? {...auftrag.lernkartei, eintraege_liste: lernStand?.block ? lernStand.block.split("\n").filter(z=>z.includes(" → ")) : []} : undefined,
     auftrag: auftrag ? auftragsWerte() : null,
     zugang: gewaehlt?.ort==="lokal" ? "lokal" : $("dienst").value + ($("dienst").value==="vertex" ? ` (${$("projekt").value.trim()||"Express-Modus"}, ${$("region").value})` : ""),
     seiten:seiten.map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe, nachkorrektur:s.korrektor||null,
       zeitpunkt:s.zeit, sekunden:s.sek, tokens:s.tokens, kosten_usd_liste:s.kosten,
       von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs,
+      lernkartei_eintraege: s.lernkartei ?? undefined,
       text:s.text, text_pipeline: s.ausgabe ?? undefined, rohlesung: s.korrigiert ? s.roh : undefined,
       redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined}))};
   speichere(JSON.stringify(daten,null,2),"application/json",dateiname("json"));
@@ -1839,6 +1888,8 @@ $("lernLeeren").addEventListener("click", ()=>{
   lern = {version:1, eintraege:{}}; lernSpeichern(); lernZeigen();
 });
 lernZeigen();
+["lernAn","lernMax","lernOhneEigene"].forEach(id=>$(id).addEventListener("change", ()=>{ lernKostenZeigen(); aktualisiere(); }));
+lernKostenZeigen();
 // Prüfansicht: Lernkartei-Einträge, deren falsche Lesung auf der aktuellen Seite vorkommt, als Vorschlag anbieten
 const wortRegex = w=> new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}(?![\\p{L}\\p{N}])`, "gu");
 function pvLernTreffer(){
@@ -1956,6 +2007,7 @@ $("dlDocx").addEventListener("click",()=>{
 if(REGELN){
   $("rv").textContent=REGELN.version; $("rvK").textContent=$("rvK2").textContent=REGELN.version_nachkorrektur;
   $("promptAnsicht").textContent=REGELN.systemprompt; $("promptAnsichtK").textContent=REGELN.nachkorrektur;
+  $("rvL").textContent=REGELN.version_lernkartei||"–"; $("promptAnsichtL").textContent=REGELN.lernkartei||"";
 } else { $("dsErgebnis").className="hinweis stop"; $("dsErgebnis").textContent="Regeln fehlen: Diese Datei ist die Vorlage. Bitte index.html öffnen (erzeugt mit baue.py)."; }
 zugangAnzeigen();
 </script>
