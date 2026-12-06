@@ -112,6 +112,32 @@
          border-radius:6px;padding:10px;max-height:340px;overflow:auto}
   footer{max-width:1180px;margin:0 auto;padding:0 24px 40px;color:var(--blass);font-size:13px}
   @media (max-width:760px){ .seite{grid-template-columns:1fr} h1{font-size:23px} }
+  /* Prüfansicht (0.9) */
+  .knopfklein{font-size:13px;padding:2px 10px;margin-left:6px}
+  .marke-k{font-size:13px;padding:1px 8px;border-radius:99px;margin-left:4px;background:#e8eef8;color:#2b4a7a}
+  .seite .bild img{cursor:zoom-in}
+  #pv{position:fixed;inset:0;z-index:50;background:#f4efe6;display:flex;flex-direction:column}
+  #pv[hidden]{display:none}
+  #pv .pv-kopf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--linie);background:#fffcf6;font-size:14px}
+  #pv .pv-kopf .luecke{flex:1}
+  #pv .pv-kopf input[type=text]{width:150px;padding:3px 6px}
+  #pv button.an{background:var(--akzent);color:#fff}
+  #pv .pv-rumpf{flex:1;display:grid;grid-template-columns:var(--pvl,60%) 6px minmax(0,1fr);min-height:0}
+  #pv .pv-bild{position:relative;overflow:hidden;background:#2b2722;cursor:grab;touch-action:none}
+  #pv .pv-bild.zieht{cursor:grabbing}
+  #pv .pv-bild img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}
+  #pv .pv-zoom{position:absolute;right:10px;top:10px;display:flex;gap:4px;z-index:2}
+  #pv .pv-zoom button{font-size:13px;padding:3px 9px;background:#fffcf6;color:var(--tinte)}
+  #pv .pv-teiler{background:var(--linie);cursor:col-resize}
+  #pv .pv-text{display:flex;flex-direction:column;min-height:0;padding:10px 14px;gap:6px}
+  #pv .pv-ansicht{display:flex;gap:4px;white-space:nowrap}
+  #pv .pv-ansicht button{font-size:14px;padding:4px 12px}
+  #pv textarea,#pv .pv-diff{flex:1;min-height:0;width:100%;font:15px/1.6 var(--mono);padding:10px;border:1px solid var(--linie);
+      border-radius:6px;background:#fff;color:var(--tinte);resize:none;overflow:auto;white-space:pre-wrap;margin:0}
+  #pv .pv-diff ins{background:#d7f0d4;text-decoration:none;color:#1d5a17}
+  #pv .pv-diff del{background:#f8d6d2;color:#8a1f14}
+  #pv .pv-fuss{font-size:13px;color:var(--blass)}
+  #pv .pv-protokoll{font-size:12.5px;color:var(--blass);max-height:70px;overflow:auto}
 </style>
 </head>
 <body>
@@ -332,6 +358,7 @@
     <button id="dlTxt" disabled>Volltext speichern (.txt)</button>
     <button id="dlDocx" disabled>Word-Datei (.docx)</button>
     <button id="dlJson" class="zweit" disabled>Mit Herkunftsangaben (.json)</button>
+    <button id="dlKorr" class="zweit" disabled title="Alle Seiten mit eigenen Korrekturen: Pipeline-Fassung und korrigierte Fassung im Vergleich">Korrekturbericht (.html)</button>
     <button id="dlXlsx" class="zweit" disabled title="Zeilen mit Tabulatoren werden zu Tabellenzeilen">Tabelle als Excel (.xlsx)</button>
     <button id="dlCsv" class="zweit" disabled title="Zeilen mit Tabulatoren werden zu Tabellenzeilen">Tabelle als CSV</button>
     <label class="haken" style="margin:0"><input type="checkbox" id="geprueft"> Text wurde von mir redaktionell geprüft</label>
@@ -365,6 +392,37 @@
 </section>
 </main>
 
+<div id="pv" hidden role="dialog" aria-label="Prüfansicht">
+  <div class="pv-kopf">
+    <button id="pvZurueck" class="zweit" title="Vorherige Seite (Alt+←)">◀</button>
+    <strong id="pvTitel"></strong>
+    <button id="pvVor" class="zweit" title="Nächste Seite (Alt+→)">▶</button>
+    <label class="haken" style="margin:0"><input type="checkbox" id="pvNurEmpf"> nur empfohlene Prüfseiten</label>
+    <span class="luecke"></span>
+    <label>Bearbeitet von <input type="text" id="pvName" placeholder="Name oder Kürzel"></label>
+    <button id="pvGeprueft" class="zweit" title="Seite als redaktionell geprüft markieren (Strg+Enter: markieren und weiter)">Seite geprüft</button>
+    <button id="pvSchliessen" class="zweit" title="Schließen (Esc)">Schließen ✕</button>
+  </div>
+  <div class="pv-rumpf">
+    <div class="pv-bild" id="pvBild"><img id="pvImg" alt="">
+      <div class="pv-zoom"><button id="pvMinus" title="Verkleinern">−</button><button id="pvPlus" title="Vergrößern">+</button>
+        <button id="pvBreite" title="Auf Breite einpassen">Breite</button><button id="pvGanz" title="Ganzes Bild">Ganz</button></div></div>
+    <div class="pv-teiler" id="pvTeiler" title="Ziehen, um Bild und Text anders aufzuteilen"></div>
+    <div class="pv-text">
+      <div class="pv-ansicht">
+        <button id="pvBearb" class="zweit an">Bearbeiten</button>
+        <button id="pvAend" class="zweit">Änderungen</button>
+        <button id="pvOrig" class="zweit" title="Unveränderte Ausgabe der Pipeline anzeigen">Pipeline-Fassung</button>
+        <span class="luecke" style="flex:1"></span>
+        <button id="pvReset" class="zweit" title="Alle eigenen Änderungen dieser Seite verwerfen">Zurücksetzen</button>
+      </div>
+      <textarea id="pvText" spellcheck="false" aria-label="Transkription bearbeiten"></textarea>
+      <div class="pv-diff" id="pvDiff" hidden></div>
+      <div class="pv-fuss" id="pvFuss"></div>
+      <div class="pv-protokoll" id="pvProtokoll"></div>
+    </div>
+  </div>
+</div>
 <footer>
   Prototyp zur Vorstellung in der KI-AG. Läuft vollständig im Browser; Scans und Schlüssel gehen nur an die gewählten Dienste.
   Die Nutzung der Cloud-Modelle ist kostenpflichtig und wird über das hinterlegte Konto abgerechnet.
@@ -959,6 +1017,7 @@ async function lauf(){
           s.hinweis = "Nachkorrektur abgelehnt — Erstlesung ohne Korrektur übernommen";
         }
       }
+      s.ausgabe = s.text; s.stand = s.text; s.bearbeitet = false;   // Pipeline-Fassung einfrieren (0.9)
       Object.assign(s,{status:"fertig", fehler:s.hinweis||"", sek:(s.sek||0)+(performance.now()-t0)/1000, zeit:new Date().toISOString()});
     }catch(err){
       s.sek=(s.sek||0)+(performance.now()-t0)/1000;
@@ -997,7 +1056,7 @@ async function lauf(){
      (grund?` · ${grund}`:"");
   auftrag.dauer_s += (performance.now()-tLauf)/1000; auftrag.ende = new Date().toISOString();
   seiten.forEach(s=>{ if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s); zeigeSeite(s); });
-  $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = !fertig.length;
+  $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = !fertig.length;
   $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
   zeigeBericht();
   aktualisiere();
@@ -1104,7 +1163,7 @@ async function batchAbholen(){
       Object.assign(s, {roh:text, text, modell:a.modell, stufe:a.stufe, batch:true, tokens:{lesen:[ein,aus]},
                         kosten:(s.kosten||0) + (ein*pe+aus*pa)/1e6*0.5, fehler:""});
       s.status = korrektor.key==="aus" ? "fertig" : "wartet";
-      if(s.status==="fertig") s.zeit = new Date().toISOString();
+      if(s.status==="fertig"){ s.zeit = new Date().toISOString(); s.ausgabe = s.stand = text; }
       ok++; zeigeSeite(s);
     }
     batchMerken(null); $("abholen").hidden = true;
@@ -1114,7 +1173,7 @@ async function batchAbholen(){
     $("laufInfo").textContent = `Batch-Ergebnis abgeholt: ${ok} von ${a.seiten.length} Seiten gelesen · Kosten ≈ ${geld(kosten)} $ (Listenpreis, Batch)` +
       (korrektor.key!=="aus" ? ` · Für die Nachkorrektur Kostenvoranschlag erstellen und Auftrag erteilen (ohne Batch-Haken).` : "");
     seiten.forEach(s=>{ if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s); zeigeSeite(s); });
-    $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = !seiten.some(x=>x.status==="fertig");
+    $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = !seiten.some(x=>x.status==="fertig");
     $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
     $("s6").classList.remove("gesperrt"); zeigeBericht(); aktualisiere();
   }catch(err){ $("laufInfo").textContent = "Abholen: " + err.message; }
@@ -1131,9 +1190,10 @@ function zeigeSeite(s){
       <div class="bild"><img alt="Scan Seite ${s.nr}" loading="lazy" decoding="async" src="${s.vorschau||""}"></div>
       <div class="text"><textarea spellcheck="false" aria-label="Transkription Seite ${s.nr}"></textarea>
         <details class="rohWahl" hidden><summary class="klein">Rohlesung vor der Nachkorrektur anzeigen</summary><pre class="roh"></pre></details></div>`;
-    el.querySelector(".bild").addEventListener("click",e=>e.currentTarget.classList.toggle("gross"));
-    el.querySelector("textarea").addEventListener("input",e=>{ s.text=e.target.value; s.bearbeitet=true; });
-    el.querySelector("textarea").addEventListener("change",()=>{ if(s.qs){ s.qs=pruefeSeite(s); zeigeSeite(s); zeigeBericht(); } });
+    el.querySelector(".bild").addEventListener("click",()=>{ if(s.status==="fertig") pvOeffnen(s); else el.querySelector(".bild").classList.toggle("gross"); });
+    el.querySelector("textarea").addEventListener("input",e=>{ s.text=e.target.value; s.bearbeitet = s.text !== (s.ausgabe ?? s.text); });
+    el.querySelector("textarea").addEventListener("change",()=>{ korrekturErfassen(s); if(s.qs){ s.qs=pruefeSeite(s); zeigeSeite(s); zeigeBericht(); } });
+    el.querySelector(".meta").addEventListener("click",e=>{ if(e.target.closest(".pruefen")) pvOeffnen(s); });
     $("seiten").appendChild(el); $("s6").classList.remove("gesperrt");
   }
   const kl = {fertig:"ok",fehler:"fehler",liest:"laeuft",korrigiert:"laeuft",zurueckgestellt:"laeuft"}[s.status]||"";
@@ -1141,6 +1201,9 @@ function zeigeSeite(s){
   el.querySelector(".meta").innerHTML = `<span class="status ${kl}">${label}</span>` +
     (s.qs ? ` <span class="ampel ${s.qs.ampel}" title="${esc(s.qs.hinweise.join("; "))}">QS: ${s.qs.ampel}</span>` : "") +
     (s.status==="fertig" ? ` <span class="klein">${s.korrigiert?"mit Nachkorrektur · ":""}${s.sek.toFixed(0)} s · ≈ ${geld(s.kosten)} $</span>` : "") +
+    (s.bearbeitet ? ` <span class="marke-k">von Hand korrigiert</span>` : "") +
+    (s.geprueft ? ` <span class="marke-k" title="${esc(s.geprueft.von+", "+new Date(s.geprueft.zeit).toLocaleString("de-DE"))}">geprüft ✓</span>` : "") +
+    (s.status==="fertig" ? ` <button class="zweit knopfklein pruefen">Prüfen</button>` : "") +
     (s.fehler ? ` <span class="klein" style="color:var(--stop)">${esc(s.fehler)}</span>` : "");
   const ta = el.querySelector("textarea");
   if(document.activeElement!==ta) ta.value = s.text || "";
@@ -1228,7 +1291,9 @@ function seitenWerte(s){
     qs_hinweise:(q.hinweise||[]).join("; "), stichprobe:w.stichprobe_seiten.split(" ").includes(String(s.nr))?"ja":"nein",
     zeichen:q.zeichen??"", zeilen:q.zeilen??"", unsichere_woerter:q.unsicher_woerter??"", unsichere_buchstaben:q.unsicher_buchstaben??"",
     unleserliche_zeilen:q.unleserliche_zeilen??"", aenderung_nachkorrektur_prozent:s.korrigiert?Math.round((q.aenderung||0)*100):"",
-    von_hand_bearbeitet:s.bearbeitet?"ja":"nein", sekunden:s.sek!=null?s.sek.toFixed(1):"",
+    von_hand_bearbeitet:s.bearbeitet?"ja":"nein", geaenderte_stellen: s.bearbeitet ? diffStellen(s.ausgabe, s.text) : 0,
+    korrigiert_von:[...new Set((s.korrekturen||[]).map(k=>k.von))].join(", "), seite_geprueft_von:s.geprueft?.von||"",
+    seite_geprueft_am:s.geprueft?new Date(s.geprueft.zeit).toLocaleString("de-DE"):"", sekunden:s.sek!=null?s.sek.toFixed(1):"",
     tokens_ein:(s.tokens?.lesen?.[0]||0)+(s.tokens?.korrektur?.[0]||0)||"", tokens_aus:(s.tokens?.lesen?.[1]||0)+(s.tokens?.korrektur?.[1]||0)||"",
     kosten_usd:s.kosten!=null?s.kosten.toFixed(4):"", modell_erstlesung:s.modell||"", modell_nachkorrektur:s.korrektor||"", fehler:s.fehler||""};
 }
@@ -1238,7 +1303,7 @@ const SPALTEN = {
     "qs_rot","qs_gelb","qs_gruen","unsichere_woerter","unsichere_buchstaben","unleserliche_zeilen","stichprobe_seiten","pruefseiten_empfohlen",
     "kosten_geschaetzt_usd","kosten_usd","dauer_gesamt_s","sek_je_seite","tokens_ein","tokens_aus","von_hand_bearbeitet","redaktionell_geprueft","werkzeug","qs_regeln"],
   seite:["auftrag_id","signatur","seite","datei","status","qs_ampel","qs_hinweise","stichprobe","zeichen","zeilen","unsichere_woerter","unsichere_buchstaben",
-    "unleserliche_zeilen","aenderung_nachkorrektur_prozent","von_hand_bearbeitet","sekunden","tokens_ein","tokens_aus","kosten_usd","modell_erstlesung","modell_nachkorrektur","fehler"]
+    "unleserliche_zeilen","aenderung_nachkorrektur_prozent","von_hand_bearbeitet","geaenderte_stellen","korrigiert_von","seite_geprueft_von","seite_geprueft_am","sekunden","tokens_ein","tokens_aus","kosten_usd","modell_erstlesung","modell_nachkorrektur","fehler"]
 };
 const CSV_SPEICHER = "lm_csv_einstellungen";
 function csvEinstellungen(){ try{ return JSON.parse(localStorage.getItem(CSV_SPEICHER))||{}; }catch(e){ return {}; } }
@@ -1342,8 +1407,204 @@ $("dlJson").addEventListener("click",()=>{
     zugang: gewaehlt?.ort==="lokal" ? "lokal" : $("dienst").value + ($("dienst").value==="vertex" ? ` (${$("projekt").value.trim()||"Express-Modus"}, ${$("region").value})` : ""),
     seiten:seiten.map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe, nachkorrektur:s.korrektor||null,
       zeitpunkt:s.zeit, sekunden:s.sek, tokens:s.tokens, kosten_usd_liste:s.kosten,
-      von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs, text:s.text, rohlesung: s.korrigiert ? s.roh : undefined}))};
+      von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs,
+      text:s.text, text_pipeline: s.bearbeitet ? s.ausgabe : undefined, rohlesung: s.korrigiert ? s.roh : undefined,
+      redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined}))};
   speichere(JSON.stringify(daten,null,2),"application/json",dateiname("json"));
+});
+
+
+/* ===== Prüfansicht und Korrekturprotokoll (0.9, 6.12.2026) =====
+   s.ausgabe = eingefrorene Fassung der Pipeline (wird nie überschrieben), s.text = aktuelle (ggf. korrigierte) Fassung,
+   s.korrekturen = Protokoll [{zeit, von, stellen}], s.geprueft = {von, zeit}. */
+const NAME_SPEICHER = "tp-bearbeiter";
+try{ $("pvName").value = localStorage.getItem(NAME_SPEICHER) || ""; }catch(e){}
+$("pvName").addEventListener("change",()=>{ try{ localStorage.setItem(NAME_SPEICHER, $("pvName").value.trim()); }catch(e){} });
+const bearbeiter = ()=> $("pvName").value.trim() || "ohne Namen";
+
+// Wortweiser Vergleich (längste gemeinsame Teilfolge), Leerraum bleibt erhalten
+function diffTeile(a, b){
+  const A = (a||"").split(/(\s+)/).filter(x=>x!==""), B = (b||"").split(/(\s+)/).filter(x=>x!=="");
+  const n=A.length, m=B.length;
+  if(n*m > 6e6) return [{t:"-",s:a},{t:"+",s:b}];
+  const L = new Uint32Array((n+1)*(m+1)), W = m+1;
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--)
+    L[i*W+j] = A[i]===B[j] ? L[(i+1)*W+j+1]+1 : Math.max(L[(i+1)*W+j], L[i*W+j+1]);
+  const r=[]; let i=0,j=0;
+  const dazu=(t,s)=>{ const z=r[r.length-1]; if(z&&z.t===t) z.s+=s; else r.push({t,s}); };
+  while(i<n&&j<m){
+    if(A[i]===B[j]){ dazu("=",A[i]); i++; j++; }
+    else if(L[(i+1)*W+j] >= L[i*W+j+1]) dazu("-",A[i++]); else dazu("+",B[j++]);
+  }
+  while(i<n) dazu("-",A[i++]); while(j<m) dazu("+",B[j++]);
+  return r;
+}
+// Anzahl geänderter Stellen (zusammenhängende Änderungsblöcke mit Text, reine Leerraum-Änderungen zählen nicht)
+function diffStellen(a, b){
+  if(a==null || a===b) return 0;
+  let n=0, offen=false;
+  for(const d of diffTeile(a,b)){
+    if(d.t==="=" ){ if(/\S/.test(d.s)) offen=false; continue; }
+    if(/\S/.test(d.s) && !offen){ n++; offen=true; }
+  }
+  return n;
+}
+function diffHtml(a, b){
+  return diffTeile(a,b).map(d=> d.t==="=" ? esc(d.s)
+    : d.t==="-" ? `<del>${/\S/.test(d.s) ? esc(d.s) : (d.s.includes("\n") ? "⏎" : "␣")}</del>`
+    : `<ins>${/\S/.test(d.s) ? esc(d.s) : (d.s.includes("\n") ? "⏎\n" : "␣")}</ins>`).join("");
+}
+// Änderungen seit dem letzten Stand ins Protokoll schreiben
+function korrekturErfassen(s){
+  if(s.ausgabe==null) s.ausgabe = s.stand = s.text;
+  if(s.stand==null) s.stand = s.ausgabe;
+  if(s.text === s.stand) return;
+  const stellen = diffStellen(s.stand, s.text);
+  (s.korrekturen = s.korrekturen||[]).push({zeit:new Date().toISOString(), von:bearbeiter(), stellen, zuruecksetzung: s.text===s.ausgabe || undefined});
+  s.stand = s.text; s.bearbeitet = s.text !== s.ausgabe;
+  if(s.qs) s.qs = pruefeSeite(s);
+}
+
+let pvSeite = null, pvModus = "bearb", pvZoom = {z:1,x:0,y:0,art:"breite"};
+const pvListe = ()=>{
+  const f = seiten.filter(s=>s.status==="fertig");
+  if(!$("pvNurEmpf").checked || !auftrag) return f;
+  const empf = new Set(auftragsWerte().pruefseiten_empfohlen.split(" ").filter(Boolean).map(Number));
+  return f.filter(s=>empf.has(s.nr) || s===pvSeite);
+};
+function pvOeffnen(s){
+  if(s.ausgabe==null) s.ausgabe = s.stand = s.text;
+  $("pv").hidden = false; document.body.style.overflow = "hidden";
+  pvZeige(s);
+}
+function pvSchliessen(){
+  pvVerlassen(); $("pv").hidden = true; document.body.style.overflow = "";
+  zeigeBericht(); aktualisiere();
+}
+function pvVerlassen(){
+  if(!pvSeite) return;
+  pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite); zeigeSeite(pvSeite);
+}
+function pvZeige(s){
+  if(pvSeite && pvSeite!==s) pvVerlassen();
+  pvSeite = s;
+  const liste = pvListe(), pos = liste.indexOf(s);
+  $("pvTitel").textContent = `Seite ${s.nr} · ${pos+1} von ${liste.length}` + ($("pvNurEmpf").checked ? " Prüfseiten" : "") + ` · ${s.name}`;
+  $("pvZurueck").disabled = pos<=0; $("pvVor").disabled = pos<0 || pos>=liste.length-1;
+  $("pvText").value = s.text || "";
+  const img = $("pvImg");
+  img.onload = ()=> pvEinpassen(pvZoom.art);
+  img.src = s.vorschau || "";
+  if(img.complete && img.naturalWidth) pvEinpassen(pvZoom.art);
+  pvAnsicht(pvModus); pvKopfAktualisieren();
+}
+function pvKopfAktualisieren(){
+  const s = pvSeite; if(!s) return;
+  $("pvGeprueft").classList.toggle("an", !!s.geprueft);
+  $("pvGeprueft").textContent = s.geprueft ? "Geprüft ✓" : "Seite geprüft";
+  const jetzt = $("pv").hidden ? s.text : $("pvText").value, n = diffStellen(s.ausgabe, jetzt);
+  $("pvFuss").textContent = n ? `${n} geänderte Stelle${n>1?"n":""} gegenüber der Pipeline-Fassung · Die Pipeline-Fassung bleibt unverändert gespeichert.`
+                              : "Keine Änderungen gegenüber der Pipeline-Fassung.";
+  $("pvProtokoll").innerHTML = (s.korrekturen||[]).map(k=>`${new Date(k.zeit).toLocaleString("de-DE")} · ${esc(k.von)} · `+
+      (k.zuruecksetzung ? "auf Pipeline-Fassung zurückgesetzt" : `${k.stellen} Stelle${k.stellen===1?"":"n"} geändert`)).join("<br>") +
+    (s.geprueft ? `${s.korrekturen?.length?"<br>":""}${new Date(s.geprueft.zeit).toLocaleString("de-DE")} · ${esc(s.geprueft.von)} · als geprüft markiert` : "");
+}
+function pvAnsicht(m){
+  if(pvSeite && m!=="bearb"){ pvSeite.text = $("pvText").value; }
+  pvModus = m;
+  $("pvBearb").classList.toggle("an", m==="bearb"); $("pvAend").classList.toggle("an", m==="aend"); $("pvOrig").classList.toggle("an", m==="orig");
+  $("pvText").hidden = m!=="bearb"; $("pvDiff").hidden = m==="bearb";
+  if(m==="aend") $("pvDiff").innerHTML = diffHtml(pvSeite.ausgabe, pvSeite.text) || "";
+  if(m==="orig") $("pvDiff").textContent = pvSeite.ausgabe || "";
+}
+function pvBlaettern(r){
+  const liste = pvListe(), pos = liste.indexOf(pvSeite), ziel = liste[pos+r];
+  if(ziel) pvZeige(ziel);
+}
+// Bild: Zoom mit Mausrad oder Knöpfen, Verschieben durch Ziehen
+function pvAnwenden(){ $("pvImg").style.transform = `translate(${pvZoom.x}px,${pvZoom.y}px) scale(${pvZoom.z})`; }
+function pvEinpassen(art){
+  const box = $("pvBild"), img = $("pvImg"); if(!img.naturalWidth) return;
+  const bw = box.clientWidth, bh = box.clientHeight, iw = img.naturalWidth, ih = img.naturalHeight;
+  pvZoom.art = art;
+  pvZoom.z = art==="ganz" ? Math.min(bw/iw, bh/ih) : bw/iw;
+  pvZoom.x = (bw - iw*pvZoom.z)/2; pvZoom.y = art==="ganz" ? (bh - ih*pvZoom.z)/2 : 0;
+  pvAnwenden();
+}
+function pvZoomen(f, mx, my){
+  const box = $("pvBild"); mx = mx ?? box.clientWidth/2; my = my ?? box.clientHeight/2;
+  const z = Math.min(8, Math.max(0.05, pvZoom.z*f)), k = z/pvZoom.z;
+  pvZoom.x = mx - (mx-pvZoom.x)*k; pvZoom.y = my - (my-pvZoom.y)*k; pvZoom.z = z; pvAnwenden();
+}
+$("pvBild").addEventListener("wheel", e=>{
+  e.preventDefault(); const r = $("pvBild").getBoundingClientRect();
+  // Mausrad zoomt um den Mauszeiger; mit Umschalt verschiebt es senkrecht
+  if(e.shiftKey){ pvZoom.y -= e.deltaY; pvAnwenden(); return; }
+  pvZoomen(e.deltaY<0 ? 1.15 : 1/1.15, e.clientX-r.left, e.clientY-r.top);
+}, {passive:false});
+let pvZug = null;
+$("pvBild").addEventListener("pointerdown", e=>{
+  if(e.target.closest(".pv-zoom")) return;
+  pvZug = {x:e.clientX, y:e.clientY, ox:pvZoom.x, oy:pvZoom.y}; $("pvBild").setPointerCapture(e.pointerId); $("pvBild").classList.add("zieht");
+});
+$("pvBild").addEventListener("pointermove", e=>{ if(!pvZug) return; pvZoom.x = pvZug.ox + e.clientX - pvZug.x; pvZoom.y = pvZug.oy + e.clientY - pvZug.y; pvAnwenden(); });
+$("pvBild").addEventListener("pointerup", ()=>{ pvZug = null; $("pvBild").classList.remove("zieht"); });
+$("pvPlus").addEventListener("click", ()=>pvZoomen(1.25));
+$("pvMinus").addEventListener("click", ()=>pvZoomen(0.8));
+$("pvBreite").addEventListener("click", ()=>pvEinpassen("breite"));
+$("pvGanz").addEventListener("click", ()=>pvEinpassen("ganz"));
+// Aufteilung Bild/Text durch Ziehen am Teiler
+$("pvTeiler").addEventListener("pointerdown", e=>{
+  const rumpf = document.querySelector("#pv .pv-rumpf"); $("pvTeiler").setPointerCapture(e.pointerId);
+  const zieh = ev=>{ const r = rumpf.getBoundingClientRect(); const p = Math.min(85, Math.max(25, 100*(ev.clientX-r.left)/r.width)); rumpf.style.setProperty("--pvl", p+"%"); };
+  const los = ()=>{ $("pvTeiler").removeEventListener("pointermove", zieh); $("pvTeiler").removeEventListener("pointerup", los); pvEinpassen(pvZoom.art); };
+  $("pvTeiler").addEventListener("pointermove", zieh); $("pvTeiler").addEventListener("pointerup", los);
+});
+window.addEventListener("resize", ()=>{ if(!$("pv").hidden) pvEinpassen(pvZoom.art); });
+$("pvText").addEventListener("input", ()=>{ pvSeite.text = $("pvText").value; pvKopfAktualisieren(); });
+$("pvText").addEventListener("blur", ()=>{ if(!pvSeite) return; pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite); pvKopfAktualisieren(); });
+$("pvBearb").addEventListener("click", ()=>pvAnsicht("bearb"));
+$("pvAend").addEventListener("click", ()=>pvAnsicht("aend"));
+$("pvOrig").addEventListener("click", ()=>pvAnsicht("orig"));
+$("pvReset").addEventListener("click", ()=>{
+  if(pvSeite.text===pvSeite.ausgabe) return;
+  if(!confirm("Alle eigenen Änderungen dieser Seite verwerfen und die Pipeline-Fassung wiederherstellen? Das Protokoll vermerkt die Zurücksetzung.")) return;
+  pvSeite.text = pvSeite.ausgabe; $("pvText").value = pvSeite.text; korrekturErfassen(pvSeite); pvAnsicht("bearb"); pvKopfAktualisieren();
+});
+$("pvGeprueft").addEventListener("click", ()=>{
+  pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite);
+  pvSeite.geprueft = pvSeite.geprueft ? null : {von:bearbeiter(), zeit:new Date().toISOString()};
+  pvKopfAktualisieren(); zeigeSeite(pvSeite);
+});
+$("pvZurueck").addEventListener("click", ()=>pvBlaettern(-1));
+$("pvVor").addEventListener("click", ()=>pvBlaettern(1));
+$("pvNurEmpf").addEventListener("change", ()=>pvZeige(pvSeite));
+$("pvSchliessen").addEventListener("click", pvSchliessen);
+document.addEventListener("keydown", e=>{
+  if($("pv").hidden) return;
+  if(e.key==="Escape"){ e.preventDefault(); pvSchliessen(); }
+  else if(e.altKey && e.key==="ArrowRight"){ e.preventDefault(); pvBlaettern(1); }
+  else if(e.altKey && e.key==="ArrowLeft"){ e.preventDefault(); pvBlaettern(-1); }
+  else if(e.ctrlKey && e.key==="Enter"){ e.preventDefault(); if(!pvSeite.geprueft) $("pvGeprueft").click(); pvBlaettern(1); }
+});
+// Warnung beim Schließen des Tabs: Ergebnisse und Korrekturen liegen nur im Browser, bis sie gespeichert sind
+window.addEventListener("beforeunload", e=>{ if(seiten.some(s=>s.status==="fertig")){ e.preventDefault(); e.returnValue=""; } });
+
+// Korrekturbericht: alle von Hand korrigierten Seiten mit markierten Änderungen
+$("dlKorr").addEventListener("click", ()=>{
+  if(pvSeite && !$("pv").hidden) pvVerlassen();
+  const k = seiten.filter(s=>s.status==="fertig" && (s.bearbeitet || s.korrekturen?.length || s.geprueft));
+  const teil = s=>`<section><h2>Seite ${s.nr} <small>${esc(s.name)}</small></h2>
+    <p class="meta">${s.bearbeitet ? diffStellen(s.ausgabe,s.text)+" geänderte Stellen" : "keine Änderungen gegenüber der Pipeline-Fassung"}${s.geprueft ? ` · geprüft von ${esc(s.geprueft.von)} am ${new Date(s.geprueft.zeit).toLocaleString("de-DE")}` : ""}</p>
+    <pre>${diffHtml(s.ausgabe ?? s.text, s.text)}</pre>
+    ${(s.korrekturen||[]).length ? `<p class="meta">Protokoll: ${s.korrekturen.map(x=>`${new Date(x.zeit).toLocaleString("de-DE")} ${esc(x.von)} (${x.zuruecksetzung?"zurückgesetzt":x.stellen+" Stellen"})`).join(" · ")}</p>` : ""}</section>`;
+  const html = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Korrekturbericht ${esc(auftrag?.id||"")}</title>
+<style>body{font:15px/1.5 Georgia,serif;max-width:900px;margin:30px auto;padding:0 20px;color:#2a2520}pre{white-space:pre-wrap;font:14px/1.6 Consolas,monospace;background:#fff;border:1px solid #ddd;padding:12px;border-radius:6px}
+ins{background:#d7f0d4;text-decoration:none;color:#1d5a17}del{background:#f8d6d2;color:#8a1f14}.meta{color:#6b6359;font-size:13px}h2 small{font-weight:normal;color:#6b6359;font-size:13px}</style></head><body>
+<h1>Korrekturbericht</h1><p class="meta">Auftrag ${esc(auftrag?.id||"–")} · Signatur ${esc($("signatur").value.trim()||"–")} · erzeugt am ${new Date().toLocaleString("de-DE")} mit ${WERKZEUG}<br>
+<del>rot durchgestrichen</del> = Text der Pipeline, von Hand entfernt · <ins>grün</ins> = von Hand eingefügt. ${k.length} Seite(n) bearbeitet oder geprüft.</p>
+${k.length ? k.map(teil).join("\n") : "<p>Keine Seite wurde von Hand korrigiert oder als geprüft markiert.</p>"}</body></html>`;
+  speichere(html, "text/html;charset=utf-8", dateiname("html").replace(/\.html$/,"_korrekturen.html"));
 });
 
 /* ===== Word-Ausgabe (.docx) — ohne Zusatzbibliothek: minimales Office-Open-XML-Paket, ZIP ohne Kompression ===== */
