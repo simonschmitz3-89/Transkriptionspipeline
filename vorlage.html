@@ -131,11 +131,19 @@
   #pv .pv-bild{position:relative;overflow:hidden;background:#2b2722;cursor:grab;touch-action:none}
   #pv .pv-bild.zieht{cursor:grabbing}
   #pv .pv-bild img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}
-  #pv .pv-zoom{position:absolute;right:10px;top:10px;display:flex;gap:4px;z-index:2}
+  #pv .pv-zoom{position:absolute;right:24px;top:10px;display:flex;gap:4px;z-index:2}
+  #pv .pv-leiste{position:absolute;z-index:2;background:rgba(43,39,34,.22);border-radius:7px}
+  #pv .pv-leiste.senk{right:3px;top:3px;bottom:19px;width:13px}
+  #pv .pv-leiste.waag{left:3px;right:19px;bottom:3px;height:13px}
+  #pv .pv-leiste[hidden]{display:none}
+  #pv .pv-leiste .griff{position:absolute;background:rgba(122,84,52,.72);border:1px solid rgba(255,255,255,.65);box-sizing:border-box;border-radius:7px;cursor:pointer;transition:background .15s}
+  #pv .pv-leiste .griff:hover,#pv .pv-leiste .griff.aktiv{background:rgba(122,84,52,.95)}
+  #pv .pv-leiste.senk .griff{left:2px;right:2px;min-height:36px}
+  #pv .pv-leiste.waag .griff{top:2px;bottom:2px;min-width:36px}
   #pv .pv-zoom button{font-size:13px;padding:3px 9px;background:#fffcf6;color:var(--tinte)}
   #pv .pv-teiler{background:var(--linie);cursor:col-resize}
   #pv .pv-text{display:flex;flex-direction:column;min-height:0;padding:10px 14px;gap:6px}
-  #pv .pv-ansicht{display:flex;gap:4px;white-space:nowrap}
+  #pv .pv-ansicht{display:flex;flex-wrap:wrap;gap:4px;white-space:nowrap}
   #pv .pv-ansicht button{font-size:14px;padding:4px 12px}
   #pv textarea,#pv .pv-diff{flex:1;min-height:0;width:100%;font:15px/1.6 var(--mono);padding:10px;border:1px solid var(--linie);
       border-radius:6px;background:#fff;color:var(--tinte);resize:none;overflow:auto;white-space:pre-wrap;margin:0}
@@ -390,7 +398,7 @@
     <button id="dlKorr" class="zweit" disabled title="Alle Seiten mit eigenen Korrekturen: Pipeline-Fassung und korrigierte Fassung im Vergleich">Korrekturbericht (.html)</button>
     <button id="dlXlsx" class="zweit" disabled title="Zeilen mit Tabulatoren werden zu Tabellenzeilen">Tabelle als Excel (.xlsx)</button>
     <button id="dlCsv" class="zweit" disabled title="Zeilen mit Tabulatoren werden zu Tabellenzeilen">Tabelle als CSV</button>
-    <label class="haken" style="margin:0"><input type="checkbox" id="geprueft"> Text wurde von mir redaktionell geprüft</label>
+    <label class="haken" style="margin:0" title="Wird automatisch gesetzt, wenn alle Seiten in der Prüfansicht als geprüft markiert sind. Von Hand ankreuzen nur, wenn der ganze Text ohne Prüfansicht geprüft wurde."><input type="checkbox" id="geprueft"> Ganzer Text redaktionell geprüft <span id="geprueftStand" class="klein"></span></label>
   </div>
   <div class="bericht" id="bericht" hidden>
     <h3>Prüfbericht</h3>
@@ -409,7 +417,7 @@
       <label class="haken" style="margin:0 0 8px"><input type="checkbox" id="csvKopf" checked> mit Kopfzeile</label>
     </div>
     <details><summary class="klein">Spalten auswählen</summary><div class="spalten" id="csvSpalten"></div></details>
-    <div class="zeile" style="margin-top:10px"><button id="dlCsv" class="zweit">CSV speichern</button></div>
+    <div class="zeile" style="margin-top:10px"><button id="dlBerichtCsv" class="zweit">CSV speichern</button></div>
   </div>
   <div id="seiten"></div>
 </section>
@@ -454,14 +462,19 @@
   </div>
   <div class="pv-rumpf">
     <div class="pv-bild" id="pvBild"><img id="pvImg" alt="">
-      <div class="pv-zoom"><button id="pvMinus" title="Verkleinern">−</button><button id="pvPlus" title="Vergrößern">+</button>
-        <button id="pvBreite" title="Auf Breite einpassen">Breite</button><button id="pvGanz" title="Ganzes Bild">Ganz</button></div></div>
+      <div class="pv-zoom"><button id="pvLinks" title="90° gegen den Uhrzeigersinn drehen">⟲</button><button id="pvRechts" title="90° im Uhrzeigersinn drehen">⟳</button>
+        <button id="pvMinus" title="Verkleinern">−</button><button id="pvPlus" title="Vergrößern">+</button>
+        <button id="pvBreite" title="Auf Breite einpassen">Breite</button><button id="pvGanz" title="Ganzes Bild">Ganz</button></div>
+      <div class="pv-leiste senk" id="pvLeisteS"><div class="griff"></div></div>
+      <div class="pv-leiste waag" id="pvLeisteW"><div class="griff"></div></div></div>
     <div class="pv-teiler" id="pvTeiler" title="Ziehen, um Bild und Text anders aufzuteilen"></div>
     <div class="pv-text">
       <div class="pv-ansicht">
         <button id="pvBearb" class="zweit an">Bearbeiten</button>
         <button id="pvAend" class="zweit">Änderungen</button>
         <button id="pvOrig" class="zweit" title="Unveränderte Ausgabe der Pipeline anzeigen">Pipeline-Fassung</button>
+        <button id="pvUndo" class="zweit" title="Rückgängig (Strg+Z)">↶</button><button id="pvRedo" class="zweit" title="Wiederherstellen (Strg+Y)">↷</button>
+        <button id="pvSuche" class="zweit" title="Markiertes Wort (oder das Wort am Cursor) in einem neuen Tab bei Google suchen">🔍 Suchen</button>
         <span class="luecke" style="flex:1"></span>
         <button id="pvReset" class="zweit" title="Alle eigenen Änderungen dieser Seite verwerfen">Zurücksetzen</button>
       </div>
@@ -1415,7 +1428,7 @@ function auftragsWerte(){
     kosten_geschaetzt_usd:(auftrag?.geschaetzt||0).toFixed(4), kosten_usd:sum(s=>s.kosten||0).toFixed(4),
     dauer_gesamt_s:Math.round(auftrag?.dauer_s||0), sek_je_seite:f.length?(sum(s=>s.sek||0)/f.length).toFixed(1):"",
     tokens_ein:ein, tokens_aus:aus, von_hand_bearbeitet:seiten.filter(s=>s.bearbeitet).length,
-    redaktionell_geprueft:$("geprueft").checked?"ja":"nein", werkzeug:WERKZEUG, qs_regeln:QS_REGELN
+    redaktionell_geprueft:pruefStand().alle?"ja":(pruefStand().g?`teilweise (${pruefStand().g} von ${pruefStand().n})`:"nein"), werkzeug:WERKZEUG, qs_regeln:QS_REGELN
   };
 }
 function seitenWerte(s){
@@ -1466,7 +1479,7 @@ function baueCsv(){
   const text = [ ...($("csvKopf").checked?[spalten.join(t)]:[]), ...zeilen.map(z=>spalten.map(k=>feld(z[k],k)).join(t)) ].join("\r\n")+"\r\n";
   return {text, ebene};
 }
-$("dlCsv").addEventListener("click",()=>{ const c=baueCsv(); speichere("\ufeff"+c.text,"text/csv;charset=utf-8",dateiname(c.ebene==="auftrag"?"auftrag.csv":"seiten.csv")); });
+$("dlBerichtCsv").addEventListener("click",()=>{ const c=baueCsv(); speichere("\ufeff"+c.text,"text/csv;charset=utf-8",dateiname(c.ebene==="auftrag"?"auftrag.csv":"seiten.csv")); });
 
 function berichtText(){
   const w = auftragsWerte(), rot = seiten.filter(s=>s.qs?.ampel==="rot"), gelb = seiten.filter(s=>s.qs?.ampel==="gelb");
@@ -1494,6 +1507,7 @@ function berichtText(){
   return L.join("\n")+"\n";
 }
 function zeigeBericht(){
+  pruefStandZeigen();
   if(!auftrag || !seiten.some(s=>s.qs)) return;
   const w = auftragsWerte();
   $("bericht").hidden = false;
@@ -1505,9 +1519,24 @@ function zeigeBericht(){
 $("dlBericht").addEventListener("click",()=> speichere("\ufeff"+berichtText(),"text/plain;charset=utf-8",dateiname("pruefbericht.txt")));
 
 /* ===== Export mit KI-Kennzeichnung ===== */
+// 0.9: Prüfstand aus den Seitenvermerken der Prüfansicht; der Haken gilt als „alles geprüft“
+function pruefStand(){
+  const f = seiten.filter(s=>s.status==="fertig"), g = f.filter(s=>s.geprueft);
+  const bereiche = (nrn)=>{ const r=[]; for(const n of nrn){ const l=r[r.length-1]; if(l && n===l[1]+1) l[1]=n; else r.push([n,n]); } return r.map(([a,b])=>a===b?a:`${a}–${b}`).join(", "); };
+  return {n:f.length, g:g.length, alle: $("geprueft").checked || (f.length>0 && g.length===f.length), seiten: bereiche(g.map(s=>s.nr))};
+}
+function geprueftText(){
+  const p = pruefStand();
+  return p.alle ? "ja" : p.g ? `teilweise — Seite ${p.seiten} (${p.g} von ${p.n}); übrige Seiten ungeprüft, Lesefehler möglich` : "nein — Lesefehler sind möglich, besonders bei Namen, Orten und Zahlen";
+}
+function pruefStandZeigen(){
+  const p = pruefStand(), haken = $("geprueft");
+  if(p.n && p.g===p.n) haken.checked = true;
+  $("geprueftStand").textContent = p.n ? `(${p.g} von ${p.n} Seiten in der Prüfansicht als geprüft markiert)` : "";
+}
 function kennzeichnung(){
   const f = seiten.find(s=>s.status==="fertig") || {};
-  const geprueft = $("geprueft").checked;
+  const geprueft = pruefStand().alle;
   return [
     `[KI${geprueft?", geprüft":""}] Diese Transkription wurde mit künstlicher Intelligenz erzeugt (EU-KI-Verordnung, Art. 50).`,
     `Signatur: ${$("signatur").value.trim()||"—"}`,
@@ -1515,7 +1544,7 @@ function kennzeichnung(){
     `Nachkorrektur: ${f.korrektor ? `${f.korrektor} (Regelversion ${REGELN?.version_nachkorrektur||"?"})` : "keine"}`,
     `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 0.9)`,
     `Verfügbar unter: https://simonschmitz3-89.github.io/Transkriptionspipeline/`,
-    `Redaktionell geprüft: ${geprueft?"ja":"nein — Lesefehler sind möglich, besonders bei Namen, Orten und Zahlen"}`,
+    `Redaktionell geprüft: ${geprueftText()}`,
     `Zeichen: [ ] = Anmerkung, { } = Text mit Besonderheit/Auflösung, ? = unleserlicher Buchstabe, ?? = unleserliches Wort`
   ];
 }
@@ -1534,7 +1563,7 @@ $("dlTxt").addEventListener("click",()=>{
 });
 $("dlJson").addEventListener("click",()=>{
   if(pvSeite && !$("pv").hidden) pvVerlassen();
-  const daten = {format:"transkriptionspipeline-stand", formatversion:1, kennzeichnung:kennzeichnung(), ki_generiert:true, redaktionell_geprueft:$("geprueft").checked,
+  const daten = {format:"transkriptionspipeline-stand", formatversion:1, kennzeichnung:kennzeichnung(), ki_generiert:true, redaktionell_geprueft:pruefStand().alle, redaktionell_geprueft_seiten:pruefStand().seiten||undefined,
     signatur:$("signatur").value.trim(), jahrhundert:$("jh").value, abkuerzungsmodus:$("modus").value,
     regelversion:REGELN?.version, regelversion_nachkorrektur:REGELN?.version_nachkorrektur, werkzeug:WERKZEUG,
     lernkartei: auftrag?.lernkartei ? {...auftrag.lernkartei, eintraege_liste: lernStand?.block ? lernStand.block.split("\n").filter(z=>z.includes(" → ")) : []} : undefined,
@@ -1545,7 +1574,7 @@ $("dlJson").addEventListener("click",()=>{
       von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs,
       lernkartei_eintraege: s.lernkartei ?? undefined,
       text:s.text, text_pipeline: s.ausgabe ?? undefined, rohlesung: s.korrigiert ? s.roh : undefined,
-      redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined}))};
+      redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined, drehung: s.drehung || undefined}))};
   speichere(JSON.stringify(daten,null,2),"application/json",dateiname("json"));
 });
 
@@ -1616,10 +1645,11 @@ function pvOeffnen(s){
 }
 function pvSchliessen(){
   pvVerlassen(); $("pv").hidden = true; document.body.style.overflow = "";
-  zeigeBericht(); aktualisiere();
+  zeigeBericht(); aktualisiere(); pruefStandZeigen();
 }
 function pvVerlassen(){
   if(!pvSeite) return;
+  if(undoTimer) undoMerken();
   pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite); zeigeSeite(pvSeite);
 }
 function pvZeige(s){
@@ -1629,6 +1659,7 @@ function pvZeige(s){
   $("pvTitel").textContent = `Seite ${s.nr} · ${pos+1} von ${liste.length}` + ($("pvNurEmpf").checked ? " Prüfseiten" : "") + ` · ${s.name}`;
   $("pvZurueck").disabled = pos<=0; $("pvVor").disabled = pos<0 || pos>=liste.length-1;
   $("pvText").value = s.text || "";
+  verlauf(s); undoKnoepfe();
   pvLernTreffer();
   const img = $("pvImg");
   img.onload = ()=> pvEinpassen(pvZoom.art);
@@ -1660,10 +1691,61 @@ function pvBlaettern(r){
   if(ziel) pvZeige(ziel);
 }
 // Bild: Zoom mit Mausrad oder Knöpfen, Verschieben durch Ziehen
-function pvAnwenden(){ $("pvImg").style.transform = `translate(${pvZoom.x}px,${pvZoom.y}px) scale(${pvZoom.z})`; }
+// Drehung (0/90/180/270°, nur Anzeige, je Seite gemerkt): Abmessungen des gedrehten Bildes
+const pvDrehung = ()=> ((pvSeite?.drehung||0)%360+360)%360;
+function pvMasse(){
+  const img = $("pvImg"), w = img.naturalWidth, h = img.naturalHeight, r = pvDrehung();
+  return r%180 ? {w:h, h:w, ow:w, oh:h, r} : {w, h, ow:w, oh:h, r};
+}
+function pvAnwenden(){
+  const m = pvMasse(), tx = {0:0, 90:m.oh, 180:m.ow, 270:0}[m.r], ty = {0:0, 90:0, 180:m.oh, 270:m.ow}[m.r];
+  $("pvImg").style.transform = `translate(${pvZoom.x}px,${pvZoom.y}px) scale(${pvZoom.z}) translate(${tx}px,${ty}px) rotate(${m.r}deg)`;
+  pvLeistenZeigen();
+}
+// Scrollleisten: zeigen, welcher Ausschnitt sichtbar ist; Griff ziehen oder in die Leiste klicken
+function pvLeistenZeigen(){
+  const box = $("pvBild"), m = pvMasse(); if(!m.w) return;
+  const W = m.w*pvZoom.z, H = m.h*pvZoom.z, bw = box.clientWidth, bh = box.clientHeight;
+  for(const [id, gesamt, sicht, pos, senk] of [["pvLeisteW", W, bw, -pvZoom.x, false], ["pvLeisteS", H, bh, -pvZoom.y, true]]){
+    const l = $(id), g = l.firstElementChild;
+    l.hidden = gesamt <= sicht + 1; if(l.hidden) continue;
+    const spur = senk ? l.clientHeight : l.clientWidth, groesse = Math.max(36, spur*sicht/gesamt);
+    const anteil = Math.min(1, Math.max(0, pos/(gesamt-sicht)));
+    g.style[senk?"height":"width"] = groesse+"px"; g.style[senk?"top":"left"] = (anteil*(spur-groesse))+"px";
+  }
+}
+function pvLeisteBedienen(id, senk){
+  const l = $(id), g = l.firstElementChild;
+  const setze = (anteil)=>{
+    const box = $("pvBild"), m = pvMasse(), gesamt = (senk?m.h:m.w)*pvZoom.z, sicht = senk?box.clientHeight:box.clientWidth;
+    const wert = -Math.min(1,Math.max(0,anteil))*(gesamt-sicht);
+    if(senk) pvZoom.y = wert; else pvZoom.x = wert; pvAnwenden();
+  };
+  g.addEventListener("pointerdown", e=>{
+    e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); g.classList.add("aktiv");
+    const start = senk?e.clientY:e.clientX, s0 = parseFloat(g.style[senk?"top":"left"])||0;
+    const zieh = ev=>{ const spur = senk?l.clientHeight:l.clientWidth, gr = senk?g.offsetHeight:g.offsetWidth;
+      setze((s0 + (senk?ev.clientY:ev.clientX) - start)/Math.max(1, spur-gr)); };
+    const los = ()=>{ g.classList.remove("aktiv"); g.removeEventListener("pointermove", zieh); g.removeEventListener("pointerup", los); };
+    g.addEventListener("pointermove", zieh); g.addEventListener("pointerup", los);
+  });
+  l.addEventListener("pointerdown", e=>{
+    if(e.target===g) return; e.preventDefault(); e.stopPropagation();
+    const r = l.getBoundingClientRect(), gr = senk?g.offsetHeight:g.offsetWidth, spur = senk?r.height:r.width;
+    setze(((senk?e.clientY-r.top:e.clientX-r.left) - gr/2)/Math.max(1, spur-gr));
+  });
+}
+pvLeisteBedienen("pvLeisteW", false); pvLeisteBedienen("pvLeisteS", true);
+function pvDrehen(grad){
+  if(!pvSeite) return;
+  pvSeite.drehung = ((pvSeite.drehung||0) + grad + 360) % 360;
+  pvEinpassen(pvZoom.art); sichernBald();
+}
+$("pvLinks").addEventListener("click", ()=>pvDrehen(-90));
+$("pvRechts").addEventListener("click", ()=>pvDrehen(90));
 function pvEinpassen(art){
   const box = $("pvBild"), img = $("pvImg"); if(!img.naturalWidth) return;
-  const bw = box.clientWidth, bh = box.clientHeight, iw = img.naturalWidth, ih = img.naturalHeight;
+  const m = pvMasse(), bw = box.clientWidth, bh = box.clientHeight, iw = m.w, ih = m.h;
   pvZoom.art = art;
   pvZoom.z = art==="ganz" ? Math.min(bw/iw, bh/ih) : bw/iw;
   pvZoom.x = (bw - iw*pvZoom.z)/2; pvZoom.y = art==="ganz" ? (bh - ih*pvZoom.z)/2 : 0;
@@ -1681,8 +1763,11 @@ $("pvBild").addEventListener("wheel", e=>{
   pvZoomen(e.deltaY<0 ? 1.15 : 1/1.15, e.clientX-r.left, e.clientY-r.top);
 }, {passive:false});
 let pvZug = null;
+$("pvImg").draggable = false;
+$("pvImg").addEventListener("dragstart", e=>e.preventDefault());
 $("pvBild").addEventListener("pointerdown", e=>{
-  if(e.target.closest(".pv-zoom")) return;
+  if(e.target.closest(".pv-zoom") || e.target.closest(".pv-leiste")) return;
+  e.preventDefault();
   pvZug = {x:e.clientX, y:e.clientY, ox:pvZoom.x, oy:pvZoom.y}; $("pvBild").setPointerCapture(e.pointerId); $("pvBild").classList.add("zieht");
 });
 $("pvBild").addEventListener("pointermove", e=>{ if(!pvZug) return; pvZoom.x = pvZug.ox + e.clientX - pvZug.x; pvZoom.y = pvZug.oy + e.clientY - pvZug.y; pvAnwenden(); });
@@ -1699,7 +1784,42 @@ $("pvTeiler").addEventListener("pointerdown", e=>{
   $("pvTeiler").addEventListener("pointermove", zieh); $("pvTeiler").addEventListener("pointerup", los);
 });
 window.addEventListener("resize", ()=>{ if(!$("pv").hidden) pvEinpassen(pvZoom.art); });
-$("pvText").addEventListener("input", ()=>{ pvSeite.text = $("pvText").value; pvKopfAktualisieren(); clearTimeout(pvLernTimer); pvLernTimer = setTimeout(pvLernTreffer, 600); });
+/* Rückgängig/Wiederherstellen (0.9): eigener Verlauf je Seite, Tippen wird in Abschnitte von 0,7 s Pause gruppiert */
+function verlauf(s){ return s.verlauf = s.verlauf || {stapel:[s.text||""], pos:0}; }
+let undoTimer = null;
+function undoMerken(){
+  clearTimeout(undoTimer); undoTimer = null; if(!pvSeite) return;
+  const v = verlauf(pvSeite), jetzt = $("pvText").value;
+  if(v.stapel[v.pos] === jetzt) return;
+  v.stapel.length = v.pos + 1; v.stapel.push(jetzt); v.pos++;
+  if(v.stapel.length > 300){ v.stapel.shift(); v.pos--; }
+  undoKnoepfe();
+}
+function undoKnoepfe(){ if(!pvSeite) return; const v = verlauf(pvSeite); $("pvUndo").disabled = v.pos<=0 && !undoTimer; $("pvRedo").disabled = v.pos>=v.stapel.length-1; }
+function undoSchritt(r){
+  if(!pvSeite) return;
+  if(undoTimer) undoMerken();
+  const v = verlauf(pvSeite), ziel = v.pos + r;
+  if(ziel<0 || ziel>=v.stapel.length) return;
+  v.pos = ziel; $("pvText").value = pvSeite.text = v.stapel[ziel];
+  if(pvModus!=="bearb") pvAnsicht(pvModus);
+  pvKopfAktualisieren(); pvLernTreffer(); undoKnoepfe();
+}
+$("pvUndo").addEventListener("click", ()=>undoSchritt(-1));
+$("pvRedo").addEventListener("click", ()=>undoSchritt(1));
+$("pvText").addEventListener("keydown", e=>{
+  const k = e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey) && k==="z" && !e.shiftKey){ e.preventDefault(); undoSchritt(-1); }
+  else if((e.ctrlKey||e.metaKey) && (k==="y" || (k==="z" && e.shiftKey))){ e.preventDefault(); undoSchritt(1); }
+});
+// Websuche zur Markierung (z. B. Personen-, Orts- und Familiennamen); öffnet nur einen neuen Tab, sendet nichts automatisch
+$("pvSuche").addEventListener("click", ()=>{
+  const ta = $("pvText"); let w = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
+  if(!w){ const t = ta.value, i = ta.selectionStart; const a = t.slice(0,i).match(/[\p{L}\p{N}.'’]*$/u)[0], b = t.slice(i).match(/^[\p{L}\p{N}'’]*/u)[0]; w = (a+b).trim(); }
+  if(!w){ alert("Bitte zuerst ein Wort markieren oder den Cursor in ein Wort setzen."); return; }
+  window.open("https://www.google.com/search?q=" + encodeURIComponent(w.replace(/[=¬]\s*\n\s*=?/g,"")), "_blank", "noopener");
+});
+$("pvText").addEventListener("input", ()=>{ pvSeite.text = $("pvText").value; pvKopfAktualisieren(); clearTimeout(undoTimer); undoTimer = setTimeout(undoMerken, 700); undoKnoepfe(); clearTimeout(pvLernTimer); pvLernTimer = setTimeout(pvLernTreffer, 600); });
 let pvLernTimer = null;
 $("pvText").addEventListener("blur", ()=>{ if(!pvSeite) return; pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite); pvKopfAktualisieren(); });
 $("pvBearb").addEventListener("click", ()=>pvAnsicht("bearb"));
@@ -1708,12 +1828,12 @@ $("pvOrig").addEventListener("click", ()=>pvAnsicht("orig"));
 $("pvReset").addEventListener("click", ()=>{
   if(pvSeite.text===pvSeite.ausgabe) return;
   if(!confirm("Alle eigenen Änderungen dieser Seite verwerfen und die Pipeline-Fassung wiederherstellen? Das Protokoll vermerkt die Zurücksetzung.")) return;
-  pvSeite.text = pvSeite.ausgabe; $("pvText").value = pvSeite.text; korrekturErfassen(pvSeite); pvAnsicht("bearb"); pvKopfAktualisieren();
+  undoMerken(); pvSeite.text = pvSeite.ausgabe; $("pvText").value = pvSeite.text; undoMerken(); korrekturErfassen(pvSeite); pvAnsicht("bearb"); pvKopfAktualisieren();
 });
 $("pvGeprueft").addEventListener("click", ()=>{
   pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite);
   pvSeite.geprueft = pvSeite.geprueft ? null : {von:bearbeiter(), zeit:new Date().toISOString()};
-  pvKopfAktualisieren(); zeigeSeite(pvSeite); sichernBald();
+  pvKopfAktualisieren(); zeigeSeite(pvSeite); pruefStandZeigen(); sichernBald();
 });
 $("pvZurueck").addEventListener("click", ()=>pvBlaettern(-1));
 $("pvVor").addEventListener("click", ()=>pvBlaettern(1));
@@ -1773,7 +1893,7 @@ function standAnwenden(d){
     Object.assign(s, {status:x.status==="fertig" ? "fertig" : (x.status==="fehler" ? "fehler" : "wartet"),
       text:x.text||"", ausgabe, stand:x.text||"", roh:x.rohlesung ?? ausgabe, korrigiert: x.rohlesung!=null, korrektor:x.nachkorrektur||undefined,
       modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, tokens:x.tokens||{}, kosten:x.kosten_usd_liste||0,
-      fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung});
+      fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0});
     if(s.status!=="fertig"){ s.roh = s.status==="fehler" ? null : s.roh; if(!x.text){ s.roh=null; s.text=""; } }
     s.bearbeitet = s.status==="fertig" && s.text !== s.ausgabe;
     if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s);
@@ -1786,7 +1906,7 @@ function standAnwenden(d){
   if(d.abkuerzungsmodus) $("modus").value = d.abkuerzungsmodus;
   seiten.filter(s=>s.bearbeitet).forEach(lernkarteiSeite);
   $("s6").classList.remove("gesperrt");
-  zeigeSeiten(); knoepfeAktualisieren();
+  zeigeSeiten(); knoepfeAktualisieren(); pruefStandZeigen();
   if(seiten.some(s=>s.qs)) zeigeBericht();
   const ohneBild = seiten.filter(s=>s.status==="fertig" && !s.vorschau).length;
   $("standInfo").textContent = `Bearbeitungsstand geladen (Auftrag ${auftrag.id}): ${seiten.filter(s=>s.status==="fertig").length} fertige Seiten, ` +
@@ -1824,7 +1944,7 @@ function standDaten(){
     seiten: seiten.filter(s=>s.status==="fertig"||s.status==="fehler").map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe,
       nachkorrektur:s.korrektor||null, zeitpunkt:s.zeit, sekunden:s.sek, tokens:s.tokens, kosten_usd_liste:s.kosten, fehler:s.fehler||undefined,
       text:s.text, text_pipeline:s.ausgabe, rohlesung:s.korrigiert ? s.roh : undefined, aufloesung:s.aufloesung,
-      redaktionell_geprueft:s.geprueft||undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined}))};
+      redaktionell_geprueft:s.geprueft||undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined, drehung:s.drehung||undefined}))};
 }
 function sichernJetzt(){
   if(!seiten.some(s=>s.status==="fertig")) return;
@@ -1851,12 +1971,15 @@ sicherungKnopf();
    damit eine erneut bearbeitete oder zurückgesetzte Seite ihren Beitrag ersetzt statt verdoppelt. Gespeichert im Browser. */
 const LERN = "tp-lernkartei";
 let lern = (()=>{ try{ return JSON.parse(localStorage.getItem(LERN)) || {version:1, eintraege:{}}; }catch(e){ return {version:1, eintraege:{}}; } })();
+for(const [k,e] of Object.entries(lern.eintraege)) if(/\?/.test(e.falsch+e.richtig)) delete lern.eintraege[k];   // Altbestand bereinigen
 const lernSpeichern = ()=>{ try{ localStorage.setItem(LERN, JSON.stringify(lern)); }catch(e){} };
 const RAND = /^[.,;:!?()\[\]{}"„“”‚‘'’«»\-–=]+|[.,;:!?()\[\]{}"„“”‚‘'’«»\-–=]+$/g;
 const saeubern = w=> w.replace(RAND,"");
 // Ersetzungen aus dem Vergleich Pipeline-Fassung → korrigierte Fassung
+// Am Zeilenende getrennte Wörter („hatz=⏎=feldl.“) für die Lernkartei zusammenziehen, damit keine Bruchstücke wie „satz → hatz“ entstehen
+const trennungZu = (t)=> (t||"").replace(/([\p{L}])[=\-–¬]\s*\n\s*[=\-–]?(?=\p{L})/gu, "$1");
 function ersetzungen(a, b){
-  const d = diffTeile(a||"", b||""), r = [];
+  const d = diffTeile(trennungZu(a), trennungZu(b)), r = [];
   for(let i=0;i<d.length-1;i++){
     const x=d[i], y=d[i+1];
     if(x.t==="=" || y.t==="=" || x.t===y.t) continue;
@@ -1866,7 +1989,8 @@ function ersetzungen(a, b){
     const paare = A.length===B.length && A.length<=6 ? A.map((w,k)=>[w,B[k]]) : (A.length<=3 && B.length<=3 ? [[A.join(" "),B.join(" ")]] : []);
     for(const [f0,r0] of paare){
       const f = saeubern(f0), k = saeubern(r0);
-      if(f && k && f!==k && f.length<=40 && k.length<=40) r.push([f,k]);
+      // Unsicherheitszeichen (?) sind keine Fehllesung, sondern eine richtige Markierung — nicht lernen
+      if(f && k && f!==k && f.length<=40 && k.length<=40 && !/\?/.test(f+k)) r.push([f,k]);
     }
     i++;
   }
@@ -1952,7 +2076,7 @@ function pvLernTreffer(){
 $("pvLern").addEventListener("click", e=>{
   const b = e.target.closest("[data-ersetze]"); if(!b) return;
   const x = lern.eintraege[b.dataset.ersetze]; if(!x) return;
-  $("pvText").value = $("pvText").value.replace(wortRegex(x.falsch), x.richtig);
+  undoMerken(); $("pvText").value = $("pvText").value.replace(wortRegex(x.falsch), x.richtig); undoMerken();
   pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite); pvLernTreffer(); pvKopfAktualisieren();
   if(pvModus!=="bearb") pvAnsicht(pvModus);
 });
@@ -2023,13 +2147,13 @@ function tabellenZeilen(){
 $("dlCsv").addEventListener("click",()=>{
   const feld = c => /[;"\n]/.test(c) ? '"'+c.replace(/"/g,'""')+'"' : c;
   const zeilen = tabellenZeilen().map(r=>r.map(feld).join(";"));
-  zeilen.push("", feld("KI-generiert (EU-KI-Verordnung Art. 50), " + WERKZEUG + ", redaktionell geprüft: " + ($("geprueft").checked?"ja":"nein")));
+  zeilen.push("", feld("KI-generiert (EU-KI-Verordnung Art. 50), " + WERKZEUG + ", redaktionell geprüft: " + geprueftText()));
   speichere("\uFEFF"+zeilen.join("\r\n")+"\r\n","text/csv;charset=utf-8",dateiname("csv"));
 });
 function spaltenName(i){ let n=""; i++; while(i>0){ const m=(i-1)%26; n=String.fromCharCode(65+m)+n; i=Math.floor((i-1)/26); } return n; }
 $("dlXlsx").addEventListener("click",()=>{
   const daten = tabellenZeilen();
-  daten.push([], ["KI-generiert (EU-KI-Verordnung Art. 50), " + WERKZEUG + ", redaktionell geprüft: " + ($("geprueft").checked?"ja":"nein")]);
+  daten.push([], ["KI-generiert (EU-KI-Verordnung Art. 50), " + WERKZEUG + ", redaktionell geprüft: " + geprueftText()]);
   const zeilen = daten.map((r,ri)=>`<row r="${ri+1}">` + r.map((c,ci)=>{
     const ref = spaltenName(ci)+(ri+1);
     return /^-?\d+$/.test(c) && c.length<15 ? `<c r="${ref}"><v>${c}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xml(c)}</t></is></c>`;
