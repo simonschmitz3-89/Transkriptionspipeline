@@ -370,7 +370,8 @@
       <label class="feld"><span>Kostenbremse: anhalten bei (USD)</span><input type="number" id="bremse" min="0" step="0.01"></label>
       <div class="feld" style="max-width:640px"><span>Lernkartei</span>
         <label class="haken" style="margin:0"><input type="checkbox" id="lernAn" checked> mitgeben: die häufigsten
-          <input type="number" id="lernMax" value="300" min="1" step="50" style="width:80px"> Einträge</label>
+          <input type="number" id="lernMax" value="300" min="1" step="50" style="width:80px"> Einträge mit mindestens
+          <input type="number" id="lernMinBelege" value="2" min="1" step="1" style="width:56px"> Belegseiten, die öfter falsch als richtig gelesen wurden</label>
         <span id="lernKosten" class="klein"></span>
         <label class="haken" style="margin:0"><input type="checkbox" id="lernOhneEigene" checked> Einträge weglassen, die nur aus Seiten dieses Auftrags stammen (saubere Messung, #12)</label></div>
       <label class="feld"><span>Seiten gleichzeitig lesen</span><select id="parallel"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option></select></label>
@@ -436,7 +437,7 @@
       <input type="file" id="lernDatei" accept=".json,.tsv,.txt,application/json,text/tab-separated-values" hidden>
     </div>
     <div class="tabelle lernliste"><table>
-      <thead><tr><th>Pipeline las</th><th>richtig</th><th class="zahl">Anzahl</th><th>Belege (Auftrag · Datei)</th><th>zuletzt</th><th></th></tr></thead>
+      <thead><tr><th>Pipeline las</th><th>richtig</th><th class="zahl" title="wie oft korrigiert; in Klammern: Anteil falsch an allen geprüften Vorkommen">Anzahl (falsch %)</th><th>Belege (Auftrag · Datei)</th><th>zuletzt</th><th></th></tr></thead>
       <tbody id="lernZeilen"></tbody></table></div>
   </details>
 </section>
@@ -933,7 +934,7 @@ function aktualisiere(){
   if(voranschlag && !laeuft && voranschlag.schluessel !== auftragsSchluessel()){ voranschlag=null; $("voranschlag").hidden=true; }
   $("start").disabled = laeuft || !voranschlag || (voranschlag.summe>0 && !$("kenntnis").checked);
 }
-function auftragsSchluessel(){ return [$("lernAn").checked,$("lernMax").value,$("lernOhneEigene").checked,$("batch").checked,gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
+function auftragsSchluessel(){ return [$("lernAn").checked,$("lernMax").value,$("lernMinBelege").value,$("lernOhneEigene").checked,$("batch").checked,gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
 
 /* ===== Kostenvoranschlag ===== */
 $("voranschlagBtn").addEventListener("click", erstelleVoranschlag);
@@ -997,21 +998,26 @@ function lernAuswahl(){
     liste = liste.filter(e=>Object.keys(e.belege).some(b=>!namen.has(b.split(" · ").slice(1).join(" · "))));
     weg = vorher - liste.length;
   }
-  liste.sort((a,b)=>lernAnzahl(b)-lernAnzahl(a) || a.falsch.localeCompare(b.falsch,"de"));
-  return {liste: liste.slice(0, Math.max(0, parseInt($("lernMax").value)||0)), weg};
+  // 7.12. (Test A2-Lern, Vorabrechnung auf 65 GT-Seiten): Einzelbelege und Wörter, die meist richtig gelesen
+  // werden, schaden mehr als sie nützen → nur Einträge mit ≥ N Belegseiten und Fehlerquote ≥ 50 %
+  const minBel = Math.max(1, parseInt($("lernMinBelege").value)||1), vorFilter = liste.length;
+  liste = liste.filter(e=>lernSeiten(e) >= minBel && lernQuote(e) >= 0.5);
+  const gefiltert = vorFilter - liste.length;
+  liste.sort((a,b)=>lernSeiten(b)-lernSeiten(a) || lernAnzahl(b)-lernAnzahl(a) || a.falsch.localeCompare(b.falsch,"de"));
+  return {liste: liste.slice(0, Math.max(0, parseInt($("lernMax").value)||0)), weg, gefiltert};
 }
 function lernBlockBauen(){
-  const {liste, weg} = lernAuswahl();
-  if(!liste.length) return {block:"", eintraege:0, tokens:0, weg};
+  const {liste, weg, gefiltert} = lernAuswahl();
+  if(!liste.length) return {block:"", eintraege:0, tokens:0, weg, gefiltert};
   const block = "\n\n" + REGELN.lernkartei.replace("{LISTE}", liste.map(e=>`${e.falsch} → ${e.richtig}`).join("\n"));
-  return {block, eintraege:liste.length, tokens:tokensGeschaetzt(block), weg, version:REGELN.version_lernkartei};
+  return {block, eintraege:liste.length, tokens:tokensGeschaetzt(block), weg, gefiltert, version:REGELN.version_lernkartei};
 }
 function lernKostenZeigen(){
   const b = lernBlockBauen(), [pe] = gewaehlt?.preis ? gewaehlt.preis() : [0];
   const [ke] = korrektor.key!=="aus" && korrektor.preis ? korrektor.preis() : [0];
   const zusatz = b.tokens*(pe+ke)/1e6;
   if(!gewaehlt || gewaehlt.ort==="lokal") { $("lernKosten").textContent = !$("lernAn").checked ? "(aus)" : `→ ${b.eintraege} Einträge, ≈ ${b.tokens.toLocaleString("de-DE")} Tokens je Aufruf`; return {...b, zusatz:0}; }
-  $("lernKosten").textContent = !$("lernAn").checked ? "(aus)" : !b.eintraege ? `(Lernkartei leer${b.weg?`; ${b.weg} Einträge aus diesem Auftrag weggelassen`:""})` :
+  $("lernKosten").textContent = !$("lernAn").checked ? "(aus)" : !b.eintraege ? `(keine Einträge erfüllen die Bedingungen${b.gefiltert?` — ${b.gefiltert} noch zu selten belegt oder meist richtig gelesen`:""}${b.weg?`; ${b.weg} aus diesem Auftrag weggelassen`:""})` :
     `→ ${b.eintraege} Einträge, ≈ ${b.tokens.toLocaleString("de-DE")} Tokens, ≈ +${(zusatz*100).toFixed(2).replace(".",",")} US-Cent je Seite` +
     (b.weg ? `; ${b.weg} Einträge aus diesem Auftrag weggelassen` : "");
   return {...b, zusatz};
@@ -1888,6 +1894,7 @@ $("pvReset").addEventListener("click", ()=>{
 $("pvGeprueft").addEventListener("click", ()=>{
   pvSeite.text = $("pvText").value; korrekturErfassen(pvSeite);
   pvSeite.geprueft = pvSeite.geprueft ? null : {von:bearbeiter(), zeit:new Date().toISOString()};
+  if(pvSeite.geprueft){ lernRichtigZaehlen(pvSeite); lernSpeichern(); lernZeigen(); }
   pvKopfAktualisieren(); zeigeSeite(pvSeite); pruefStandZeigen(); sichernBald();
 });
 $("pvZurueck").addEventListener("click", ()=>pvBlaettern(-1));
@@ -2045,7 +2052,7 @@ function ersetzungen(a, b){
     for(const [f0,r0] of paare){
       const f = saeubern(f0), k = saeubern(r0);
       // Unsicherheitszeichen (?) sind keine Fehllesung, sondern eine richtige Markierung — nicht lernen
-      if(f && k && f!==k && f.length<=40 && k.length<=40 && !/\?/.test(f+k)) r.push([f,k]);
+      if(f && k && f!==k && f.length<=40 && k.length<=40 && !/\?/.test(f+k) && aehnlich(f,k) >= 0.5) r.push([f,k]);
     }
     i++;
   }
@@ -2061,13 +2068,36 @@ function lernkarteiSeite(s){
       if(!e.von.includes(bearbeiter())) e.von.push(bearbeiter());
     }
   }
+  if(s.geprueft || s.bearbeitet) lernRichtigZaehlen(s);
   lernSpeichern(); lernZeigen();
 }
 const lernAnzahl = e=> Object.values(e.belege).reduce((a,n)=>a+n,0);
+const lernSeiten = e=> Object.keys(e.belege).length;
+// Wie oft stand das Wort auf geprüften Seiten und war richtig? (e.richtig_gelesen: Seite → Anzahl)
+const lernRichtig = e=> Object.values(e.richtig_gelesen||{}).reduce((a,n)=>a+n,0);
+const lernQuote = e=> lernAnzahl(e) / Math.max(1, lernAnzahl(e) + lernRichtig(e));
+function lernRichtigZaehlen(s){
+  // Auf einer geprüften (oder korrigierten) Seite: Wie oft steht jedes falsch-Wort der Lernkartei im endgültigen Text?
+  const beleg = `${auftrag?.id || "ohne Auftrag"} · ${s.name}`, text = trennungZu(s.text||"");
+  for(const e of Object.values(lern.eintraege)){
+    const n = (text.match(wortRegex(e.falsch))||[]).length;
+    e.richtig_gelesen = e.richtig_gelesen || {};
+    if(n) e.richtig_gelesen[beleg] = n; else delete e.richtig_gelesen[beleg];
+  }
+}
+// Ähnlichkeit zweier Wörter (1 = gleich), um Fehlzuordnungen bei umformulierten Stellen auszusortieren
+function aehnlich(a, b){
+  a = a.toLowerCase(); b = b.toLowerCase();
+  const d = Array.from({length:a.length+1}, (_,i)=>[i, ...Array(b.length).fill(0)]);
+  for(let j=1;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++)
+    d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return 1 - d[a.length][b.length]/Math.max(a.length, b.length, 1);
+}
 function lernZeigen(){
   const liste = Object.entries(lern.eintraege).sort((a,b)=>lernAnzahl(b[1])-lernAnzahl(a[1]) || a[1].falsch.localeCompare(b[1].falsch,"de"));
   $("lernZahl").textContent = `${liste.length} Eintr${liste.length===1?"ag":"äge"}`;
-  $("lernZeilen").innerHTML = liste.map(([key,e])=>`<tr><td class="mono">${esc(e.falsch)}</td><td class="mono">${esc(e.richtig)}</td><td class="zahl">${lernAnzahl(e)}</td>
+  $("lernZeilen").innerHTML = liste.map(([key,e])=>`<tr><td class="mono">${esc(e.falsch)}</td><td class="mono">${esc(e.richtig)}</td><td class="zahl" title="${lernSeiten(e)} Belegseite(n); ${lernRichtig(e)}× auf geprüften Seiten richtig gelesen">${lernAnzahl(e)} <span class="klein">(${Math.round(100*lernQuote(e))} %)</span></td>
     <td class="klein">${esc(Object.keys(e.belege).slice(0,3).join("; "))}${Object.keys(e.belege).length>3?" …":""}</td>
     <td class="klein">${e.zuletzt?new Date(e.zuletzt).toLocaleDateString("de-DE"):""}</td>
     <td><button class="zweit knopfklein" data-weg="${esc(key)}" title="Eintrag löschen">✕</button></td></tr>`).join("");
@@ -2112,7 +2142,7 @@ $("lernLeeren").addEventListener("click", ()=>{
   lern = {version:1, eintraege:{}}; lernSpeichern(); lernZeigen();
 });
 lernZeigen();
-["lernAn","lernMax","lernOhneEigene"].forEach(id=>$(id).addEventListener("change", ()=>{ lernKostenZeigen(); aktualisiere(); }));
+["lernAn","lernMax","lernMinBelege","lernOhneEigene"].forEach(id=>$(id).addEventListener("change", ()=>{ lernKostenZeigen(); aktualisiere(); }));
 lernKostenZeigen();
 // Prüfansicht: Lernkartei-Einträge, deren falsche Lesung auf der aktuellen Seite vorkommt, als Vorschlag anbieten
 const wortRegex = w=> new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}(?![\\p{L}\\p{N}])`, "gu");
@@ -2125,7 +2155,7 @@ function pvLernTreffer(){
   }
   treffer.sort((a,b)=>lernAnzahl(b.e)-lernAnzahl(a.e));
   $("pvLern").innerHTML = treffer.length ? `<span>Lernkartei:</span>` + treffer.slice(0,8).map(x=>
-    `<span><span class="mono">${esc(x.e.falsch)} → ${esc(x.e.richtig)}</span> <span class="klein">(${lernAnzahl(x.e)}× korrigiert${x.n>1?`, hier ${x.n}×`:""})</span>
+    `<span><span class="mono">${esc(x.e.falsch)} → ${esc(x.e.richtig)}</span> <span class="klein">(${lernAnzahl(x.e)}× korrigiert, ${Math.round(100*lernQuote(x.e))} % falsch${x.n>1?`, hier ${x.n}×`:""})</span>
      <button class="zweit" data-ersetze="${esc(x.key)}">ersetzen</button></span>`).join("") + (treffer.length>8?` <span class="klein">+ ${treffer.length-8} weitere</span>`:"") : "";
 }
 $("pvLern").addEventListener("click", e=>{
