@@ -1570,7 +1570,7 @@ function stichprobe(){
 function auftragsWerte(){
   const geprueftSeiten = seiten.filter(s=>s.qs), f = seiten.filter(s=>s.status==="fertig");
   const zahl = (a)=>geprueftSeiten.filter(s=>s.qs.ampel===a).length;
-  const sum = (fn)=>f.reduce((a,s)=>a+fn(s),0);
+  const sum = (fn)=>f.reduce((a,s)=>a+(+fn(s)||0),0);
   const ein = sum(s=>(s.tokens?.lesen?.[0]||0)+(s.tokens?.korrektur?.[0]||0)), aus = sum(s=>(s.tokens?.lesen?.[1]||0)+(s.tokens?.korrektur?.[1]||0));
   const sp = stichprobe();
   return {
@@ -2104,7 +2104,7 @@ function standAnwenden(d){
     const ausgabe = scanKopf(s, x.text_pipeline ?? x.text ?? ""), textG = scanKopf(s, x.text||"");
     Object.assign(s, {status:x.status==="fertig" ? "fertig" : (x.status==="fehler" ? "fehler" : "wartet"),
       text:textG, ausgabe, stand:textG, roh:x.rohlesung ?? ausgabe, korrigiert: x.rohlesung!=null, korrektor:x.nachkorrektur||undefined,
-      modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, tokens:x.tokens||{}, kosten:x.kosten_usd_liste||0,
+      modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, tokens:x.tokens||{}, kosten:(Array.isArray(x.kosten_usd_liste) ? x.kosten_usd_liste.reduce((u,v)=>u+(+v||0),0) : +x.kosten_usd_liste||0),
       fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0,
       pagexml:x.transkribus?.pagexml, alto:x.transkribus?.alto, tkProzess:x.transkribus?.prozess, credits:x.transkribus?.credits});
     if(s.status!=="fertig"){ s.roh = s.status==="fehler" ? null : s.roh; if(!x.text){ s.roh=null; s.text=""; } }
