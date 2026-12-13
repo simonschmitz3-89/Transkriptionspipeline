@@ -2163,8 +2163,16 @@ function standDaten(){
 }
 function sichernJetzt(){
   if(!seiten.some(s=>s.status==="fertig")) return;
-  try{ localStorage.setItem(SICHERUNG, JSON.stringify(standDaten())); sicherungKnopf(); }
-  catch(e){ $("standInfo").textContent = "Automatische Sicherung nicht möglich (Browserspeicher voll). Bitte den Stand über „Mit Herkunftsangaben (.json)“ speichern."; }
+  const d = standDaten();
+  try{ localStorage.setItem(SICHERUNG, JSON.stringify(d)); sicherungKnopf(); return; }catch(e){}
+  // Browserspeicher (≈ 5 MB) voll: zuerst ohne Wortkästen (ALTO), dann ohne alle Koordinaten sichern — die Texte gehen vor
+  for(const weg of [["alto"], ["alto","pagexml"]]){
+    const k = JSON.parse(JSON.stringify(d)); k.seiten.forEach(x=>{ if(x.transkribus) weg.forEach(f=>delete x.transkribus[f]); });
+    try{ localStorage.setItem(SICHERUNG, JSON.stringify(k)); sicherungKnopf();
+      $("standInfo").textContent = "Automatische Sicherung ohne " + (weg.length>1 ? "Koordinaten" : "Wortkästen") +
+        " (Browserspeicher zu klein). Die Texte sind gesichert; für die Koordinaten den Stand als .json exportieren."; return; }catch(e){}
+  }
+  $("standInfo").textContent = "Automatische Sicherung nicht möglich (Browserspeicher voll). Bitte den Stand über „Mit Herkunftsangaben (.json)“ speichern.";
 }
 function gelesenSicherung(){ try{ return JSON.parse(localStorage.getItem(SICHERUNG)); }catch(e){ return null; } }
 function sicherungKnopf(){
