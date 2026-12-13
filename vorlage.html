@@ -160,7 +160,7 @@
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 0.9</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -187,9 +187,11 @@
     </ol>
     <div class="zeile">
       <label class="feld"><span>OpenAI-Schlüssel (optional, für später)</span><input type="password" id="kfOpenai" autocomplete="off" placeholder="sk-…" style="min-width:220px"></label>
-      <label class="feld"><span>Transkribus-Zugang (optional, für später)</span><input type="password" id="kfTranskribus" autocomplete="off" style="min-width:220px"></label>
+      <input type="hidden" id="kfTranskribus">
     </div>
-    <p class="klein">Diese beiden nutzt die Transkriptionspipeline noch nicht; sie werden nur sicher mit abgelegt.</p>
+    <p class="klein">OpenAI nutzt die Transkriptionspipeline noch nicht; der Schlüssel wird nur sicher mit abgelegt.
+      <strong>Transkribus:</strong> Benutzer, Passwort, Vermittler-Adresse und Vermittler-Schlüssel in Schritt 3 eintragen (Erstlesung „Transkribus …“ wählen),
+      dann hier speichern — sie kommen automatisch mit in die Datei.</p>
     <div class="zeile">
       <label class="feld"><span>Neues Passwort</span><input type="password" id="kfNeu1" autocomplete="new-password" style="min-width:220px"></label>
       <label class="feld"><span>Passwort wiederholen</span><input type="password" id="kfNeu2" autocomplete="new-password" style="min-width:220px"></label>
@@ -294,6 +296,21 @@
         oder ins Repo schreiben. Die Transkriptionspipeline speichert ihn nicht, außer Sie setzen unten den Haken (dann nur bis zum Schließen des Tabs).</p>
     </details>
     <label class="haken klein" id="merkenZeile"><input type="checkbox" id="merken"> Schlüssel für diesen Browser-Tab merken (wird beim Schließen gelöscht)</label>
+  </div>
+
+  <div id="tkZugang" hidden>
+    <h3>Zugang zu Transkribus</h3>
+    <div class="zeile">
+      <label class="feld"><span>Transkribus-Benutzer (E-Mail)</span><input type="text" id="tkBenutzer" autocomplete="off" style="min-width:220px"></label>
+      <label class="feld"><span>Transkribus-Passwort</span><input type="password" id="tkPasswort" autocomplete="off" style="min-width:200px"></label>
+    </div>
+    <div class="zeile">
+      <label class="feld"><span>Vermittler-Adresse</span><input type="text" id="tkProxy" class="mono" placeholder="https://…run.app" style="min-width:320px"></label>
+      <label class="feld"><span>Vermittler-Schlüssel</span><input type="password" id="tkProxyKey" autocomplete="off" style="min-width:200px"></label>
+      <button type="button" id="tkTest" class="zweit">Verbindung prüfen</button>
+    </div>
+    <p class="klein" id="tkInfo">Transkribus lässt Aufrufe direkt aus dem Browser nicht zu. Der Prototyp schickt sie deshalb über einen kleinen Vermittler
+      (Cloud Function im eigenen Google-Projekt, Frankfurt), der nichts speichert. Alle vier Angaben kommen am bequemsten aus der Schlüsseldatei.</p>
   </div>
 
   <div id="lokalZugang" hidden>
@@ -507,8 +524,12 @@ const PREIS = {
   "flash-lite": ()=> [0.10,0.40],
   "opus":       ()=> [4,20],
   "fable":      ()=> [8,40],
-  "lokal":      ()=> [0,0]
+  "lokal":      ()=> [0,0],
+  "transkribus":()=> [0,0]
 };
+/* Transkribus rechnet in Credits ab: über die API 0,5 Credits je Bild (gemessen 13.12.2026),
+   ein Credit kostet im Scholar-Plan ≈ 8,3–8,8 ct → ≈ 0,045 $ je Bild. */
+const TK_CREDITS_JE_BILD = 0.5, TK_DOLLAR_JE_CREDIT = 0.095;
 
 /* ===== Erstlesung: Empfehlungsliste (Benchmark 22.11.2026) =====
    seite: gemessene Listenkosten je Seite bei Einführungspreis (für den Kostenvoranschlag). */
@@ -522,6 +543,15 @@ const MODELLE = [
   {key:"lite", name:"Gemini 3.1 Flash Lite", stufe:"", id:"gemini-3.1-flash-lite", familie:"Gemini", cer:"27,0 %", woerter:"≈ 56 %",
    ort:"cloud", preis:PREIS["flash-lite"], seite:0.002,
    info:"Sehr günstig, aber viele Lesefehler. Nur für einen schnellen Überblick."},
+  {key:"tk-titan2", name:"Transkribus Text Titan II", stufe:"", id:"579509", familie:"Transkribus", cer:"10,5 %", woerter:"≈ 80 %",
+   ort:"transkribus", preis:PREIS["transkribus"], seite:TK_CREDITS_JE_BILD*TK_DOLLAR_JE_CREDIT,
+   info:"HTR-Erstleser (Super Model). Allein schwächer als Carbon, im Hybrid mit Carbon als Nachkorrektur bisher am besten (3,8 %). Liefert Zeilen- und Wortkoordinaten. Server in Österreich."},
+  {key:"tk-genius", name:"Transkribus German Genius", stufe:"", id:"265149", familie:"Transkribus", cer:"–", woerter:"–",
+   ort:"transkribus", preis:PREIS["transkribus"], seite:TK_CREDITS_JE_BILD*TK_DOLLAR_JE_CREDIT,
+   info:"Super Model für deutsche historische Schriften. Noch nicht gegen unsere Testseiten gemessen (Vortest Hofrat läuft)."},
+  {key:"tk-eigen", name:"Transkribus: anderes Modell (ID eintragen)", stufe:"", id:"605869", familie:"Transkribus", cer:"–", woerter:"–",
+   ort:"transkribus", preis:PREIS["transkribus"], seite:TK_CREDITS_JE_BILD*TK_DOLLAR_JE_CREDIT,
+   info:"Beliebiges öffentliches oder eigenes Transkribus-Modell über seine ID (Feld „Modell-ID“ unten), z. B. 605869 Ratsmanuale 1552–1798, 42164 Swiss German Kurrent 18th, 27457 Greifswald 17./18. Jh."},
   {key:"lokal", name:"Lokales Modell (LM Studio)", stufe:"", id:"qwen3-vl-30b-a3b-instruct", familie:"lokal", cer:"–", woerter:"–",
    ort:"lokal", preis:PREIS["lokal"], seite:0,
    info:"Noch nicht gegen die Testseiten gemessen (Block C). In LM Studio muss „Enable CORS“ eingeschaltet sein. Scans verlassen den Rechner nicht."}
@@ -537,6 +567,9 @@ const KORREKTOREN = [
   {key:"fable", name:"Claude Fable 5.2", anbieter:"anthropic", id:"claude-fable-5-2", effort:"medium", familie:"Claude",
    cer:"5,4 %", seite:0.11, preis:PREIS.fable, ort:"Anthropic", teuer:true,
    info:"Beste Nachkorrektur ohne Transkribus. Für den Massenbetrieb zu teuer (Entscheidung 22.11.)."},
+  {key:"carbon", name:"Gemini 4 Carbon", anbieter:"google", id:"gemini-4-carbon", stufe:"low", familie:"Gemini",
+   cer:"3,8 % (hinter Titan II)", seite:0.013, skaliert:true, preis:PREIS["gemini-4"], ort:"Google",
+   info:"Empfohlen hinter einem Transkribus-Erstleser (Hybrid). Korrigiert dann zeilentreu nach der HTR-Regel 2.0, damit die Koordinaten passen."},
   {key:"argon", name:"Gemini 4 Argon", anbieter:"google", id:"gemini-4-argon", stufe:"low", familie:"Gemini",
    cer:"6,6 %", seite:0.013, skaliert:true, preis:PREIS["gemini-4"], ort:"Google",
    info:"Kein zweiter Schlüssel nötig. Gleiche Familie wie Carbon, daher kaum Gewinn (nur als Test, Ausnahme von #14)."}
@@ -550,7 +583,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 0.9";
+const WERKZEUG = "Transkriptionspipeline 1.0";
 const $ = (id)=>document.getElementById(id);
 
 /* ===== Schritt 1: Datenschutz ===== */
@@ -593,7 +626,7 @@ function zeigeModelle(){
     tr.innerHTML = `<td><input type="radio" name="modell" value="${m.key}" ${erlaubt?"":"disabled"} aria-label="${m.name}"></td>
       <td><strong>${m.name}</strong>${m.empf?'<span class="empf">empfohlen</span>':""}<br><span class="klein">${m.info}</span></td>
       <td class="zahl">${m.cer}</td><td class="zahl">${m.woerter}</td>
-      <td class="zahl">${m.ort==="lokal"?"0":geld(proSeite(m))}</td><td>${m.ort==="lokal"?"Ihr Rechner":"Google"}</td>`;
+      <td class="zahl">${m.ort==="lokal"?"0":geld(proSeite(m))}</td><td>${m.ort==="lokal"?"Ihr Rechner":m.ort==="transkribus"?"Transkribus (AT)":"Google"}</td>`;
     if(erlaubt) tr.addEventListener("click",()=>waehle(m.key));
     tb.appendChild(tr);
   });
@@ -605,14 +638,17 @@ function waehle(key){
   $("modellId").value = gewaehlt.id;
   const h = $("modellHinweis"); h.style.display="block";
   if(gewaehlt.ort==="lokal"){ h.className="hinweis info"; h.textContent="Lokaler Betrieb: Die Scans gehen nur an den LM-Studio-Server auf diesem Rechner. Kostenlos, aber auf der Laptop-Hardware dauert eine Seite mehrere Minuten."; }
+  else if(gewaehlt.ort==="transkribus"){ h.className="hinweis warn"; h.innerHTML="<strong>Kostenpflichtig (Credits):</strong> Jedes Bild kostet über die API 0,5 Transkribus-Credits, abgebucht vom Transkribus-Konto. Als Nachkorrektur empfiehlt sich Gemini 4 Carbon (Hybrid). Die Scans gehen über den Vermittler (Google Cloud, Frankfurt) an die Transkribus-Server in Österreich und werden dort nach 24 Stunden gelöscht."; }
   else { h.className="hinweis warn"; h.innerHTML="<strong>Kostenpflichtig:</strong> Jede Seite wird über das Google-Konto des Schlüssels abgerechnet. Vor dem Start erstellt die Transkriptionspipeline einen Kostenvoranschlag."; }
-  if(korrektor.key!=="aus") waehleKorrektor(korrektor.key);
+  if(gewaehlt.ort==="transkribus" && korrektor.key==="aus" && !nurLokal && KORREKTOREN.some(k=>k.key==="carbon")) waehleKorrektor("carbon");
+  else if(korrektor.key!=="aus") waehleKorrektor(korrektor.key);
   zugangAnzeigen(); aktualisiere();
 }
 function brauchtGoogle(){ return (gewaehlt && gewaehlt.ort==="cloud") || korrektor.anbieter==="google"; }
 function zugangAnzeigen(){
   $("googleZugang").hidden = !brauchtGoogle();
   $("lokalZugang").hidden = !(gewaehlt && gewaehlt.ort==="lokal");
+  $("tkZugang").hidden = !(gewaehlt && gewaehlt.ort==="transkribus");
   const vertex = $("dienst").value==="vertex";
   document.querySelectorAll(".vertexFeld").forEach(e=>e.hidden=!vertex);
   $("anleitungVertex").hidden = !vertex;
@@ -660,7 +696,7 @@ try{ MERKEN.forEach(([id,k])=>{ const v=sessionStorage.getItem(k); if(v){ $(id).
 $("merken").addEventListener("change",merkeSchluessel);
 
 /* ===== Schlüsseldatei (verschlüsselt mit PBKDF2-SHA256 + AES-256-GCM) ===== */
-const KF_FELDER = ["dienst","schluessel","projekt","region","schluesselA","lokalUrl"];
+const KF_FELDER = ["dienst","schluessel","projekt","region","schluesselA","lokalUrl","tkBenutzer","tkPasswort","tkProxy","tkProxyKey"];
 const KF_ITER = 600000;
 const b64 = u8 => btoa(String.fromCharCode(...u8));
 const unb64 = t => Uint8Array.from(atob(t), c=>c.charCodeAt(0));
@@ -674,7 +710,7 @@ $("kfSpeichern").addEventListener("click", async ()=>{
   if(p1.length<12) return kfMeldung("Das Passwort muss mindestens 12 Zeichen haben.","warn");
   if(p1!==p2) return kfMeldung("Die beiden Passwörter stimmen nicht überein.","warn");
   const inhalt = {}; KF_FELDER.forEach(id=>{ const v=$(id).value; if(v) inhalt[id]=v; });
-  if(!inhalt.schluessel && !inhalt.schluesselA && !$("kfOpenai").value) return kfMeldung("Es ist noch kein Schlüssel eingetragen (Schritt 3 bzw. 4).","warn");
+  if(!inhalt.schluessel && !inhalt.schluesselA && !inhalt.tkPasswort && !$("kfOpenai").value) return kfMeldung("Es ist noch kein Schlüssel eingetragen (Schritt 3 bzw. 4).","warn");
   inhalt.weitere = {};  /* künftige Dienste */
   if($("kfOpenai").value) inhalt.weitere.openai=$("kfOpenai").value;
   if($("kfTranskribus").value) inhalt.weitere.transkribus=$("kfTranskribus").value;
@@ -703,7 +739,7 @@ $("kfLaden").addEventListener("click", async ()=>{
   const w=inhalt.weitere||{}; if(w.openai) $("kfOpenai").value=w.openai; if(w.transkribus) $("kfTranskribus").value=w.transkribus;
   $("kfPasswort").value="";
   zugangAnzeigen(); merkeSchluessel(); aktualisiere();
-  const welche=[inhalt.schluessel&&"Google", inhalt.schluesselA&&"Anthropic", inhalt.lokalUrl&&"lokaler Server", (inhalt.weitere||{}).openai&&"OpenAI", (inhalt.weitere||{}).transkribus&&"Transkribus"].filter(Boolean).join(", ");
+  const welche=[inhalt.schluessel&&"Google", inhalt.schluesselA&&"Anthropic", inhalt.lokalUrl&&"lokaler Server", (inhalt.weitere||{}).openai&&"OpenAI", (inhalt.tkPasswort||(inhalt.weitere||{}).transkribus)&&"Transkribus"].filter(Boolean).join(", ");
   kfMeldung("Entsperrt: "+welche+". Die Zugangsdaten stehen jetzt in Schritt 3/4 (nur in diesem Tab, nichts wird gespeichert).","gut");
 });
 
@@ -864,6 +900,10 @@ function fehlendes(){
   if($("s3").classList.contains("gesperrt")) f.push("Datenschutzabfrage");
   if(brauchtGoogle() && $("schluessel").value.trim().length<10) f.push("Google-Schlüssel");
   if(korrektor.anbieter==="anthropic" && $("schluesselA").value.trim().length<10) f.push("Anthropic-Schlüssel");
+  if(gewaehlt && gewaehlt.ort==="transkribus"){
+    if(!$("tkBenutzer").value.trim() || !$("tkPasswort").value) f.push("Transkribus-Benutzer und -Passwort");
+    if(!$("tkProxy").value.trim() || !$("tkProxyKey").value.trim()) f.push("Vermittler-Adresse und -Schlüssel");
+  }
   if(laedt) f.push("Scans werden noch geladen");
   else if(auswahlGeaendert) f.push("geänderte Seitenauswahl übernehmen (Enter drücken)");
   else if(!seiten.length) f.push("Scans");
@@ -889,9 +929,9 @@ function erstelleVoranschlag(){
   const n = seiten.filter(s=>s.status!=="fertig").length;
   const googleKonto = $("dienst").value==="vertex" ? "Google Cloud (Vertex AI)" : "Google AI Studio";
   const zeilen = [];
-  const imBatch = $("batch").checked && gewaehlt.ort!=="lokal";
+  const imBatch = $("batch").checked && gewaehlt.ort==="cloud";
   zeilen.push({posten: imBatch ? "Erstlesung (Batch, halber Preis)" : "Erstlesung", modell:gewaehlt.name, je: gewaehlt.ort==="lokal" ? 0 : proSeite(gewaehlt)*(imBatch?0.5:1),
-               konto: gewaehlt.ort==="lokal" ? "– (Ihr Rechner)" : googleKonto});
+               konto: gewaehlt.ort==="lokal" ? "– (Ihr Rechner)" : gewaehlt.ort==="transkribus" ? `Transkribus-Konto: ${TK_CREDITS_JE_BILD} Credits je Bild (≈ ${geld(proSeite(gewaehlt))} $)` : googleKonto});
   if(korrektor.key!=="aus") zeilen.push({posten:"Nachkorrektur", modell:korrektor.name, je:proSeite(korrektor),
                konto: korrektor.anbieter==="anthropic" ? "Anthropic (Guthaben)" : googleKonto});
   const lk = lernKostenZeigen();
@@ -974,7 +1014,8 @@ const TABELLEN_REGEL = "TABELLEN UND LISTEN: Prüfe, ob die Seite eine Tabelle o
   "Wiederholungszeichen wie \", „dto.“ oder „ditto“ löst du auf: Du schreibst den wiederholten Wert in geschweiften Klammern, z. B. {1902}. " +
   "Text vor, neben oder nach der Tabelle (Überschriften, Vermerke, Fließtext) gibst du als eigene Zeilen ohne Tabulator aus. " +
   "Enthält die Seite keine Tabelle, verwendest du keine Tabulatoren.";
-const baueKorrekturprompt = (nr)=> baueSystemprompt(nr) + "\n\n" + REGELN.nachkorrektur;
+const baueKorrekturprompt = (nr)=> baueSystemprompt(nr) + "\n\n" +
+  (gewaehlt?.ort==="transkribus" && REGELN.nachkorrektur_htr ? REGELN.nachkorrektur_htr : REGELN.nachkorrektur);
 const korrekturNutzertext = (roh)=> "Rohtranskription zur Prüfung (aus Stufe 3):\n\n" + roh + "\n\nPrüfe sie am Bild und gib die korrigierte Fassung aus.";
 
 /* ===== Motoren ===== */
@@ -1066,9 +1107,97 @@ async function lokal(system, bild, text){
   return {text:j.choices?.[0]?.message?.content||"", ein:j.usage?.prompt_tokens||0, aus:j.usage?.completion_tokens||0};
 }
 function erstlesung(s, aufloesung){
+  if(gewaehlt.ort==="transkribus") return transkribusLesen(s);
   const sys = baueSystemprompt(s.nr), bild = {mime:s.mime, daten:s.daten};
   return gewaehlt.ort==="lokal" ? lokal(sys,bild,NUTZERTEXT) : google($("modellId").value.trim(), gewaehlt.stufe, sys, bild, NUTZERTEXT, aufloesung);
 }
+
+/* ===== Transkribus über den Vermittler (13.12.2026) =====
+   Ablauf wie pipeline/transkribus_api.py: Token holen → Bild (volle Pixelmaße, JPEG neu komprimiert unter 19 MB)
+   als Base64 schicken → auf Ende warten → PAGE XML und ALTO holen → Text in Lesereihenfolge. */
+let tkToken = null;
+const tkBasis = ()=> $("tkProxy").value.trim().replace(/\/+$/,"");
+const tkKopf = (extra)=> ({"X-Proxy-Key":$("tkProxyKey").value.trim(), ...extra});
+async function tkAnmelden(erneuern){
+  if(tkToken && !erneuern && Date.now() < tkToken.ablauf) return tkToken.access;
+  const form = new URLSearchParams(tkToken?.refresh && Date.now() < tkToken.refreshAblauf
+    ? {grant_type:"refresh_token", client_id:"processing-api-client", refresh_token:tkToken.refresh}
+    : {grant_type:"password", client_id:"processing-api-client", username:$("tkBenutzer").value.trim(), password:$("tkPasswort").value});
+  const r = await fetch(tkBasis()+"/token", {method:"POST", headers:tkKopf({"Content-Type":"application/x-www-form-urlencoded"}), body:form});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ const e = new Error(r.status===403 ? "Vermittler-Schlüssel falsch" : `Anmeldung bei Transkribus fehlgeschlagen (${j.error_description||j.fehler||r.status})`); e.status = r.status===401?401:r.status; throw e; }
+  tkToken = {access:j.access_token, refresh:j.refresh_token, ablauf:Date.now()+(j.expires_in-30)*1000, refreshAblauf:Date.now()+((j.refresh_expires_in||1800)-30)*1000};
+  return tkToken.access;
+}
+async function tkAnfrage(pfad, opt={}){
+  for(let versuch=0; versuch<2; versuch++){
+    const token = await tkAnmelden(versuch>0);
+    const r = await fetch(tkBasis()+pfad, {...opt, signal:laufSignal?.signal, headers:tkKopf({"Authorization":"Bearer "+token, ...(opt.headers||{})})});
+    if(r.status===401 && versuch===0) continue;
+    return r;
+  }
+}
+async function tkBild(s){
+  // volle Pixelmaße, damit die Koordinaten auf den Scan passen; nur die JPEG-Qualität wird angepasst
+  const img = await ladeBild(URL.createObjectURL(s.datei));
+  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  c.getContext("2d").drawImage(img, 0, 0);
+  for(const q of [0.95, 0.9, 0.85]){
+    const blob = await new Promise(ok=>c.toBlob(ok, "image/jpeg", q));
+    if(blob.size < 19*1024*1024){ c.width = c.height = 0; return {daten:await alsBase64(blob), breite:img.naturalWidth, hoehe:img.naturalHeight}; }
+  }
+  throw new Error("Bild auch bei JPEG-Qualität 85 über 19 MB");
+}
+function pageXmlText(xml){
+  const d = new DOMParser().parseFromString(xml, "application/xml"), ns = (el,name)=>[...el.getElementsByTagNameNS("*",name)];
+  const regionen = ns(d,"TextRegion");
+  const ro = new Map(); ns(d,"RegionRefIndexed").forEach(r=>ro.set(r.getAttribute("regionRef"), +r.getAttribute("index")));
+  regionen.sort((a,b)=>(ro.get(a.id)??1e9)-(ro.get(b.id)??1e9));
+  const zeilen = [];
+  for(const reg of regionen){
+    const ls = ns(reg,"TextLine");
+    const idx = (l)=>{ const m=(l.getAttribute("custom")||"").match(/readingOrder\s*\{index:(\d+)/); return m?+m[1]:0; };
+    ls.sort((a,b)=>idx(a)-idx(b));
+    for(const l of ls){
+      const te = [...l.children].find(c=>c.localName==="TextEquiv");
+      const u = te ? [...te.children].find(c=>c.localName==="Unicode") : null;
+      zeilen.push((u?.textContent||"").trim());
+    }
+    zeilen.push("");
+  }
+  return zeilen.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+async function transkribusLesen(s){
+  const htr = parseInt($("modellId").value.trim(), 10);
+  if(!htr) throw Object.assign(new Error("Modell-ID für Transkribus fehlt (Zahl, z. B. 579509)"), {status:400});
+  const b = await tkBild(s);
+  let r = await tkAnfrage("/api/v2/processes", {method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({config:{textRecognition:{htrId:htr}}, image:{base64:b.daten}})});
+  let j = await r.json().catch(()=>({}));
+  if(!r.ok) throw Object.assign(new Error(`Transkribus: ${j.reasonPhrase||j.message||j.fehler||r.status}`), {status:r.status===429?429:r.status});
+  const pid = j.processId, t0 = Date.now();
+  s.tkProzess = pid; s.fehler = `Transkribus-Auftrag ${pid} läuft …`; zeigeSeite(s);
+  while(!["FINISHED","FAILED","CANCELLED"].includes(j.status)){
+    if(abbrechen) throw abgebrochenFehler();
+    await warte(4);
+    r = await tkAnfrage(`/api/v2/processes/${pid}`);
+    if(r.ok) j = await r.json();
+    if(Date.now()-t0 > ZEITLIMIT_MS) throw new Error(`Transkribus-Auftrag ${pid} nach ${ZEITLIMIT_MS/60000} min nicht fertig`);
+  }
+  if(j.status!=="FINISHED") throw new Error(`Transkribus-Auftrag ${pid}: ${j.status}`);
+  const page = await (await tkAnfrage(`/api/v2/processes/${pid}/page`)).text();
+  const alto = await (await tkAnfrage(`/api/v2/processes/${pid}/alto`)).text().catch(()=> "");
+  s.pagexml = page; s.alto = alto; s.credits = (s.credits||0) + TK_CREDITS_JE_BILD; s.fehler = "";
+  return {text:pageXmlText(page), ein:0, aus:0, credits:TK_CREDITS_JE_BILD};
+}
+$("tkTest").addEventListener("click", async ()=>{
+  const info = $("tkInfo"); info.textContent = "Prüfe Verbindung …";
+  try{
+    tkToken = null; await tkAnmelden();
+    const r = await tkAnfrage("/credit/user/balance"); const j = await r.json().catch(()=>({}));
+    info.textContent = r.ok ? `Verbunden. Transkribus-Guthaben: ${j.balance ?? j.addOn ?? "?"} Credits.` : `Angemeldet, Kontostand nicht abrufbar (HTTP ${r.status}).`;
+  }catch(e){ info.textContent = "Keine Verbindung: " + e.message; }
+});
 async function nachkorrektur(s){
   const sys = baueKorrekturprompt(s.nr), text = korrekturNutzertext(s.roh);
   if(korrektor.anbieter==="anthropic") return anthropic(korrektor, sys, await bildFuerAnthropic(s), text);
@@ -1097,7 +1226,7 @@ $("stopp").addEventListener("click", ()=>sofortAbbrechen());
 $("leisteStopp").addEventListener("click", ()=>sofortAbbrechen());
 
 async function lauf(){
-  if($("batch").checked && gewaehlt.ort!=="lokal") return batchAuftrag();
+  if($("batch").checked && gewaehlt.ort==="cloud") return batchAuftrag();
   laeuft=true; abbrechen=false; laufSignal = new AbortController(); aktualisiere(); $("stopp").disabled=false; $("voranschlagBtn").disabled=true;
   $("laufLeiste").hidden = false; $("leisteText").textContent = "Lauf startet …";
   let fehlerFolge = {text:"", n:0};   // gleiche Fehlermeldung hintereinander → automatischer Stopp
@@ -1137,9 +1266,9 @@ async function lauf(){
         // Zweiter Versuch nach Ablehnung mit anderer Auflösung: veränderte Eingabe, gleiche Regeln
         const aufl = runde2 ? AUFL_HOCH : AUFL_ULTRA;
         const e = await mitWiederholung(s,"Erstlesung",()=>erstlesung(s, aufl));
-        Object.assign(s,{roh:e.text.trim(), text:e.text.trim(), modell:$("modellId").value.trim(), stufe:gewaehlt.stufe, lernkartei:lernStand?.eintraege||0,
-                         aufloesung: gewaehlt.ort==="lokal" ? "" : aufl, tokens:{lesen:[e.ein,e.aus]}});
-        s.kosten += (e.ein*pe+e.aus*pa)/1e6;
+        Object.assign(s,{roh:e.text.trim(), text:e.text.trim(), modell:(gewaehlt.ort==="transkribus"?"transkribus-":"")+$("modellId").value.trim(), stufe:gewaehlt.stufe, lernkartei:lernStand?.eintraege||0,
+                         aufloesung: gewaehlt.ort==="cloud" ? aufl : "", tokens:{lesen:[e.ein,e.aus]}});
+        s.kosten += (e.ein*pe+e.aus*pa)/1e6 + (e.credits||0)*TK_DOLLAR_JE_CREDIT;
       }
       if(korrektor.key!=="aus" && !s.korrigiert){
         s.status="korrigiert"; s.fehler=""; zeigeSeite(s); fortschritt(runde2);
@@ -1548,7 +1677,7 @@ function kennzeichnung(){
     `Signatur: ${$("signatur").value.trim()||"—"}`,
     `Erstlesung: ${f.modell||"—"}${f.stufe?` (Denkstufe ${f.stufe})`:""} · Regelversion ${REGELN?.version||"?"} · Abkürzungen: ${$("modus").value} · ${$("jh").value}`,
     `Nachkorrektur: ${f.korrektor ? `${f.korrektor} (Regelversion ${REGELN?.version_nachkorrektur||"?"})` : "keine"}`,
-    `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 0.9)`,
+    `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 1.0)`,
     `Verfügbar unter: https://simonschmitz3-89.github.io/Transkriptionspipeline/`,
     `Redaktionell geprüft: ${geprueftText()}`,
     `Zeichen: [ ] = Anmerkung, { } = Text mit Besonderheit/Auflösung, ? = unleserlicher Buchstabe, ?? = unleserliches Wort`
@@ -1900,7 +2029,8 @@ function standAnwenden(d){
     Object.assign(s, {status:x.status==="fertig" ? "fertig" : (x.status==="fehler" ? "fehler" : "wartet"),
       text:x.text||"", ausgabe, stand:x.text||"", roh:x.rohlesung ?? ausgabe, korrigiert: x.rohlesung!=null, korrektor:x.nachkorrektur||undefined,
       modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, tokens:x.tokens||{}, kosten:x.kosten_usd_liste||0,
-      fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0});
+      fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0,
+      pagexml:x.transkribus?.pagexml, alto:x.transkribus?.alto, tkProzess:x.transkribus?.prozess, credits:x.transkribus?.credits});
     if(s.status!=="fertig"){ s.roh = s.status==="fehler" ? null : s.roh; if(!x.text){ s.roh=null; s.text=""; } }
     s.bearbeitet = s.status==="fertig" && s.text !== s.ausgabe;
     if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s);
@@ -1951,7 +2081,8 @@ function standDaten(){
     seiten: seiten.filter(s=>s.status==="fertig"||s.status==="fehler").map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe,
       nachkorrektur:s.korrektor||null, zeitpunkt:s.zeit, sekunden:s.sek, tokens:s.tokens, kosten_usd_liste:s.kosten, fehler:s.fehler||undefined,
       text:s.text, text_pipeline:s.ausgabe, rohlesung:s.korrigiert ? s.roh : undefined, aufloesung:s.aufloesung,
-      redaktionell_geprueft:s.geprueft||undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined, drehung:s.drehung||undefined}))};
+      redaktionell_geprueft:s.geprueft||undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined, drehung:s.drehung||undefined,
+      transkribus: s.pagexml ? {prozess:s.tkProzess, credits:s.credits, pagexml:s.pagexml, alto:s.alto} : undefined}))};
 }
 function sichernJetzt(){
   if(!seiten.some(s=>s.status==="fertig")) return;

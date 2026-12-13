@@ -18,6 +18,7 @@ REGELORDNER = HIER / "regeln" if (HIER / "regeln").is_dir() else HIER.parent / "
 REGELN = REGELORDNER / "transkription.md"
 REGELN_K = REGELORDNER / "nachkorrektur.md"   # Stufe 4, wie pipeline/nachkorrektur.py
 REGELN_L = REGELORDNER / "lernkartei.md"      # Lernkartei-Zusatz (freigegeben 6.12.2026)
+REGELN_KH = REGELORDNER / "nachkorrektur_htr.md"   # Stufe 4 hinter einer HTR-Erstlesung (Transkribus), HTR-Regel 2.0
 
 
 def codeblock_nach(text: str, ueberschrift: str) -> str:
@@ -49,6 +50,10 @@ def main():
         "version_lernkartei": re.search(r"\*\*Regelversion:\*\*\s*([\d.]+)", md_l).group(1),
         "lernkartei": codeblock_nach(md_l, "## Systemprompt"),
     }
+    if REGELN_KH.exists():
+        md_kh = REGELN_KH.read_text(encoding="utf-8")
+        regeln["version_nachkorrektur_htr"] = re.search(r"\*\*Regelversion:\*\*\s*([\d.]+)", md_kh).group(1)
+        regeln["nachkorrektur_htr"] = codeblock_nach(md_kh, "## Systemprompt")
     if "{LISTE}" not in regeln["lernkartei"]:
         sys.exit("Platzhalter {LISTE} fehlt in regeln/lernkartei.md")
     for platzhalter in ("{PDF_SEITE}", "{JAHRHUNDERT}", "{ABKUERZUNGSMODUS}"):
