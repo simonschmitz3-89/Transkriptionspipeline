@@ -496,6 +496,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
         <button id="pvOrig" class="zweit" title="Unveränderte Ausgabe der Pipeline anzeigen">Pipeline-Fassung</button>
         <button id="pvUndo" class="zweit" title="Rückgängig (Strg+Z)">↶</button><button id="pvRedo" class="zweit" title="Wiederherstellen (Strg+Y)">↷</button>
         <button id="pvSuche" class="zweit" title="Markiertes Wort (oder das Wort am Cursor) in einem neuen Tab bei Google suchen">🔍 Suchen</button>
+        <button id="pvKleiner" class="zweit" title="Schrift der Transkription kleiner">A−</button><button id="pvGroesser" class="zweit" title="Schrift der Transkription größer">A+</button>
         <span class="luecke" style="flex:1"></span>
         <button id="pvReset" class="zweit" title="Alle eigenen Änderungen dieser Seite verwerfen">Zurücksetzen</button>
       </div>
@@ -2033,6 +2034,18 @@ function scanKopf(s, text){
   return /^\[Seite \d+\]/.test(text) ? text.replace(/^\[Seite \d+\]/, kennung)
        : text.startsWith("[Scan: ") ? text : kennung + "\n" + text;
 }
+
+/* Schriftgröße der Transkription in der Prüfansicht (Simon, 13.12.2026); bleibt in diesem Browser gespeichert */
+const SCHRIFT_SPEICHER = "transkriptionspipeline-schriftgroesse";
+function pvSchrift(px){
+  px = Math.max(12, Math.min(32, px));
+  ["pvText","pvDiff"].forEach(id=>{ $(id).style.fontSize = px+"px"; $(id).style.lineHeight = "1.55"; });
+  try{ localStorage.setItem(SCHRIFT_SPEICHER, String(px)); }catch(e){}
+  return px;
+}
+let pvPx = pvSchrift(parseInt((()=>{ try{ return localStorage.getItem(SCHRIFT_SPEICHER); }catch(e){ return null; } })()) || 17);
+$("pvKleiner").addEventListener("click", ()=>{ pvPx = pvSchrift(pvPx-2); });
+$("pvGroesser").addEventListener("click", ()=>{ pvPx = pvSchrift(pvPx+2); });
 
 /* ===== Bearbeitungsstand: Import und automatische Sicherung (0.9, 6.12.2026) ===== */
 let importStand = null;
