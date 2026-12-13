@@ -156,6 +156,9 @@
   .lernliste td,.lernliste th{padding:3px 8px;font-size:13.5px}
   .lernliste td.mono{font-family:var(--mono)}
   #pv .pv-protokoll{font-size:12.5px;color:var(--blass);max-height:70px;overflow:auto}
+.augeHuelle{display:inline-flex;align-items:stretch;gap:4px}
+.augeHuelle input{flex:1}
+button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid currentColor;opacity:.55;cursor:pointer;font-size:15px}
 </style>
 </head>
 <body>
@@ -752,6 +755,21 @@ try{ MERKEN.forEach(([id,k])=>{ const v=sessionStorage.getItem(k); if(v){ $(id).
 ["schluessel","schluesselA","projekt","region","modellId"].forEach(id=>$(id).addEventListener("input",()=>{ merkeSchluessel(); aktualisiere(); }));
 $("merken").addEventListener("change",merkeSchluessel);
 
+/* ===== Passwort-/Schlüsselfelder: Auge zum Anzeigen (13.12.2026, Wunsch Simon) ===== */
+document.querySelectorAll('input[type="password"]').forEach(f=>{
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "auge"; b.textContent = "👁"; b.title = "Eingabe anzeigen";
+  b.setAttribute("aria-label","Eingabe anzeigen");
+  b.addEventListener("click", ()=>{ const zeigen = f.type==="password"; f.type = zeigen ? "text" : "password";
+    b.title = zeigen ? "Eingabe verbergen" : "Eingabe anzeigen"; b.style.opacity = zeigen ? "1" : ".55"; });
+  const huelle = document.createElement("span"); huelle.className = "augeHuelle";
+  f.parentNode.insertBefore(huelle, f); huelle.append(f, b);
+});
+/* Vermittler-Adresse großzügig lesen: „URL=…“ aus ~/.transkribus_proxy, fehlendes https:// */
+$("tkProxy").addEventListener("change", ()=>{ let v=$("tkProxy").value.trim().replace(/^URL=/,"");
+  if(v && !/^https?:\/\//.test(v)) v = "https://" + v; $("tkProxy").value = v.replace(/^http:\/\//,"https://"); });
+$("tkProxyKey").addEventListener("change", ()=>{ $("tkProxyKey").value = $("tkProxyKey").value.trim().replace(/^KEY=/,""); });
+
 /* ===== Schlüsseldatei (verschlüsselt mit PBKDF2-SHA256 + AES-256-GCM) ===== */
 const KF_FELDER = ["dienst","schluessel","projekt","region","schluesselA","lokalUrl","tkBenutzer","tkPasswort","tkProxy","tkProxyKey"];
 const KF_ITER = 600000;
@@ -1253,7 +1271,9 @@ $("tkTest").addEventListener("click", async ()=>{
     tkToken = null; await tkAnmelden();
     const r = await tkAnfrage("/credit/user/balance"); const j = await r.json().catch(()=>({}));
     info.textContent = r.ok ? `Verbunden. Transkribus-Guthaben: ${j.balance ?? j.addOn ?? "?"} Credits.` : `Angemeldet, Kontostand nicht abrufbar (HTTP ${r.status}).`;
-  }catch(e){ info.textContent = "Keine Verbindung: " + e.message; }
+  }catch(e){ info.textContent = "Keine Verbindung: " + e.message +
+    (/fetch|NetworkError/i.test(e.message) ? " — Vermittler nicht erreichbar oder Herkunft nicht zugelassen. Adresse prüfen (beginnt mit https://, endet auf .run.app)." +
+      (location.protocol==="file:" ? " Hinweis: Der Prototyp ist als Datei geöffnet." : "") : ""); }
 });
 async function nachkorrektur(s){
   const sys = baueKorrekturprompt(s.nr), text = korrekturNutzertext(s.roh);
