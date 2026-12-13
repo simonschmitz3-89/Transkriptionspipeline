@@ -159,6 +159,8 @@
 .augeHuelle{display:inline-flex;align-items:stretch;gap:4px}
 .augeHuelle input{flex:1}
 button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid currentColor;opacity:.55;cursor:pointer;font-size:15px}
+#pvText{caret-color:#1f6b3a}
+#pvZeile{position:absolute;left:1px;right:1px;z-index:2;pointer-events:none;background:rgba(31,107,58,.09);border-left:3px solid #1f6b3a;border-radius:2px;display:none;transition:top .08s ease-out}
 </style>
 </head>
 <body>
@@ -500,7 +502,10 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
         <span class="luecke" style="flex:1"></span>
         <button id="pvReset" class="zweit" title="Alle eigenen Änderungen dieser Seite verwerfen">Zurücksetzen</button>
       </div>
+      <div id="pvTextHuelle" style="position:relative;flex:1;min-height:0;display:flex;flex-direction:column">
+      <div id="pvZeile" aria-hidden="true"></div>
       <textarea id="pvText" spellcheck="false" aria-label="Transkription bearbeiten"></textarea>
+      </div>
       <div class="pv-diff" id="pvDiff" hidden></div>
       <div class="pv-lern" id="pvLern"></div>
       <div class="pv-fuss" id="pvFuss"></div>
@@ -1896,7 +1901,7 @@ function pvAnsicht(m){
   if(pvSeite && m!=="bearb"){ pvSeite.text = $("pvText").value; }
   pvModus = m;
   $("pvBearb").classList.toggle("an", m==="bearb"); $("pvAend").classList.toggle("an", m==="aend"); $("pvOrig").classList.toggle("an", m==="orig");
-  $("pvText").hidden = m!=="bearb"; $("pvDiff").hidden = m==="bearb";
+  $("pvText").hidden = m!=="bearb"; $("pvTextHuelle").style.display = m!=="bearb" ? "none" : "flex"; $("pvDiff").hidden = m==="bearb"; pvZeileZeigen();
   if(m==="aend") $("pvDiff").innerHTML = diffHtml(pvSeite.ausgabe, pvSeite.text) || "";
   if(m==="orig") $("pvDiff").textContent = pvSeite.ausgabe || "";
 }
@@ -2098,11 +2103,38 @@ function pvSchrift(px){
   px = Math.max(12, Math.min(32, px));
   ["pvText","pvDiff"].forEach(id=>{ $(id).style.fontSize = px+"px"; $(id).style.lineHeight = "1.55"; });
   try{ localStorage.setItem(SCHRIFT_SPEICHER, String(px)); }catch(e){}
+  if(typeof pvZeileZeigen==="function") setTimeout(pvZeileZeigen, 0);
   return px;
 }
 let pvPx = pvSchrift(parseInt((()=>{ try{ return localStorage.getItem(SCHRIFT_SPEICHER); }catch(e){ return null; } })()) || 17);
 $("pvKleiner").addEventListener("click", ()=>{ pvPx = pvSchrift(pvPx-2); });
 $("pvGroesser").addEventListener("click", ()=>{ pvPx = pvSchrift(pvPx+2); });
+
+/* Aktuelle Zeile hervorheben (Simon, 13.12.2026): dunkelgrüner Strich links + zartes Band, damit man beim Blick
+   zwischen Scan und Text sofort sieht, wo der Cursor steht. Die Strichstärke des Cursors selbst lässt der Browser
+   nicht ändern; er wird dunkelgrün gefärbt. Lange, umbrochene Zeilen misst ein unsichtbarer Spiegel aus. */
+const pvSpiegel = document.createElement("div");
+pvSpiegel.style.cssText = "position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;top:0;left:-9999px";
+document.body.appendChild(pvSpiegel);
+function pvZeileZeigen(){
+  const t = $("pvText"), z = $("pvZeile");
+  if(t.hidden || document.activeElement!==t){ z.style.display="none"; return; }
+  const st = getComputedStyle(t);
+  ["fontFamily","fontSize","fontWeight","lineHeight","letterSpacing","paddingTop","paddingLeft","paddingRight","borderLeftWidth","borderRightWidth","boxSizing","tabSize"]
+    .forEach(k=>pvSpiegel.style[k]=st[k]);
+  pvSpiegel.style.width = t.clientWidth + "px";
+  const pos = t.selectionStart, text = t.value;
+  const anfang = text.lastIndexOf("\n", pos-1)+1, ende = (text.indexOf("\n", pos)+1 || text.length+1)-1;
+  pvSpiegel.textContent = text.slice(0, anfang);
+  const m = document.createElement("span"); m.textContent = text.slice(anfang, ende) || "\u200b"; pvSpiegel.appendChild(m);
+  const top = t.offsetTop + m.offsetTop - t.scrollTop, h = m.offsetHeight || parseFloat(st.lineHeight);
+  const sichtbar = top + h > t.offsetTop && top < t.offsetTop + t.clientHeight;
+  z.style.display = sichtbar ? "block" : "none";
+  z.style.top = top + "px"; z.style.height = h + "px";
+}
+["input","click","keyup","select","scroll","focus","blur"].forEach(e=>$("pvText").addEventListener(e, pvZeileZeigen));
+document.addEventListener("selectionchange", ()=>{ if(document.activeElement===$("pvText")) pvZeileZeigen(); });
+window.addEventListener("resize", pvZeileZeigen);
 
 /* ===== Bearbeitungsstand: Import und automatische Sicherung (0.9, 6.12.2026) ===== */
 let importStand = null;
