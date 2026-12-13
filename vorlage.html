@@ -1303,6 +1303,7 @@ async function lauf(){
           s.hinweis = "Nachkorrektur abgelehnt — Erstlesung ohne Korrektur übernommen";
         }
       }
+      s.text = scanKopf(s, s.text);
       s.ausgabe = s.text; s.stand = s.text; s.bearbeitet = false;   // Pipeline-Fassung einfrieren (0.9)
       Object.assign(s,{status:"fertig", fehler:s.hinweis||"", sek:(s.sek||0)+(performance.now()-t0)/1000, zeit:new Date().toISOString()});
     }catch(err){
@@ -2023,6 +2024,16 @@ ${k.length ? k.map(teil).join("\n") : "<p>Keine Seite wurde von Hand korrigiert 
 });
 
 
+/* Kopfzeile mit eindeutiger Scan-Kennung statt „[Seite 1]“ (Simon, 13.12.2026): Bei Einzelbildern ist jede Datei für das
+   Modell „Seite 1“. Die Kopfzeile nennt deshalb den Dateinamen ohne Endung, damit Transkription und Scan später
+   eindeutig zusammenfinden. Bei PDF-Seiten bleibt „[Seite N]“ (dort ist die Seitenzahl die Kennung). */
+function scanKopf(s, text){
+  if(!text || !/\.(jpe?g|png|tiff?|webp)$/i.test(s.name||"")) return text;
+  const kennung = `[Scan: ${s.name.replace(/\.[^.]+$/,"")}]`;
+  return /^\[Seite \d+\]/.test(text) ? text.replace(/^\[Seite \d+\]/, kennung)
+       : text.startsWith("[Scan: ") ? text : kennung + "\n" + text;
+}
+
 /* ===== Bearbeitungsstand: Import und automatische Sicherung (0.9, 6.12.2026) ===== */
 let importStand = null;
 const SICHERUNG = "tp-sicherung";
@@ -2045,9 +2056,9 @@ function standAnwenden(d){
   for(const s of seiten){
     const x = nachName.get(s.name); if(!x) continue;
     zugeordnet++;
-    const ausgabe = x.text_pipeline ?? x.text ?? "";
+    const ausgabe = scanKopf(s, x.text_pipeline ?? x.text ?? ""), textG = scanKopf(s, x.text||"");
     Object.assign(s, {status:x.status==="fertig" ? "fertig" : (x.status==="fehler" ? "fehler" : "wartet"),
-      text:x.text||"", ausgabe, stand:x.text||"", roh:x.rohlesung ?? ausgabe, korrigiert: x.rohlesung!=null, korrektor:x.nachkorrektur||undefined,
+      text:textG, ausgabe, stand:textG, roh:x.rohlesung ?? ausgabe, korrigiert: x.rohlesung!=null, korrektor:x.nachkorrektur||undefined,
       modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, tokens:x.tokens||{}, kosten:x.kosten_usd_liste||0,
       fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0,
       pagexml:x.transkribus?.pagexml, alto:x.transkribus?.alto, tkProzess:x.transkribus?.prozess, credits:x.transkribus?.credits});
