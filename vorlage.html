@@ -2247,6 +2247,9 @@ function standAnwenden(d, nurOffene){
       fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0,
       pagexml:x.transkribus?.pagexml, alto:x.transkribus?.alto, tkProzess:x.transkribus?.prozess, credits:x.transkribus?.credits});
     if(s.status!=="fertig"){ s.roh = s.status==="fehler" ? null : s.roh; if(!x.text){ s.roh=null; s.text=""; } }
+    // Altbestand (vor 17.12., 16:15): leere Erstlesung + Nachkorrektur = Seite wurde unbemerkt allein vom Korrektor gelesen → nachträglich kennzeichnen
+    if(s.status==="fertig" && !s.ersatz && x.rohlesung==="" && x.nachkorrektur && (x.text_pipeline||x.text))
+      s.ersatz = `Erstlesung (${x.modell||"?"}) lieferte keinen Text – Seite allein von ${x.nachkorrektur} vom Bild gelesen (nachträglich erkannt)`;
     s.bearbeitet = s.status==="fertig" && s.text !== s.ausgabe;
     if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s);
   }

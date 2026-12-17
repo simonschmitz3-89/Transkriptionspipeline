@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 16:15 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 16:22 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -2304,6 +2304,9 @@ function standAnwenden(d, nurOffene){
       fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0,
       pagexml:x.transkribus?.pagexml, alto:x.transkribus?.alto, tkProzess:x.transkribus?.prozess, credits:x.transkribus?.credits});
     if(s.status!=="fertig"){ s.roh = s.status==="fehler" ? null : s.roh; if(!x.text){ s.roh=null; s.text=""; } }
+    // Altbestand (vor 17.12., 16:15): leere Erstlesung + Nachkorrektur = Seite wurde unbemerkt allein vom Korrektor gelesen → nachträglich kennzeichnen
+    if(s.status==="fertig" && !s.ersatz && x.rohlesung==="" && x.nachkorrektur && (x.text_pipeline||x.text))
+      s.ersatz = `Erstlesung (${x.modell||"?"}) lieferte keinen Text – Seite allein von ${x.nachkorrektur} vom Bild gelesen (nachträglich erkannt)`;
     s.bearbeitet = s.status==="fertig" && s.text !== s.ausgabe;
     if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s);
   }
