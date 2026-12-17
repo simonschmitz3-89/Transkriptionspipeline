@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 16:22 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 16:31 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -1864,7 +1864,9 @@ $("dlJson").addEventListener("click",()=>{
       von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs, sha256:s.sha256, bildhash:s.bildhash,
       lernkartei_eintraege: s.lernkartei ?? undefined,
       text:s.text, text_pipeline: s.ausgabe ?? undefined, rohlesung: s.korrigiert ? s.roh : undefined,
-      redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined, drehung: s.drehung || undefined}))};
+      redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined, drehung: s.drehung || undefined,
+      // Koordinaten (Zeilen/Wörter) von Transkribus mitgeben – bisher nur in der automatischen Sicherung
+      transkribus: s.pagexml ? {prozess:s.tkProzess, credits:s.credits, pagexml:s.pagexml, alto:s.alto} : undefined}))};
   speichere(JSON.stringify(daten,null,2),"application/json",dateiname("json"));
 });
 

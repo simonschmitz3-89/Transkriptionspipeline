@@ -1807,7 +1807,9 @@ $("dlJson").addEventListener("click",()=>{
       von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs, sha256:s.sha256, bildhash:s.bildhash,
       lernkartei_eintraege: s.lernkartei ?? undefined,
       text:s.text, text_pipeline: s.ausgabe ?? undefined, rohlesung: s.korrigiert ? s.roh : undefined,
-      redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined, drehung: s.drehung || undefined}))};
+      redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined, drehung: s.drehung || undefined,
+      // Koordinaten (Zeilen/Wörter) von Transkribus mitgeben – bisher nur in der automatischen Sicherung
+      transkribus: s.pagexml ? {prozess:s.tkProzess, credits:s.credits, pagexml:s.pagexml, alto:s.alto} : undefined}))};
   speichere(JSON.stringify(daten,null,2),"application/json",dateiname("json"));
 });
 
