@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 16:02 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 16:05 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -1662,7 +1662,7 @@ function pruefeSeite(s){
   else if(aend>0.08){ gelb=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} %`); }
   const scanKopfDa = /^\[Scan:\s*[^\]]+\]/.test(zeilen[0]||"");   // Bild-Scans tragen [Scan: ID] statt [Seite N]
   if(!kopf && !scanKopfDa){ gelb=true; h.push("Seitenkopf ([Seite N] oder [Scan: …]) fehlt"); }
-  else if(+kopf[1]!==s.nr){ gelb=true; h.push(`Seitenkopf nennt Seite ${kopf[1]} statt ${s.nr}`); }
+  else if(kopf && +kopf[1]!==s.nr){ gelb=true; h.push(`Seitenkopf nennt Seite ${kopf[1]} statt ${s.nr}`); }
   if(s.bearbeitet) h.push("von Hand bearbeitet");
   return {ampel: rot?"rot":gelb?"gelb":"gruen", hinweise:h, zeichen:rumpf.length, zeilen:zeilen.length-(kopf?1:0),
           unsicher_buchstaben:unsB, unsicher_woerter:unsW, unleserliche_zeilen:unleserlZ, aenderung:aend};
