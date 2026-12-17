@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 16:10 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 16:15 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -1391,12 +1391,16 @@ async function lauf(){
         s.sekLesen = (performance.now()-tL)/1000;
         if(!(e.text||"").trim()){
           // 17.12.: Transkribus lieferte bei zwei Seiten leeren Text; Carbon las die Seite dann allein, ohne dass es auffiel.
-          // Jetzt: Seite als Fehler markieren, alten Prozess verwerfen, am Ende des Laufs neu lesen lassen.
+          // Jetzt: erster Lauf → Fehler, alten Prozess verwerfen, am Ende noch einmal lesen.
+          // Zweiter Lauf wieder leer → Ersatzlesung: der Korrektor liest die Seite allein vom Bild, sichtbar gekennzeichnet.
           s.kosten += (e.credits||0)*TK_DOLLAR_JE_CREDIT;
           s.tkProzess = null;
-          throw new Error("Erstlesung leer (kein Text erkannt) – Seite wird noch einmal gelesen");
+          if(!runde2 || korrektor.key==="aus") throw new Error("Erstlesung leer (kein Text erkannt) – Seite wird noch einmal gelesen");
+          s.ersatz = `Erstlesung (${(gewaehlt.ort==="transkribus"?"Transkribus ":"")+$("modellId").value.trim()}) lieferte zweimal keinen Text – Seite allein von ${korrektor.id} vom Bild gelesen`;
+          vorfall(s, "Erstlesung", s.ersatz);
+          e.text = "";
         }
-        Object.assign(s,{roh:e.text.trim(), text:e.text.trim(), modell:(gewaehlt.ort==="transkribus"?"transkribus-":"")+$("modellId").value.trim(), stufe:gewaehlt.stufe, lernkartei:lernStand?.eintraege||0,
+        Object.assign(s,{roh:e.text.trim(), text:e.text.trim(), ersatz:s.ersatz, modell:(gewaehlt.ort==="transkribus"?"transkribus-":"")+$("modellId").value.trim(), stufe:gewaehlt.stufe, lernkartei:lernStand?.eintraege||0,
                          aufloesung: gewaehlt.ort==="cloud" ? aufl : "", tokens:{lesen:[e.ein,e.aus]}});
         s.kosten += (e.ein*pe+e.aus*pa)/1e6 + (e.credits||0)*TK_DOLLAR_JE_CREDIT;
       }
@@ -1417,7 +1421,7 @@ async function lauf(){
       }
       s.text = scanKopf(s, s.text);
       s.ausgabe = s.text; s.stand = s.text; s.bearbeitet = false;   // Pipeline-Fassung einfrieren (0.9)
-      Object.assign(s,{status:"fertig", fehler:s.hinweis||"", sek:(s.sek||0)+(performance.now()-t0)/1000, zeit:new Date().toISOString()});
+      Object.assign(s,{status:"fertig", fehler:[s.ersatz, s.hinweis].filter(Boolean).join(" · "), sek:(s.sek||0)+(performance.now()-t0)/1000, zeit:new Date().toISOString()});
     }catch(err){
       s.sek=(s.sek||0)+(performance.now()-t0)/1000;
       vorfall(s, runde2 ? "Seite (2. Runde)" : "Seite", err.message, err.status);
@@ -1670,6 +1674,7 @@ function pruefeSeite(s){
   if(aend>0.25){ rot=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} % (Erst- und Nachlesung weichen stark ab)`); }
   else if(aend>0.08){ gelb=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} %`); }
   const scanKopfDa = /^\[Scan:\s*[^\]]+\]/.test(zeilen[0]||"");   // Bild-Scans tragen [Scan: ID] statt [Seite N]
+  if(s.ersatz){ gelb=true; h.unshift("OHNE TRANSKRIBUS: " + s.ersatz); }
   if(!kopf && !scanKopfDa){ gelb=true; h.push("Seitenkopf ([Seite N] oder [Scan: …]) fehlt"); }
   else if(kopf && +kopf[1]!==s.nr){ gelb=true; h.push(`Seitenkopf nennt Seite ${kopf[1]} statt ${s.nr}`); }
   if(s.bearbeitet) h.push("von Hand bearbeitet");
@@ -1823,6 +1828,8 @@ function kennzeichnung(){
     `Signatur: ${$("signatur").value.trim()||"—"}`,
     `Erstlesung: ${f.modell||"—"}${f.stufe?` (Denkstufe ${f.stufe})`:""} · Regelversion ${REGELN?.version||"?"} · Abkürzungen: ${$("modus").value} · ${$("jh").value}`,
     `Nachkorrektur: ${f.korrektor ? `${f.korrektor} (Regelversion ${REGELN?.version_nachkorrektur||"?"})` : "keine"}`,
+    ...(()=>{ const e = seiten.filter(x=>x.status==="fertig" && x.ersatz).map(x=>x.nr);
+       return e.length ? [`Ohne Erstlesung (Erstlesung lieferte keinen Text, nur vom Korrektor vom Bild gelesen): Seite ${e.join(", ")}`] : []; })(),
     `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 1.0)`,
     `Verfügbar unter: https://simonschmitz3-89.github.io/Transkriptionspipeline/`,
     `Redaktionell geprüft: ${geprueftText()}`,
@@ -1853,7 +1860,7 @@ $("dlJson").addEventListener("click",()=>{
     auftrag: auftrag ? auftragsWerte() : null,
     zugang: gewaehlt?.ort==="lokal" ? "lokal" : $("dienst").value + ($("dienst").value==="vertex" ? ` (${$("projekt").value.trim()||"Express-Modus"}, ${$("region").value})` : ""),
     seiten:seiten.map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe, nachkorrektur:s.korrektor||null,
-      zeitpunkt:s.zeit, sekunden:s.sek, sekunden_lesen:s.sekLesen, sekunden_korrektur:s.sekKorr, transkribus_hochladen_s:s.tkHochSek, transkribus_warten_s:s.tkWarteSek, vorfaelle:s.vorfaelle?.length ? s.vorfaelle : undefined, tokens:s.tokens, kosten_usd_liste:s.kosten,
+      zeitpunkt:s.zeit, sekunden:s.sek, sekunden_lesen:s.sekLesen, sekunden_korrektur:s.sekKorr, erstlesung_ersatz:s.ersatz||undefined, transkribus_hochladen_s:s.tkHochSek, transkribus_warten_s:s.tkWarteSek, vorfaelle:s.vorfaelle?.length ? s.vorfaelle : undefined, tokens:s.tokens, kosten_usd_liste:s.kosten,
       von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs, sha256:s.sha256, bildhash:s.bildhash,
       lernkartei_eintraege: s.lernkartei ?? undefined,
       text:s.text, text_pipeline: s.ausgabe ?? undefined, rohlesung: s.korrigiert ? s.roh : undefined,
@@ -1939,7 +1946,9 @@ function pvZeige(s){
   if(pvSeite && pvSeite!==s) pvVerlassen();
   pvSeite = s;
   const liste = pvListe(), pos = liste.indexOf(s);
-  $("pvTitel").textContent = `Seite ${s.nr} · ${pos+1} von ${liste.length}` + ($("pvNurEmpf").checked ? " Prüfseiten" : "") + ` · ${s.name}`;
+  $("pvTitel").textContent = `Seite ${s.nr} · ${pos+1} von ${liste.length}` + ($("pvNurEmpf").checked ? " Prüfseiten" : "") + ` · ${s.name}` +
+    (s.ersatz ? `  ⚠ nur von ${s.korrektor||"Carbon"} gelesen (Transkribus ohne Ergebnis)` : "");
+  $("pvTitel").title = s.ersatz || "";
   $("pvZurueck").disabled = pos<=0; $("pvVor").disabled = pos<0 || pos>=liste.length-1;
   $("pvText").value = s.text || "";
   verlauf(s); undoKnoepfe();
@@ -2161,7 +2170,7 @@ window.seitenNeuLesen = function(nummern){
   if(!ziel.length) return "keine passenden Seiten";
   if(!confirm(`Seiten ${ziel.map(s=>s.nr).join(", ")} zurücksetzen und neu lesen lassen? Bisheriger Text dieser Seiten wird verworfen (kostet erneut).`)) return "abgebrochen";
   ziel.forEach(s=>Object.assign(s,{status:"wartet", roh:null, text:"", ausgabe:undefined, stand:"", korrigiert:false, tkProzess:null, tkBezahltGezaehlt:false,
-    pagexml:undefined, alto:undefined, geprueft:null, korrekturen:[], bearbeitet:false, qs:undefined, fehler:"", hinweis:""}));
+    pagexml:undefined, alto:undefined, geprueft:null, korrekturen:[], bearbeitet:false, qs:undefined, fehler:"", hinweis:"", ersatz:undefined}));
   zeigeSeiten(); knoepfeAktualisieren();
   return `${ziel.length} Seite(n) zurückgesetzt – jetzt in Schritt 5 „Auftrag erteilen“.`;
 };
@@ -2291,7 +2300,7 @@ function standAnwenden(d, nurOffene){
     const ausgabe = scanKopf(s, x.text_pipeline ?? x.text ?? ""), textG = scanKopf(s, x.text||"");
     Object.assign(s, {status:x.status==="fertig" ? "fertig" : (x.status==="fehler" ? "fehler" : "wartet"),
       text:textG, ausgabe, stand:textG, roh:x.rohlesung ?? ausgabe, korrigiert: x.rohlesung!=null, korrektor:x.nachkorrektur||undefined,
-      modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, sekLesen:x.sekunden_lesen, sekKorr:x.sekunden_korrektur, tkHochSek:x.transkribus_hochladen_s, tkWarteSek:x.transkribus_warten_s, vorfaelle:x.vorfaelle||[], tokens:x.tokens||{}, kosten:(Array.isArray(x.kosten_usd_liste) ? x.kosten_usd_liste.reduce((u,v)=>u+(+v||0),0) : +x.kosten_usd_liste||0),
+      modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, sekLesen:x.sekunden_lesen, sekKorr:x.sekunden_korrektur, ersatz:x.erstlesung_ersatz, tkHochSek:x.transkribus_hochladen_s, tkWarteSek:x.transkribus_warten_s, vorfaelle:x.vorfaelle||[], tokens:x.tokens||{}, kosten:(Array.isArray(x.kosten_usd_liste) ? x.kosten_usd_liste.reduce((u,v)=>u+(+v||0),0) : +x.kosten_usd_liste||0),
       fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0,
       pagexml:x.transkribus?.pagexml, alto:x.transkribus?.alto, tkProzess:x.transkribus?.prozess, credits:x.transkribus?.credits});
     if(s.status!=="fertig"){ s.roh = s.status==="fehler" ? null : s.roh; if(!x.text){ s.roh=null; s.text=""; } }
@@ -2367,7 +2376,7 @@ function standDaten(){
     auftrag: auftrag ? {auftrag_id:auftrag.id, datum:auftrag.beginn, dauer_gesamt_s:auftrag.dauer_s, kosten_geschaetzt_usd:auftrag.geschaetzt,
                        jahr_bis:auftrag.jahr, datenschutz:auftrag.datenschutz, schutzgruende:auftrag.schutz} : null,
     seiten: seiten.filter(s=>s.status==="fertig"||s.status==="fehler").map(s=>({nr:s.nr, datei:s.name, sha256:s.sha256, bildhash:s.bildhash, status:s.status, modell:s.modell, denkstufe:s.stufe,
-      nachkorrektur:s.korrektor||null, zeitpunkt:s.zeit, sekunden:s.sek, sekunden_lesen:s.sekLesen, sekunden_korrektur:s.sekKorr, transkribus_hochladen_s:s.tkHochSek, transkribus_warten_s:s.tkWarteSek, vorfaelle:s.vorfaelle?.length ? s.vorfaelle : undefined, tokens:s.tokens, kosten_usd_liste:s.kosten, fehler:s.fehler||undefined,
+      nachkorrektur:s.korrektor||null, zeitpunkt:s.zeit, sekunden:s.sek, sekunden_lesen:s.sekLesen, sekunden_korrektur:s.sekKorr, erstlesung_ersatz:s.ersatz||undefined, transkribus_hochladen_s:s.tkHochSek, transkribus_warten_s:s.tkWarteSek, vorfaelle:s.vorfaelle?.length ? s.vorfaelle : undefined, tokens:s.tokens, kosten_usd_liste:s.kosten, fehler:s.fehler||undefined,
       text:s.text, text_pipeline:s.ausgabe, rohlesung:s.korrigiert ? s.roh : undefined, aufloesung:s.aufloesung,
       redaktionell_geprueft:s.geprueft||undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined, drehung:s.drehung||undefined,
       transkribus: s.pagexml ? {prozess:s.tkProzess, credits:s.credits, pagexml:s.pagexml, alto:s.alto} : undefined}))};
