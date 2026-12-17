@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 15:04 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 15:10 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -421,6 +421,8 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
     <button id="dlKorr" class="zweit" disabled title="Alle Seiten mit eigenen Korrekturen: Pipeline-Fassung und korrigierte Fassung im Vergleich">Korrekturbericht (.html)</button>
     <button id="dlXlsx" class="zweit" disabled title="Zeilen mit Tabulatoren werden zu Tabellenzeilen">Tabelle als Excel (.xlsx)</button>
     <button id="dlCsv" class="zweit" disabled title="Zeilen mit Tabulatoren werden zu Tabellenzeilen">Tabelle als CSV</button>
+    <div style="flex-basis:100%;margin-top:8px"><button id="dlPaket" disabled title="Die angekreuzten Dateien zusammen in einer ZIP-Datei">Alles als Paket (.zip)</button>
+      <span id="paketWahl" style="margin-left:10px"></span></div>
     <label class="haken" style="margin:0" title="Wird automatisch gesetzt, wenn alle Seiten in der Prüfansicht als geprüft markiert sind. Von Hand ankreuzen nur, wenn der ganze Text ohne Prüfansicht geprüft wurde."><input type="checkbox" id="geprueft"> Ganzer Text redaktionell geprüft <span id="geprueftStand" class="klein"></span></label>
   </div>
   <div class="bericht" id="bericht" hidden>
@@ -1461,7 +1463,7 @@ async function lauf(){
      (grund?` · ${grund}`:"");
   auftrag.dauer_s += (performance.now()-tLauf)/1000; auftrag.ende = new Date().toISOString();
   seiten.forEach(s=>{ if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s); zeigeSeite(s); });
-  $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = !fertig.length;
+  $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = $("dlPaket").disabled = !fertig.length;
   $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
   zeigeBericht();
   aktualisiere(); sichernBald();
@@ -1580,7 +1582,7 @@ async function batchAbholen(){
       (korrektor.key!=="aus" ? ` · Für die Nachkorrektur Kostenvoranschlag erstellen und Auftrag erteilen (ohne Batch-Haken).` : "");
     seiten.forEach(s=>{ if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s); zeigeSeite(s); });
     sichernBald();
-    $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = !seiten.some(x=>x.status==="fertig");
+    $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = $("dlPaket").disabled = !seiten.some(x=>x.status==="fertig");
     $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
     $("s6").classList.remove("gesperrt"); zeigeBericht(); aktualisiere();
   }catch(err){ $("laufInfo").textContent = "Abholen: " + err.message; }
@@ -1813,7 +1815,9 @@ function dateiname(endung){
   const b = ($("signatur").value.trim()||"transkription").replace(/[^\wäöüÄÖÜß.-]+/g,"_");
   return `${b}_KI_${new Date().toISOString().slice(0,10)}.${endung}`;
 }
+let paketSammler = null;   // im Paketmodus landen Dateien hier statt im Download
 function speichere(inhalt, typ, name){
+  if(paketSammler){ paketSammler.push({name, inhalt}); return; }
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([inhalt],{type:typ})); a.download=name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
@@ -2185,7 +2189,7 @@ let importStand = null;
 const SICHERUNG = "tp-sicherung";
 function knoepfeAktualisieren(){
   const f = seiten.some(x=>x.status==="fertig");
-  $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = !f;
+  $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = $("dlPaket").disabled = !f;
   $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
 }
 // Stand aus JSON (Export aus Schritt 6 oder automatische Sicherung) auf die Seiten übertragen
@@ -2469,10 +2473,10 @@ $("pvLern").addEventListener("click", e=>{
 /* ===== Word-Ausgabe (.docx) — ohne Zusatzbibliothek: minimales Office-Open-XML-Paket, ZIP ohne Kompression ===== */
 const CRC_TAB = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
 function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c = CRC_TAB[(c^b[i])&0xFF]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
-function zipOhneKompression(dateien){
+function zipOhneKompression(dateien, typ){
   const enc = new TextEncoder(), teile = [], zentral = []; let pos = 0;
   for(const d of dateien){
-    const name = enc.encode(d.name), daten = enc.encode(d.text), crc = crc32(daten);
+    const name = enc.encode(d.name), daten = d.daten || enc.encode(d.text), crc = crc32(daten);
     const kopf = new DataView(new ArrayBuffer(30));
     [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,0,2],[12,0x21,2],[14,crc,4],[18,daten.length,4],[22,daten.length,4],[26,name.length,2],[28,0,2]]
       .forEach(([o,v,l])=> l===4 ? kopf.setUint32(o,v,true) : kopf.setUint16(o,v,true));
@@ -2485,7 +2489,7 @@ function zipOhneKompression(dateien){
   const groesse = zentral.reduce((a,x)=>a+x.byteLength,0), ende = new DataView(new ArrayBuffer(22));
   [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,dateien.length,2],[10,dateien.length,2],[12,groesse,4],[16,pos,4],[20,0,2]]
     .forEach(([o,v,l])=> l===4 ? ende.setUint32(o,v,true) : ende.setUint16(o,v,true));
-  return new Blob([...teile, ...zentral, ende], {type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  return new Blob([...teile, ...zentral, ende], {type: typ || "application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
 }
 function xml(t){ return String(t).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function absatz(text, opt={}){
@@ -2552,9 +2556,31 @@ $("dlXlsx").addEventListener("click",()=>{
   ]);
   speichere(new Blob([blob],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",dateiname("xlsx"));
 });
-$("dlDocx").addEventListener("click",()=>{
-  const a=document.createElement("a"); a.href=URL.createObjectURL(baueDocx()); a.download=dateiname("docx");
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+$("dlDocx").addEventListener("click",()=> speichere(baueDocx(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", dateiname("docx")));
+
+/* ===== Alles in einem Paket (.zip) — Simon, 17.12.2026 =====
+   Sammelt die gewählten Ausgaben (dieselben Dateien wie die Einzelknöpfe) in eine ZIP-Datei, damit man sie
+   zusammen neben die Scans legen kann. */
+const PAKET_TEILE = [["dlTxt","Volltext (.txt)"],["dlDocx","Word (.docx)"],["dlJson","Mit Herkunftsangaben (.json)"],
+  ["dlBericht","Prüfbericht (.txt)"],["dlKorr","Korrekturbericht (.html)"],["dlXlsx","Tabelle (.xlsx)"],["dlCsv","Tabelle (.csv)"]];
+const PAKET_SPEICHER = "transkriptionspipeline-paket";
+(function(){
+  let aus = []; try{ aus = JSON.parse(localStorage.getItem(PAKET_SPEICHER)||"[]"); }catch(e){}
+  $("paketWahl").innerHTML = PAKET_TEILE.map(([id,t])=>`<label class="klein" style="margin-right:12px"><input type="checkbox" value="${id}" ${aus.includes(id)?"":"checked"}> ${t}</label>`).join("");
+  $("paketWahl").addEventListener("change", ()=>{ try{ localStorage.setItem(PAKET_SPEICHER, JSON.stringify([...$("paketWahl").querySelectorAll("input")].filter(i=>!i.checked).map(i=>i.value))); }catch(e){} });
+})();
+$("dlPaket").addEventListener("click", async ()=>{
+  const gewaehlt = [...$("paketWahl").querySelectorAll("input:checked")].map(i=>i.value).filter(id=>!$(id).disabled);
+  paketSammler = [];
+  try{ for(const id of gewaehlt){ try{ $(id).click(); }catch(e){ console.warn("Paket:", id, e); } } }
+  finally{ var teile = paketSammler; paketSammler = null; }
+  const enc = new TextEncoder(), dateien = [];
+  for(const t of teile){
+    const daten = typeof t.inhalt==="string" ? enc.encode(t.inhalt) : new Uint8Array(await new Blob([t.inhalt]).arrayBuffer());
+    dateien.push({name:t.name, daten});
+  }
+  if(!dateien.length){ alert("Keine Datei ausgewählt oder noch nichts fertig."); return; }
+  speichere(zipOhneKompression(dateien, "application/zip"), "application/zip", dateiname("paket.zip"));
 });
 
 /* ===== Start ===== */
