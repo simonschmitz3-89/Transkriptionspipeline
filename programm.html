@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 15:10 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 15:30 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -903,6 +903,7 @@ async function ladeDateien(liste){
   vorlageGesamt = g; auswahlText = aw.text;
   auftrag = null; $("bericht").hidden = true;
   if(importStand) standAnwenden(importStand);   // 0.9: geladener Bearbeitungsstand wird über die Dateinamen zugeordnet
+  fingerabdruecke(meinLaden);
   const ausserhalb = aw.menge ? [...aw.menge].filter(n=>n>g).length : 0;
   $("dateiInfo").textContent = !liste.length ? "Keine passenden Dateien (JPG, PNG, PDF)." :
     (aw.menge ? `${seiten.length} von ${g} Seiten ausgewählt (${aw.text}).` : `${seiten.length} Seite(n) bereit.`) +
@@ -1836,7 +1837,7 @@ $("dlJson").addEventListener("click",()=>{
     zugang: gewaehlt?.ort==="lokal" ? "lokal" : $("dienst").value + ($("dienst").value==="vertex" ? ` (${$("projekt").value.trim()||"Express-Modus"}, ${$("region").value})` : ""),
     seiten:seiten.map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe, nachkorrektur:s.korrektor||null,
       zeitpunkt:s.zeit, sekunden:s.sek, sekunden_lesen:s.sekLesen, sekunden_korrektur:s.sekKorr, tokens:s.tokens, kosten_usd_liste:s.kosten,
-      von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs,
+      von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs, sha256:s.sha256, bildhash:s.bildhash,
       lernkartei_eintraege: s.lernkartei ?? undefined,
       text:s.text, text_pipeline: s.ausgabe ?? undefined, rohlesung: s.korrigiert ? s.roh : undefined,
       redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined, drehung: s.drehung || undefined}))};
@@ -2186,6 +2187,24 @@ window.addEventListener("resize", pvZeileZeigen);
 
 /* ===== Bearbeitungsstand: Import und automatische Sicherung (0.9, 6.12.2026) ===== */
 let importStand = null;
+/* Fingerabdrücke je Scan (17.12.2026): SHA-256 der Datei und 64-Bit-Bild-Fingerabdruck (dHash 9×8 Graustufen).
+   Läuft nach dem Laden im Hintergrund; danach werden noch nicht zugeordnete Seiten eines geladenen Stands erneut zugeordnet. */
+async function fingerabdruecke(laden){
+  for(const s of seiten){
+    if(laden!==ladeNr) return;
+    if(!s.datei || s.sha256) continue;
+    try{
+      s.sha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await s.datei.arrayBuffer()))].map(b=>b.toString(16).padStart(2,"0")).join("");
+      const bmp = await createImageBitmap(s.datei, {resizeWidth:9, resizeHeight:8, resizeQuality:"high"});
+      const c = document.createElement("canvas"); c.width=9; c.height=8; const g = c.getContext("2d"); g.drawImage(bmp,0,0); bmp.close?.();
+      const p = g.getImageData(0,0,9,8).data, grau = i => p[i]*0.299+p[i+1]*0.587+p[i+2]*0.114;
+      let bits = "";
+      for(let y=0;y<8;y++) for(let x=0;x<8;x++){ const i=(y*9+x)*4; bits += grau(i) < grau(i+4) ? "1" : "0"; }
+      s.bildhash = bits.match(/.{4}/g).map(b=>parseInt(b,2).toString(16)).join("");
+    }catch(e){ console.warn("Fingerabdruck", s.name, e); }
+  }
+  if(laden===ladeNr && importStand && seiten.some(s=>s.datei && !s.standZu)) standAnwenden(importStand, true);
+}
 const SICHERUNG = "tp-sicherung";
 function knoepfeAktualisieren(){
   const f = seiten.some(x=>x.status==="fertig");
@@ -2193,18 +2212,49 @@ function knoepfeAktualisieren(){
   $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
 }
 // Stand aus JSON (Export aus Schritt 6 oder automatische Sicherung) auf die Seiten übertragen
-function standAnwenden(d){
-  const nachName = new Map((d.seiten||[]).map(x=>[x.datei, x]));
+/* Zuordnung Stand ↔ Scan (17.12.2026): A) Dateiname mit Ordnerpfad, B) Dateiname ohne Ordner (anderer Ordnername
+   bei Kolleginnen/Kollegen), C) SHA-256-Prüfsumme der Datei (umbenannt/verschoben), D) Bild-Fingerabdruck (neu
+   gespeichert/umgewandelt) — D nur nach Rückfrage, weil Doppelaufnahmen fast gleich aussehen können. */
+const basisName = n => String(n||"").split(/[\\/]/).pop();
+const hamming = (a,b)=>{ let d=0; for(let i=0;i<a.length;i++){ let x=parseInt(a[i],16)^parseInt(b[i],16); while(x){ d+=x&1; x>>=1; } } return d; };
+function standZuordnen(d, nurOffene){
+  const liste = d.seiten||[], name = new Map(), basis = new Map(), sha = new Map();
+  for(const x of liste){ name.set(x.datei, x); basis.set(basisName(x.datei), x); if(x.sha256) sha.set(x.sha256, x); }
+  const paare = [], vergeben = new Set(seiten.filter(s=>s.standZu).map(s=>s.standZu)), vorschlaege = [];
+  for(const s of seiten){
+    if(nurOffene && s.standZu) continue;
+    let x = name.get(s.name) || basis.get(basisName(s.name)), weg = "Name";
+    if(!x && s.sha256 && sha.get(s.sha256)){ x = sha.get(s.sha256); weg = "Prüfsumme"; }
+    if(!x && s.bildhash){
+      let best = null, bd = 99;
+      for(const y of liste){ if(!y.bildhash || vergeben.has(y.datei)) continue; const dd = hamming(s.bildhash, y.bildhash); if(dd < bd){ bd = dd; best = y; } }
+      if(best && bd <= 6) vorschlaege.push({s, x:best, abstand:bd});
+    }
+    if(x && !vergeben.has(x.datei)){ paare.push({s, x, weg}); vergeben.add(x.datei); }
+  }
+  return {paare, vorschlaege};
+}
+function standAnwenden(d, nurOffene){
   let zugeordnet = 0;
+  if(!nurOffene) seiten.forEach(s=>{ delete s.standZu; });
   if(!seiten.length){
     // Noch keine Scans geladen: Seiten ohne Bild anlegen, Zuordnung folgt beim Laden der Scans
     seiten = (d.seiten||[]).map(x=>({nr:x.nr, name:x.datei, vorschau:""}));
-  } else if(!seiten.some(s=>nachName.has(s.name))){
-    $("standInfo").textContent = "Keine der geladenen Scans passt zum Bearbeitungsstand (Dateinamen verschieden). Der Stand wurde nicht übernommen.";
-    importStand = null; return 0;
   }
-  for(const s of seiten){
-    const x = nachName.get(s.name); if(!x) continue;
+  let {paare, vorschlaege} = standZuordnen(d, nurOffene);
+  if(vorschlaege.length && seiten.some(s=>s.datei) && confirm(`${vorschlaege.length} Scan(s) passen weder über den Dateinamen noch über die Prüfsumme, sehen aber einer Seite im Bearbeitungsstand zum Verwechseln ähnlich (Bild-Fingerabdruck), z. B.\n` +
+      vorschlaege.slice(0,5).map(v=>`${basisName(v.s.name)}  →  ${basisName(v.x.datei)}`).join("\n") + `\n\nDiese Zuordnungen übernehmen? (Bei Doppelaufnahmen lieber ablehnen und prüfen.)`))
+    paare = paare.concat(vorschlaege.map(v=>({s:v.s, x:v.x, weg:"Bild-Fingerabdruck"})));
+  if(!paare.length && !nurOffene && seiten.some(s=>s.datei)){
+    $("standInfo").textContent = seiten.some(s=>s.datei && !s.sha256)
+      ? "Dateinamen passen nicht zum Bearbeitungsstand; Prüfsummen werden noch berechnet, danach wird erneut zugeordnet …"
+      : "Keine der geladenen Scans passt zum Bearbeitungsstand (weder Dateiname noch Prüfsumme noch Bild). Der Stand wurde nicht übernommen.";
+    if(!seiten.some(s=>s.datei && !s.sha256)) importStand = null;
+    return 0;
+  }
+  const ueberHash = paare.filter(p=>p.weg!=="Name").length;
+  for(const {s, x} of paare){
+    s.standZu = x.datei;
     zugeordnet++;
     const ausgabe = scanKopf(s, x.text_pipeline ?? x.text ?? ""), textG = scanKopf(s, x.text||"");
     Object.assign(s, {status:x.status==="fertig" ? "fertig" : (x.status==="fehler" ? "fehler" : "wartet"),
@@ -2230,7 +2280,8 @@ function standAnwenden(d){
   $("standInfo").textContent = `Bearbeitungsstand geladen (Auftrag ${auftrag.id}): ${seiten.filter(s=>s.status==="fertig").length} fertige Seiten, ` +
     `${seiten.filter(s=>s.bearbeitet).length} von Hand korrigiert, ${seiten.filter(s=>s.geprueft).length} als geprüft markiert.` +
     (ohneBild ? ` Für ${ohneBild} Seite(n) fehlt noch das Bild: bitte dieselben Scans dazu laden.` : ` Alle Seiten sind ihren Scans zugeordnet.`) +
-    ((d.seiten||[]).length > zugeordnet ? ` ${(d.seiten||[]).length - zugeordnet} Seite(n) des Stands fehlen in den geladenen Scans (andere Auswahl oder andere Dateinamen?).` : "");
+    ((d.seiten||[]).length > seiten.filter(s=>s.standZu).length ? ` ${(d.seiten||[]).length - seiten.filter(s=>s.standZu).length} Seite(n) des Stands fehlen in den geladenen Scans (andere Auswahl oder andere Dateinamen?).` : "") +
+    (ueberHash ? ` ${ueberHash} Seite(n) über Prüfsumme bzw. Bild-Fingerabdruck zugeordnet (Datei umbenannt?).` : "");
   aktualisiere();
   return zugeordnet;
 }
@@ -2283,7 +2334,7 @@ function standDaten(){
     signatur:$("signatur").value.trim(), jahrhundert:$("jh").value, abkuerzungsmodus:$("modus").value,
     auftrag: auftrag ? {auftrag_id:auftrag.id, datum:auftrag.beginn, dauer_gesamt_s:auftrag.dauer_s, kosten_geschaetzt_usd:auftrag.geschaetzt,
                        jahr_bis:auftrag.jahr, datenschutz:auftrag.datenschutz, schutzgruende:auftrag.schutz} : null,
-    seiten: seiten.filter(s=>s.status==="fertig"||s.status==="fehler").map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe,
+    seiten: seiten.filter(s=>s.status==="fertig"||s.status==="fehler").map(s=>({nr:s.nr, datei:s.name, sha256:s.sha256, bildhash:s.bildhash, status:s.status, modell:s.modell, denkstufe:s.stufe,
       nachkorrektur:s.korrektor||null, zeitpunkt:s.zeit, sekunden:s.sek, sekunden_lesen:s.sekLesen, sekunden_korrektur:s.sekKorr, tokens:s.tokens, kosten_usd_liste:s.kosten, fehler:s.fehler||undefined,
       text:s.text, text_pipeline:s.ausgabe, rohlesung:s.korrigiert ? s.roh : undefined, aufloesung:s.aufloesung,
       redaktionell_geprueft:s.geprueft||undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined, drehung:s.drehung||undefined,
