@@ -1227,7 +1227,8 @@ $("tkTest").addEventListener("click", async ()=>{
 async function nachkorrektur(s){
   const sys = baueKorrekturprompt(s.nr), text = korrekturNutzertext(s.roh);
   if(korrektor.anbieter==="anthropic") return anthropic(korrektor, sys, await bildFuerAnthropic(s), text);
-  return google(korrektor.id, korrektor.stufe, sys, {mime:s.mime, daten:s.daten}, text);
+  // Ultra-Auflösung wie im gemessenen Hybrid (scr-carbon-ultra, 3,8 % CER); vorher lief die Korrektur mit Standardauflösung
+  return google(korrektor.id, korrektor.stufe, sys, {mime:s.mime, daten:s.daten}, text, AUFL_ULTRA);
 }
 // Bis zu 5 Wiederholungen bei Netz-, Überlastungs- und Serverfehlern (15/30/60/120/240 s)
 async function mitWiederholung(s, schritt, fn){
