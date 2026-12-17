@@ -1166,11 +1166,14 @@ async function tkBild(s){
   const img = await ladeBild(URL.createObjectURL(s.datei));
   const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
   c.getContext("2d").drawImage(img, 0, 0);
-  for(const q of [0.95, 0.9, 0.85]){
+  // Obergrenze 12 MB je Bild: Base64 macht daraus ~16 MB, das kommt sicher durch Vermittler und Leitung
+  // (17.12.: ein großer Scan scheiterte wiederholt mit „NetworkError“ beim Hochladen)
+  for(const q of [0.95, 0.9, 0.85, 0.8]){
     const blob = await new Promise(ok=>c.toBlob(ok, "image/jpeg", q));
-    if(blob.size < 19*1024*1024){ c.width = c.height = 0; return {daten:await alsBase64(blob), breite:img.naturalWidth, hoehe:img.naturalHeight}; }
+    s.tkBildMB = (blob.size/1048576).toFixed(1);
+    if(blob.size < 12*1024*1024){ c.width = c.height = 0; return {daten:await alsBase64(blob), breite:img.naturalWidth, hoehe:img.naturalHeight}; }
   }
-  throw new Error("Bild auch bei JPEG-Qualität 85 über 19 MB");
+  throw new Error(`Bild auch bei JPEG-Qualität 80 noch ${s.tkBildMB} MB groß`);
 }
 function pageXmlText(xml){
   const d = new DOMParser().parseFromString(xml, "application/xml"), ns = (el,name)=>[...el.getElementsByTagNameNS("*",name)];
@@ -1195,8 +1198,14 @@ async function transkribusLesen(s){
   const htr = parseInt($("modellId").value.trim(), 10);
   if(!htr) throw Object.assign(new Error("Modell-ID für Transkribus fehlt (Zahl, z. B. 579509)"), {status:400});
   const b = await tkBild(s);
-  let r = await tkAnfrage("/api/v2/processes", {method:"POST", headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({config:{textRecognition:{htrId:htr}}, image:{base64:b.daten}})});
+  let r;
+  try{
+    r = await tkAnfrage("/api/v2/processes", {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({config:{textRecognition:{htrId:htr}}, image:{base64:b.daten}})});
+  }catch(e){
+    if(e.abgebrochen || e.status) throw e;
+    throw new Error(`${e.message} (beim Hochladen des Bildes zu Transkribus, ${s.tkBildMB} MB, ${b.breite}×${b.hoehe} px)`);
+  }
   let j = await r.json().catch(()=>({}));
   if(!r.ok) throw Object.assign(new Error(`Transkribus: ${j.reasonPhrase||j.message||j.fehler||r.status}`), {status:r.status===429?429:r.status});
   const pid = j.processId, t0 = Date.now();
