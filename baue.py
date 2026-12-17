@@ -74,6 +74,10 @@ def main():
             sys.exit(f"{datei} enthält </script — kann nicht eingebettet werden")
         eingebettet += f'<script type="text/plain" id="{el_id}">{code}</script>\n'
     html = vorlage.replace(marke, daten).replace("<!--__PDFJS__-->", eingebettet)
+    # Baustand sichtbar im Kopf, damit man erkennt, ob die neueste Version geladen ist
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    html = html.replace("__BAUSTAND__", datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr"))
     ziel = sys.argv[1] if len(sys.argv) > 1 else "index.html"   # öffentliches Repo: programm.html
     (HIER / ziel).write_text(html, encoding="utf-8")
     print(f"{ziel} gebaut — Regelversion {version}, "
