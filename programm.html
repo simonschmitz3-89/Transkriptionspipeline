@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 16:33 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 17:45 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -1295,8 +1295,24 @@ async function tkAbwarten(s, pid, j){
     if(Date.now()-t0 > ZEITLIMIT_MS) throw new Error(`Transkribus-Auftrag ${pid} nach ${ZEITLIMIT_MS/60000} min nicht fertig`);
   }
   if(j.status!=="FINISHED") throw new Error(`Transkribus-Auftrag ${pid}: ${j.status}`);
-  const page = await (await tkAnfrage(`/api/v2/processes/${pid}/page`)).text();
-  const alto = await (await tkAnfrage(`/api/v2/processes/${pid}/alto`)).text().catch(()=> "");
+  // 17.12.: Transkribus antwortet beim Abholen sporadisch mit 404, obwohl das Ergebnis vorhanden ist. Früher wurde die
+  // Fehlerseite als PAGE-XML gelesen → „leere Erstlesung“ → Seite neu eingereicht (doppelt bezahlt). Jetzt: Antwort prüfen,
+  // mehrfach mit Pause wiederholen; der bezahlte Auftrag bleibt in s.tkProzess und wird beim nächsten Versuch weiterverfolgt.
+  let page = "";
+  for(let v=0; v<5; v++){
+    const rp = await tkAnfrage(`/api/v2/processes/${pid}/page`);
+    const t = rp.ok ? await rp.text() : "";
+    if(rp.ok && /<(\w+:)?PcGts[\s>]/.test(t)){ page = t; break; }
+    vorfall(s, "Transkribus", `PAGE-XML von Auftrag ${pid} nicht abrufbar (HTTP ${rp.status}), Versuch ${v+1}`, rp.status);
+    if(abbrechen) throw abgebrochenFehler();
+    await warte(5*(v+1));
+  }
+  if(!page) throw new Error(`Ergebnis von Transkribus-Auftrag ${pid} nicht abrufbar (Auftrag ist bezahlt und wird beim nächsten Versuch erneut abgeholt)`);
+  let alto = "";
+  for(let v=0; v<3 && !alto; v++){
+    const ra = await tkAnfrage(`/api/v2/processes/${pid}/alto`).catch(()=>null);
+    if(ra?.ok) alto = await ra.text().catch(()=> ""); else await warte(3);
+  }
   s.pagexml = page; s.alto = alto; s.fehler = ""; s.tkWarteSek = (Date.now()-t0)/1000;
   // Credits nur einmal je eingereichtem Auftrag in die Kosten (beim Weiterverfolgen 0)
   const neu = s.tkBezahltGezaehlt === pid ? 0 : TK_CREDITS_JE_BILD; s.tkBezahltGezaehlt = pid;
