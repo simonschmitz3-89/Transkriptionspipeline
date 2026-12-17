@@ -1596,7 +1596,8 @@ function pruefeSeite(s){
   else if(unsW+unsB){ gelb=true; h.push(`${unsW} unsichere Wörter, ${unsB} unsichere Buchstaben`); }
   if(aend>0.25){ rot=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} % (Erst- und Nachlesung weichen stark ab)`); }
   else if(aend>0.08){ gelb=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} %`); }
-  if(!kopf){ gelb=true; h.push("Seitenkopf [Seite N] fehlt"); }
+  const scanKopfDa = /^\[Scan:\s*[^\]]+\]/.test(zeilen[0]||"");   // Bild-Scans tragen [Scan: ID] statt [Seite N]
+  if(!kopf && !scanKopfDa){ gelb=true; h.push("Seitenkopf ([Seite N] oder [Scan: …]) fehlt"); }
   else if(+kopf[1]!==s.nr){ gelb=true; h.push(`Seitenkopf nennt Seite ${kopf[1]} statt ${s.nr}`); }
   if(s.bearbeitet) h.push("von Hand bearbeitet");
   return {ampel: rot?"rot":gelb?"gelb":"gruen", hinweise:h, zeichen:rumpf.length, zeilen:zeilen.length-(kopf?1:0),
