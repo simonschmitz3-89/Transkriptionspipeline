@@ -2039,7 +2039,9 @@ ${k.length ? k.map(teil).join("\n") : "<p>Keine Seite wurde von Hand korrigiert 
    eindeutig zusammenfinden. Bei PDF-Seiten bleibt „[Seite N]“ (dort ist die Seitenzahl die Kennung). */
 function scanKopf(s, text){
   if(!text || !/\.(jpe?g|png|tiff?|webp)$/i.test(s.name||"")) return text;
-  const kennung = `[Scan: ${s.name.replace(/\.[^.]+$/,"")}]`;
+  const kennung = `[Scan: ${s.name.split(/[\\/]/).pop().replace(/\.[^.]+$/,"")}]`;   // nur Dateiname, ohne Ordnerpfad
+  const alt = new RegExp("^\\[Scan: [^\\]]*[\\\\/]" );
+  if(alt.test(text)) text = text.replace(/^\[Scan: [^\]]*\]/, kennung);   // ältere Kennung mit Ordnerpfad ersetzen
   return /^\[Seite \d+\]/.test(text) ? text.replace(/^\[Seite \d+\]/, kennung)
        : text.startsWith("[Scan: ") ? text : kennung + "\n" + text;
 }
