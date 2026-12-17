@@ -1607,7 +1607,7 @@ function pruefeSeite(s){
   if(!kopf && !scanKopfDa){ gelb=true; h.push("Seitenkopf ([Seite N] oder [Scan: …]) fehlt"); }
   else if(kopf && +kopf[1]!==s.nr){ gelb=true; h.push(`Seitenkopf nennt Seite ${kopf[1]} statt ${s.nr}`); }
   if(s.bearbeitet) h.push("von Hand bearbeitet");
-  return {ampel: rot?"rot":gelb?"gelb":"gruen", hinweise:h, zeichen:rumpf.length, zeilen:zeilen.length-(kopf?1:0),
+  return {ampel: rot?"rot":gelb?"gelb":"gruen", hinweise:h, zeichen:rumpf.length, zeilen:zeilen.length-((kopf||scanKopfDa)?1:0),
           unsicher_buchstaben:unsB, unsicher_woerter:unsW, unleserliche_zeilen:unleserlZ, aenderung:aend};
 }
 // Reproduzierbare Zufallsstichprobe aus den grünen Seiten (10 %, mindestens 1), Startwert = Auftrags-ID
