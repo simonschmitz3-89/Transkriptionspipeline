@@ -1324,6 +1324,13 @@ async function lauf(){
         const tL = performance.now();
         const e = await mitWiederholung(s,"Erstlesung",()=>erstlesung(s, aufl));
         s.sekLesen = (performance.now()-tL)/1000;
+        if(!(e.text||"").trim()){
+          // 17.12.: Transkribus lieferte bei zwei Seiten leeren Text; Carbon las die Seite dann allein, ohne dass es auffiel.
+          // Jetzt: Seite als Fehler markieren, alten Prozess verwerfen, am Ende des Laufs neu lesen lassen.
+          s.kosten += (e.credits||0)*TK_DOLLAR_JE_CREDIT;
+          s.tkProzess = null;
+          throw new Error("Erstlesung leer (kein Text erkannt) – Seite wird noch einmal gelesen");
+        }
         Object.assign(s,{roh:e.text.trim(), text:e.text.trim(), modell:(gewaehlt.ort==="transkribus"?"transkribus-":"")+$("modellId").value.trim(), stufe:gewaehlt.stufe, lernkartei:lernStand?.eintraege||0,
                          aufloesung: gewaehlt.ort==="cloud" ? aufl : "", tokens:{lesen:[e.ein,e.aus]}});
         s.kosten += (e.ein*pe+e.aus*pa)/1e6 + (e.credits||0)*TK_DOLLAR_JE_CREDIT;
@@ -2081,6 +2088,17 @@ ${k.length ? k.map(teil).join("\n") : "<p>Keine Seite wurde von Hand korrigiert 
 /* Kopfzeile mit eindeutiger Scan-Kennung statt „[Seite 1]“ (Simon, 13.12.2026): Bei Einzelbildern ist jede Datei für das
    Modell „Seite 1“. Die Kopfzeile nennt deshalb den Dateinamen ohne Endung, damit Transkription und Scan später
    eindeutig zusammenfinden. Bei PDF-Seiten bleibt „[Seite N]“ (dort ist die Seitenzahl die Kennung). */
+/* Konsolenbefehl (nur für Sz): seitenNeuLesen([42,61]) setzt die genannten Seiten zurück,
+   danach „Auftrag erteilen“ – es werden nur diese Seiten neu gelesen. Bewusst kein Knopf, damit beim Korrekturlesen niemand versehentlich Kosten auslöst. */
+window.seitenNeuLesen = function(nummern){
+  const ziel = seiten.filter(s=>nummern.includes(s.nr));
+  if(!ziel.length) return "keine passenden Seiten";
+  if(!confirm(`Seiten ${ziel.map(s=>s.nr).join(", ")} zurücksetzen und neu lesen lassen? Bisheriger Text dieser Seiten wird verworfen (kostet erneut).`)) return "abgebrochen";
+  ziel.forEach(s=>Object.assign(s,{status:"wartet", roh:null, text:"", ausgabe:undefined, stand:"", korrigiert:false, tkProzess:null, tkBezahltGezaehlt:false,
+    pagexml:undefined, alto:undefined, geprueft:null, korrekturen:[], bearbeitet:false, qs:undefined, fehler:"", hinweis:""}));
+  zeigeSeiten(); knoepfeAktualisieren();
+  return `${ziel.length} Seite(n) zurückgesetzt – jetzt in Schritt 5 „Auftrag erteilen“.`;
+};
 function scanKopf(s, text){
   if(!text || !/\.(jpe?g|png|tiff?|webp)$/i.test(s.name||"")) return text;
   const kennung = `[Scan: ${s.name.split(/[\\/]/).pop().replace(/\.[^.]+$/,"")}]`;   // nur Dateiname, ohne Ordnerpfad
