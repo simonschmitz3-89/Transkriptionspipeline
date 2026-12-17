@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 15:30 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 15:56 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -2192,7 +2192,9 @@ let importStand = null;
 async function fingerabdruecke(laden){
   for(const s of seiten){
     if(laden!==ladeNr) return;
-    if(!s.datei || s.sha256) continue;
+    // Über den Dateinamen zugeordnete Seiten nicht neu einlesen: spart bei Scans auf einem Netzlaufwerk
+    // das komplette Lesen aller Dateien (100 × 25 MB); deren Fingerabdrücke kommen aus dem Stand
+    if(!s.datei || s.sha256 || s.standZu) continue;
     try{
       s.sha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await s.datei.arrayBuffer()))].map(b=>b.toString(16).padStart(2,"0")).join("");
       const bmp = await createImageBitmap(s.datei, {resizeWidth:9, resizeHeight:8, resizeQuality:"high"});
@@ -2255,6 +2257,8 @@ function standAnwenden(d, nurOffene){
   const ueberHash = paare.filter(p=>p.weg!=="Name").length;
   for(const {s, x} of paare){
     s.standZu = x.datei;
+    if(x.sha256 && !s.sha256) s.sha256 = x.sha256;   // Fingerabdrücke aus dem Stand übernehmen (nicht neu berechnen)
+    if(x.bildhash && !s.bildhash) s.bildhash = x.bildhash;
     zugeordnet++;
     const ausgabe = scanKopf(s, x.text_pipeline ?? x.text ?? ""), textG = scanKopf(s, x.text||"");
     Object.assign(s, {status:x.status==="fertig" ? "fertig" : (x.status==="fehler" ? "fehler" : "wartet"),
