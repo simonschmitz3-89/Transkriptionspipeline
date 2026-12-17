@@ -1781,7 +1781,9 @@ function kennzeichnung(){
 }
 function dateiname(endung){
   const b = ($("signatur").value.trim()||"transkription").replace(/[^\wäöüÄÖÜß.-]+/g,"_");
-  return `${b}_KI_${new Date().toISOString().slice(0,10)}.${endung}`;
+  // Ortszeit mit Uhrzeit (17.12.: viele gleichnamige .json im Download-Ordner) – z. B. _KI_2026-12-17_1633
+  const d = new Date(), z = n=>String(n).padStart(2,"0");
+  return `${b}_KI_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.${endung}`;
 }
 let paketSammler = null;   // im Paketmodus landen Dateien hier statt im Download
 function speichere(inhalt, typ, name){
