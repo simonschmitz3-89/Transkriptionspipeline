@@ -1328,6 +1328,8 @@ async function lauf(){
       else if(err.blockiert && !runde2){ s.status="zurueckgestellt"; s.fehler=`${err.message} — wird am Ende des Laufs noch einmal versucht`; }
       else{
         s.status="fehler";
+        // Netz-/Serverfehler (z. B. Verbindung im Ruhezustand weg): am Ende des Laufs automatisch noch einmal
+        s.nochmal = !runde2 && !err.blockiert && (!err.status || err.status===429 || err.status>=500);
         s.fehler = err.blockiert ? `${err.message}, auch im zweiten Versuch — bitte von Hand transkribieren` : err.message;
         if([400,401,403,404].includes(err.status)){
           grund = `Abgebrochen nach Fehler von Google (HTTP ${err.status}): ${err.message}` + (err.status===400 ? "" : " — Schlüssel, Projekt, Region oder Modell-ID prüfen.");
@@ -1358,6 +1360,14 @@ async function lauf(){
   await runde(seiten.filter(x=>x.status!=="fertig"), false);
   const zurueckgestellt = seiten.filter(x=>x.status==="zurueckgestellt");
   if(zurueckgestellt.length && !abbrechen && !grund) await runde(zurueckgestellt, true);
+  // Seiten mit Netz- oder Serverfehler nach einer Minute Pause automatisch ein letztes Mal versuchen
+  const netzfehler = seiten.filter(x=>x.status==="fehler" && x.nochmal);
+  if(netzfehler.length && !abbrechen && !grund){
+    $("laufInfo").textContent = `${netzfehler.length} Seite(n) mit Verbindungsfehler: neuer Versuch in 60 s …`;
+    await warte(60);
+    netzfehler.forEach(x=>{ x.nochmal=false; x.status="wartet"; x.fehler="zweiter Versuch nach Verbindungsfehler"; zeigeSeite(x); });
+    if(!abbrechen) await runde(netzfehler, true);
+  }
   laeuft=false; $("stopp").disabled=true; voranschlag=null; $("voranschlag").hidden=true; $("laufLeiste").hidden = true;
   if(abbrechen && !grund) grund = "Von Hand abgebrochen; offene Seiten werden beim nächsten Auftrag gelesen (neuen Kostenvoranschlag erstellen).";
   ["s1","s2","s3","s4"].forEach(s=>$(s).classList.remove("gesperrt"));
