@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 14:59 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 15:04 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -1254,6 +1254,11 @@ function pageXmlText(xml){
 async function transkribusLesen(s){
   const htr = parseInt($("modellId").value.trim(), 10);
   if(!htr) throw Object.assign(new Error("Modell-ID für Transkribus fehlt (Zahl, z. B. 579509)"), {status:400});
+  // Wiederholung nach Abbruch beim Warten/Abholen: bestehenden (schon bezahlten) Auftrag weiterverfolgen statt neu einzureichen
+  if(s.tkProzess && s.tkModell===htr && Date.now()-(s.tkSeit||0) < 20*3600*1000){
+    const alt = await tkAnfrage(`/api/v2/processes/${s.tkProzess}`);
+    if(alt.ok){ const j0 = await alt.json(); if(!["FAILED","CANCELLED"].includes(j0.status)) return await tkAbwarten(s, s.tkProzess, j0); }
+  }
   const b = await tkBild(s);
   let r;
   try{
@@ -1265,8 +1270,13 @@ async function transkribusLesen(s){
   }
   let j = await r.json().catch(()=>({}));
   if(!r.ok) throw Object.assign(new Error(`Transkribus: ${j.reasonPhrase||j.message||j.fehler||r.status}`), {status:r.status===429?429:r.status});
-  const pid = j.processId, t0 = Date.now();
-  s.tkProzess = pid; s.fehler = `Transkribus-Auftrag ${pid} läuft …`; zeigeSeite(s);
+  s.tkProzess = j.processId; s.tkModell = htr; s.tkSeit = Date.now();
+  s.credits = (s.credits||0) + TK_CREDITS_JE_BILD;   // ab hier bezahlt
+  return await tkAbwarten(s, j.processId, j);
+}
+async function tkAbwarten(s, pid, j){
+  const t0 = Date.now(); let r;
+  s.fehler = `Transkribus-Auftrag ${pid} läuft …`; zeigeSeite(s);
   while(!["FINISHED","FAILED","CANCELLED"].includes(j.status)){
     if(abbrechen) throw abgebrochenFehler();
     await warte(4);
@@ -1277,8 +1287,10 @@ async function transkribusLesen(s){
   if(j.status!=="FINISHED") throw new Error(`Transkribus-Auftrag ${pid}: ${j.status}`);
   const page = await (await tkAnfrage(`/api/v2/processes/${pid}/page`)).text();
   const alto = await (await tkAnfrage(`/api/v2/processes/${pid}/alto`)).text().catch(()=> "");
-  s.pagexml = page; s.alto = alto; s.credits = (s.credits||0) + TK_CREDITS_JE_BILD; s.fehler = "";
-  return {text:pageXmlText(page), ein:0, aus:0, credits:TK_CREDITS_JE_BILD};
+  s.pagexml = page; s.alto = alto; s.fehler = "";
+  // Credits nur einmal je eingereichtem Auftrag in die Kosten (beim Weiterverfolgen 0)
+  const neu = s.tkBezahltGezaehlt === pid ? 0 : TK_CREDITS_JE_BILD; s.tkBezahltGezaehlt = pid;
+  return {text:pageXmlText(page), ein:0, aus:0, credits:neu};
 }
 $("tkTest").addEventListener("click", async ()=>{
   const info = $("tkInfo"); info.textContent = "Prüfe Verbindung …";
