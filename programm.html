@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 14:46 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 14:59 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -1339,6 +1339,9 @@ async function lauf(){
   const [pe,pa] = gewaehlt.preis(), [ke,ka] = korrektor.preis ? korrektor.preis() : [0,0];
   const bremse = parseFloat($("bremse").value) || Infinity;
   const kostenBisher = ()=> seiten.reduce((a,s)=>a+(s.kosten||0),0);
+  // Kostenbremse gilt nur für diesen Lauf: Kosten bereits fertiger Seiten aus früheren Läufen nicht mitzählen
+  // (17.12.: Nachlauf für 1 Seite stoppte sofort, weil die 8,29 $ der 99 fertigen Seiten über der Bremse von 0,12 $ lagen)
+  const kostenVorher = kostenBisher(), kostenLauf = ()=> kostenBisher() - kostenVorher;
   let grund = "";
   // 0.9: mehrere Seiten gleichzeitig; abgelehnte Seiten werden zurückgestellt und am Ende noch einmal versucht
   const parallel = gewaehlt.ort==="lokal" ? 1 : Math.max(1, parseInt($("parallel").value)||1);
@@ -1417,7 +1420,7 @@ async function lauf(){
     const arbeiter = async ()=>{
       while(naechste < liste.length){
         if(abbrechen || grund) return;
-        if(kostenBisher() >= bremse){ grund = `Kostenbremse erreicht (${geld2(bremse)} $).`; return; }
+        if(kostenLauf() >= bremse){ grund = `Kostenbremse erreicht (${geld2(bremse)} $).`; return; }
         await bearbeite(liste[naechste++], runde2);
       }
     };
