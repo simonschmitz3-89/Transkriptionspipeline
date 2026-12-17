@@ -1294,7 +1294,9 @@ async function lauf(){
         s.status="liest"; zeigeSeite(s); fortschritt(runde2);
         // Zweiter Versuch nach Ablehnung mit anderer Auflösung: veränderte Eingabe, gleiche Regeln
         const aufl = runde2 ? AUFL_HOCH : AUFL_ULTRA;
+        const tL = performance.now();
         const e = await mitWiederholung(s,"Erstlesung",()=>erstlesung(s, aufl));
+        s.sekLesen = (performance.now()-tL)/1000;
         Object.assign(s,{roh:e.text.trim(), text:e.text.trim(), modell:(gewaehlt.ort==="transkribus"?"transkribus-":"")+$("modellId").value.trim(), stufe:gewaehlt.stufe, lernkartei:lernStand?.eintraege||0,
                          aufloesung: gewaehlt.ort==="cloud" ? aufl : "", tokens:{lesen:[e.ein,e.aus]}});
         s.kosten += (e.ein*pe+e.aus*pa)/1e6 + (e.credits||0)*TK_DOLLAR_JE_CREDIT;
@@ -1302,7 +1304,9 @@ async function lauf(){
       if(korrektor.key!=="aus" && !s.korrigiert){
         s.status="korrigiert"; s.fehler=""; zeigeSeite(s); fortschritt(runde2);
         try{
+          const tK = performance.now();
           const e = await mitWiederholung(s,"Nachkorrektur",()=>nachkorrektur(s));
+          s.sekKorr = (performance.now()-tK)/1000;
           Object.assign(s,{text:e.text.trim(), korrigiert:true, korrektor:korrektor.id});
           s.tokens.korrektur=[e.ein,e.aus];
           s.kosten += (e.ein*ke+e.aus*ka)/1e6;
@@ -1512,7 +1516,7 @@ function zeigeSeite(s){
   const label = {liest:"Erstlesung läuft", korrigiert:"Nachkorrektur läuft", zurueckgestellt:"zurückgestellt"}[s.status] || s.status;
   el.querySelector(".meta").innerHTML = `<span class="status ${kl}">${label}</span>` +
     (s.qs ? ` <span class="ampel ${s.qs.ampel}" title="${esc(s.qs.hinweise.join("; "))}">QS: ${s.qs.ampel}</span>` : "") +
-    (s.status==="fertig" ? ` <span class="klein">${s.korrigiert?"mit Nachkorrektur · ":""}${s.sek.toFixed(0)} s · ≈ ${geld(s.kosten)} $</span>` : "") +
+    (s.status==="fertig" ? ` <span class="klein">${s.korrigiert?"mit Nachkorrektur · ":""}${s.sek.toFixed(0)} s${s.sekLesen!=null ? ` (Lesen ${s.sekLesen.toFixed(0)} s${s.sekKorr!=null?` + Korrektur ${s.sekKorr.toFixed(0)} s`:""})` : ""} · ≈ ${geld(s.kosten)} $</span>` : "") +
     (s.bearbeitet ? ` <span class="marke-k">von Hand korrigiert</span>` : "") +
     (s.geprueft ? ` <span class="marke-k" title="${esc(s.geprueft.von+", "+new Date(s.geprueft.zeit).toLocaleString("de-DE"))}">geprüft ✓</span>` : "") +
     (s.status==="fertig" ? ` <button class="zweit knopfklein pruefen">Prüfen</button>` : "") +
@@ -1736,7 +1740,7 @@ $("dlJson").addEventListener("click",()=>{
     auftrag: auftrag ? auftragsWerte() : null,
     zugang: gewaehlt?.ort==="lokal" ? "lokal" : $("dienst").value + ($("dienst").value==="vertex" ? ` (${$("projekt").value.trim()||"Express-Modus"}, ${$("region").value})` : ""),
     seiten:seiten.map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe, nachkorrektur:s.korrektor||null,
-      zeitpunkt:s.zeit, sekunden:s.sek, tokens:s.tokens, kosten_usd_liste:s.kosten,
+      zeitpunkt:s.zeit, sekunden:s.sek, sekunden_lesen:s.sekLesen, sekunden_korrektur:s.sekKorr, tokens:s.tokens, kosten_usd_liste:s.kosten,
       von_hand_bearbeitet:!!s.bearbeitet, fehler:s.fehler||undefined, qs:s.qs,
       lernkartei_eintraege: s.lernkartei ?? undefined,
       text:s.text, text_pipeline: s.ausgabe ?? undefined, rohlesung: s.korrigiert ? s.roh : undefined,
@@ -2110,7 +2114,7 @@ function standAnwenden(d){
     const ausgabe = scanKopf(s, x.text_pipeline ?? x.text ?? ""), textG = scanKopf(s, x.text||"");
     Object.assign(s, {status:x.status==="fertig" ? "fertig" : (x.status==="fehler" ? "fehler" : "wartet"),
       text:textG, ausgabe, stand:textG, roh:x.rohlesung ?? ausgabe, korrigiert: x.rohlesung!=null, korrektor:x.nachkorrektur||undefined,
-      modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, tokens:x.tokens||{}, kosten:(Array.isArray(x.kosten_usd_liste) ? x.kosten_usd_liste.reduce((u,v)=>u+(+v||0),0) : +x.kosten_usd_liste||0),
+      modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, sekLesen:x.sekunden_lesen, sekKorr:x.sekunden_korrektur, tokens:x.tokens||{}, kosten:(Array.isArray(x.kosten_usd_liste) ? x.kosten_usd_liste.reduce((u,v)=>u+(+v||0),0) : +x.kosten_usd_liste||0),
       fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0,
       pagexml:x.transkribus?.pagexml, alto:x.transkribus?.alto, tkProzess:x.transkribus?.prozess, credits:x.transkribus?.credits});
     if(s.status!=="fertig"){ s.roh = s.status==="fehler" ? null : s.roh; if(!x.text){ s.roh=null; s.text=""; } }
@@ -2185,7 +2189,7 @@ function standDaten(){
     auftrag: auftrag ? {auftrag_id:auftrag.id, datum:auftrag.beginn, dauer_gesamt_s:auftrag.dauer_s, kosten_geschaetzt_usd:auftrag.geschaetzt,
                        jahr_bis:auftrag.jahr, datenschutz:auftrag.datenschutz, schutzgruende:auftrag.schutz} : null,
     seiten: seiten.filter(s=>s.status==="fertig"||s.status==="fehler").map(s=>({nr:s.nr, datei:s.name, status:s.status, modell:s.modell, denkstufe:s.stufe,
-      nachkorrektur:s.korrektor||null, zeitpunkt:s.zeit, sekunden:s.sek, tokens:s.tokens, kosten_usd_liste:s.kosten, fehler:s.fehler||undefined,
+      nachkorrektur:s.korrektor||null, zeitpunkt:s.zeit, sekunden:s.sek, sekunden_lesen:s.sekLesen, sekunden_korrektur:s.sekKorr, tokens:s.tokens, kosten_usd_liste:s.kosten, fehler:s.fehler||undefined,
       text:s.text, text_pipeline:s.ausgabe, rohlesung:s.korrigiert ? s.roh : undefined, aufloesung:s.aufloesung,
       redaktionell_geprueft:s.geprueft||undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined, drehung:s.drehung||undefined,
       transkribus: s.pagexml ? {prozess:s.tkProzess, credits:s.credits, pagexml:s.pagexml, alto:s.alto} : undefined}))};
