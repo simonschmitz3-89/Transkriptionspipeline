@@ -152,6 +152,12 @@
   #pv .pv-fuss{font-size:13px;color:var(--blass)}
   #pv .pv-lern{font-size:13px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
   #pv .pv-lern button{font-size:12.5px;padding:1px 8px}
+  #pv .pv-notiz{font-size:13px;border-top:1px solid var(--rand);padding-top:6px;margin-top:4px}
+  #pv .pv-notiz-kopf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #pv .pv-notiz-eintrag{margin-top:5px;display:flex;gap:8px;align-items:flex-start}
+  #pv .pv-notiz-eintrag .stelle{font-family:var(--mono,monospace);background:#f3efe7;padding:0 4px;border-radius:3px;white-space:nowrap}
+  #pv .pv-notiz-eintrag .wort{flex:1}
+  #pv .pv-notiz-eintrag button{font-size:12px;padding:0 6px}
   .lernliste{max-height:360px;overflow:auto;margin-top:8px}
   .lernliste td,.lernliste th{padding:3px 8px;font-size:13.5px}
   .lernliste td.mono{font-family:var(--mono)}
@@ -165,7 +171,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 19.12.2026, 16:12 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 19.12.2026, 17:34 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -510,6 +516,14 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
       </div>
       <div class="pv-diff" id="pvDiff" hidden></div>
       <div class="pv-lern" id="pvLern"></div>
+      <div class="pv-notiz" id="pvNotizBereich">
+        <div class="pv-notiz-kopf">
+          <button id="pvNotizStelle" class="zweit knopfklein" title="Wort oder Buchstaben im Text markieren, dann hier klicken">Notiz zur markierten Stelle</button>
+          <button id="pvNotizSeite" class="zweit knopfklein">Notiz zur Seite</button>
+          <span class="klein" id="pvNotizZahl"></span>
+        </div>
+        <div id="pvNotizListe"></div>
+      </div>
       <div class="pv-fuss" id="pvFuss"></div>
       <div class="pv-protokoll" id="pvProtokoll"></div>
     </div>
@@ -651,7 +665,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.0.1";
+const WERKZEUG = "Transkriptionspipeline 1.1";
 const $ = (id)=>document.getElementById(id);
 
 /* ===== Schritt 1: Datenschutz ===== */
@@ -1990,7 +2004,7 @@ function pvZeige(s){
   img.onload = ()=> pvEinpassen(pvZoom.art);
   img.src = s.vorschau || "";
   if(img.complete && img.naturalWidth) pvEinpassen(pvZoom.art);
-  pvAnsicht(pvModus); pvKopfAktualisieren();
+  pvAnsicht(pvModus); pvKopfAktualisieren(); pvNotizenZeigen();
 }
 function pvKopfAktualisieren(){
   const s = pvSeite; if(!s) return;
@@ -2414,7 +2428,7 @@ function standDaten(){
     seiten: seiten.filter(s=>s.status==="fertig"||s.status==="fehler").map(s=>({nr:s.nr, datei:s.name, sha256:s.sha256, bildhash:s.bildhash, status:s.status, modell:s.modell, denkstufe:s.stufe,
       nachkorrektur:s.korrektor||null, zeitpunkt:s.zeit, sekunden:s.sek, sekunden_lesen:s.sekLesen, sekunden_korrektur:s.sekKorr, erstlesung_ersatz:s.ersatz||undefined, transkribus_hochladen_s:s.tkHochSek, transkribus_warten_s:s.tkWarteSek, vorfaelle:s.vorfaelle?.length ? s.vorfaelle : undefined, tokens:s.tokens, kosten_usd_liste:s.kosten, fehler:s.fehler||undefined,
       text:s.text, text_pipeline:s.ausgabe, rohlesung:s.korrigiert ? s.roh : undefined, aufloesung:s.aufloesung,
-      redaktionell_geprueft:s.geprueft||undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined, drehung:s.drehung||undefined,
+      redaktionell_geprueft:s.geprueft||undefined, notizen:s.notizen?.length ? s.notizen : undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined, drehung:s.drehung||undefined,
       transkribus: s.pagexml ? {prozess:s.tkProzess, credits:s.credits, pagexml:s.pagexml, alto:s.alto} : undefined}))};
 }
 async function sichernJetzt(){
@@ -2590,6 +2604,41 @@ function pvLernTreffer(){
     `<span><span class="mono">${esc(x.e.falsch)} → ${esc(x.e.richtig)}</span> <span class="klein">(${lernAnzahl(x.e)}× korrigiert, ${Math.round(100*lernQuote(x.e))} % falsch${x.n>1?`, hier ${x.n}×`:""})</span>
      <button class="zweit" data-ersetze="${esc(x.key)}">ersetzen</button></span>`).join("") + (treffer.length>8?` <span class="klein">+ ${treffer.length-8} weitere</span>`:"") : "";
 }
+/* ===== Beobachtungen: Notizen zur Seite und zu einzelnen Stellen (Simon 19.12.2026) ===== */
+const NOTIZ_ARTEN = ["Beobachtung", "Schaden/Überdeckung", "Schwierige Stelle", "Modellfehler", "Frage"];
+function pvNotizenZeigen(){
+  const s = pvSeite; if(!s) return;
+  const n = s.notizen || [];
+  $("pvNotizZahl").textContent = n.length ? `${n.length} Notiz${n.length>1?"en":""} zu dieser Seite` : "";
+  $("pvNotizListe").innerHTML = n.map((x,i)=>
+    `<div class="pv-notiz-eintrag"><span class="stelle">${x.stelle ? esc(x.stelle) : "Seite"}</span>`+
+    `<span class="wort"><b>${esc(x.art)}:</b> ${esc(x.text)} <span class="klein">(${esc(x.von)}, ${new Date(x.zeit).toLocaleString("de-DE")})</span></span>`+
+    `<button class="zweit" data-notiz-weg="${i}" title="Notiz löschen">×</button></div>`).join("");
+}
+function notizAnlegen(stelle){
+  const s = pvSeite; if(!s) return;
+  const art = prompt(`Art der Notiz (${NOTIZ_ARTEN.join(" / ")})`, NOTIZ_ARTEN[0]);
+  if(art===null) return;
+  const text = prompt(stelle ? `Notiz zu „${stelle}“:` : "Notiz zu dieser Seite:", "");
+  if(!text) return;
+  (s.notizen = s.notizen || []).push({zeit:new Date().toISOString(), von:bearbeiter(), art:art.trim()||NOTIZ_ARTEN[0],
+                                      stelle: stelle || undefined, text:text.trim()});
+  pvNotizenZeigen(); sichernBald();
+}
+$("pvNotizStelle").addEventListener("click", ()=>{
+  const t = $("pvText"), aus = (t.value||"").slice(t.selectionStart, t.selectionEnd).trim();
+  if(!aus){ alert("Bitte zuerst im Text das Wort oder die Buchstaben markieren, um die es geht."); return; }
+  notizAnlegen(aus.length>60 ? aus.slice(0,60)+"…" : aus);
+});
+$("pvNotizSeite").addEventListener("click", ()=> notizAnlegen(""));
+$("pvNotizListe").addEventListener("click", e=>{
+  const b = e.target.closest("[data-notiz-weg]"); if(!b || !pvSeite?.notizen) return;
+  if(!confirm("Diese Notiz löschen?")) return;
+  pvSeite.notizen.splice(+b.dataset.notizWeg, 1);
+  if(!pvSeite.notizen.length) delete pvSeite.notizen;
+  pvNotizenZeigen(); sichernBald();
+});
+
 $("pvLern").addEventListener("click", e=>{
   const b = e.target.closest("[data-ersetze]"); if(!b) return;
   const x = lern.eintraege[b.dataset.ersetze]; if(!x) return;
