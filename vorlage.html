@@ -153,6 +153,11 @@
   #pv .pv-lern{font-size:13px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
   #pv .pv-lern button{font-size:12.5px;padding:1px 8px}
   #pv .pv-notiz{font-size:13px;border-top:1px solid var(--rand);padding-top:6px;margin-top:4px}
+  #pv .pv-notiz>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}
+  #pv .pv-notiz>summary::-webkit-details-marker{display:none}
+  #pv .pv-notiz>summary::before{content:"▸";display:inline-block;transition:transform .15s}
+  #pv .pv-notiz[open]>summary::before{transform:rotate(90deg)}
+  #pv .pv-notiz[open] #pvNotizListe{max-height:30vh;overflow:auto;resize:vertical;min-height:40px;padding-right:4px}
   #pv .pv-notiz-kopf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   #pv .pv-notiz-eintrag{margin-top:5px;display:flex;gap:8px;align-items:flex-start}
   #pv .pv-notiz-eintrag .stelle{font-family:var(--mono,monospace);background:#f3efe7;padding:0 4px;border-radius:3px;white-space:nowrap}
@@ -516,14 +521,15 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
       </div>
       <div class="pv-diff" id="pvDiff" hidden></div>
       <div class="pv-lern" id="pvLern"></div>
-      <div class="pv-notiz" id="pvNotizBereich">
+      <details class="pv-notiz" id="pvNotizBereich">
+        <summary id="pvNotizKopfzeile">Notizen</summary>
         <div class="pv-notiz-kopf">
           <button id="pvNotizStelle" class="zweit knopfklein" title="Wort oder Buchstaben im Text markieren, dann hier klicken">Notiz zur markierten Stelle</button>
           <button id="pvNotizSeite" class="zweit knopfklein">Notiz zur Seite</button>
           <span class="klein" id="pvNotizZahl"></span>
         </div>
         <div id="pvNotizListe"></div>
-      </div>
+      </details>
       <div class="pv-fuss" id="pvFuss"></div>
       <div class="pv-protokoll" id="pvProtokoll"></div>
     </div>
@@ -608,7 +614,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.1";
+const WERKZEUG = "Transkriptionspipeline 1.1.1";
 const $ = (id)=>document.getElementById(id);
 
 /* ===== Schritt 1: Datenschutz ===== */
@@ -2552,7 +2558,9 @@ const NOTIZ_ARTEN = ["Beobachtung", "Schaden/Überdeckung", "Schwierige Stelle",
 function pvNotizenZeigen(){
   const s = pvSeite; if(!s) return;
   const n = s.notizen || [];
-  $("pvNotizZahl").textContent = n.length ? `${n.length} Notiz${n.length>1?"en":""} zu dieser Seite` : "";
+  $("pvNotizZahl").textContent = "";
+  $("pvNotizKopfzeile").textContent = n.length ? `Notizen (${n.length})` : "Notizen";
+  if(!n.length) $("pvNotizBereich").open = false;
   $("pvNotizListe").innerHTML = n.map((x,i)=>
     `<div class="pv-notiz-eintrag"><span class="stelle">${x.stelle ? esc(x.stelle) : "Seite"}</span>`+
     `<span class="wort"><b>${esc(x.art)}:</b> ${esc(x.text)} <span class="klein">(${esc(x.von)}, ${new Date(x.zeit).toLocaleString("de-DE")})</span></span>`+
@@ -2566,7 +2574,7 @@ function notizAnlegen(stelle){
   if(!text) return;
   (s.notizen = s.notizen || []).push({zeit:new Date().toISOString(), von:bearbeiter(), art:art.trim()||NOTIZ_ARTEN[0],
                                       stelle: stelle || undefined, text:text.trim()});
-  pvNotizenZeigen(); sichernBald();
+  $("pvNotizBereich").open = true; pvNotizenZeigen(); sichernBald();
 }
 $("pvNotizStelle").addEventListener("click", ()=>{
   const t = $("pvText"), aus = (t.value||"").slice(t.selectionStart, t.selectionEnd).trim();
