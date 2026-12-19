@@ -165,7 +165,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 17.12.2026, 17:45 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 19.12.2026, 16:12 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -651,7 +651,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.0";
+const WERKZEUG = "Transkriptionspipeline 1.0.1";
 const $ = (id)=>document.getElementById(id);
 
 /* ===== Schritt 1: Datenschutz ===== */
@@ -1659,7 +1659,13 @@ function zeigeSeite(s){
 function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 /* ===== Qualitätsprüfung ohne Vergleichstext (Heuristik, Schwellen vorläufig und noch nicht kalibriert) ===== */
-const QS_REGELN = "Schwellen vorläufig (24.11.2026), noch nicht an der Ground Truth kalibriert";
+const QS_REGELN = "Schwellen vorläufig (Änderungsanteil ab 19.12.2026 ohne Auflösungen/Anmerkungen gemessen; im Hybrid nur Hinweis), noch nicht an der Ground Truth kalibriert";
+// Text für den Änderungsvergleich angleichen: Anmerkungen [ ] und Auflösungen { } zählen nicht als Änderung
+// (Transkribus löst nie auf; Carbon setzt Auflösungen und Hinweise), Leerraum und langes s vereinheitlicht.
+function fuerVergleich(t){
+  return String(t||"").replace(/^\s*\[(Seite|Scan)[^\]]*\]\s*$/gm,"").replace(/\[[^\]\n]*\]/g," ").replace(/\{[^}\n]*\}/g,"")
+    .replace(/ſ/g,"s").replace(/[ \t]+/g," ").replace(/ *\n */g,"\n").replace(/\n{2,}/g,"\n").trim();
+}
 function aenderungsanteil(a,b){
   // Zeichen-Editierdistanz / Länge; bei sehr langen Seiten zeilenweise genähert
   if(!a || !b) return 0;
@@ -1677,7 +1683,10 @@ function pruefeSeite(s){
   const unsW = (rumpf.match(/(^|\s)\?\?(?=\s|$)/g)||[]).length;
   const unsB = (rumpf.match(/[A-Za-zÄÖÜäöüßſ]\?+|\?+(?=[A-Za-zÄÖÜäöüßſ])/g)||[]).reduce((a,m)=>a+m.replace(/[^?]/g,"").length,0);
   const dichte = woerter ? 100*(unsW+unsB+unleserlZ*5)/woerter : 0;
-  const aend = s.korrigiert ? aenderungsanteil(s.roh, s.text) : 0;
+  const aend = s.korrigiert ? aenderungsanteil(fuerVergleich(s.roh), fuerVergleich(s.text)) : 0;
+  // Hybrid (Transkribus liest, Gemini korrigiert): Die Änderung durch die Nachkorrektur sagt fast nichts über die
+  // Qualität (gemessen 29.11.: r = 0,20 zur CER), deshalb nur Hinweis; gelb erst bei sehr starker Abweichung.
+  const hybrid = /^transkribus-/.test(s.modell||"");
   const kopf = zeilen[0]?.match(/^\[Seite\s*(\d+)\]/);
   let rot=false, gelb=false;
   if(/\[Blatt ganz unleserlich\]/.test(t)){ rot=true; h.push("Modell meldet: Blatt ganz unleserlich"); }
@@ -1687,7 +1696,11 @@ function pruefeSeite(s){
   if(unleserlZ>=3){ rot=true; h.push(`${unleserlZ} unleserliche Zeilen`); } else if(unleserlZ){ gelb=true; h.push(`${unleserlZ} unleserliche Zeile(n)`); }
   if(dichte>5){ rot=true; h.push(`viele unsichere Stellen (${dichte.toFixed(1).replace(".",",")} je 100 Wörter)`); }
   else if(unsW+unsB){ gelb=true; h.push(`${unsW} unsichere Wörter, ${unsB} unsichere Buchstaben`); }
-  if(aend>0.25){ rot=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} % (Erst- und Nachlesung weichen stark ab)`); }
+  if(hybrid){
+    if(aend>0.40){ gelb=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} % (Transkribus und Gemini weichen sehr stark ab)`); }
+    else if(aend>0.08) h.push(`Nachkorrektur änderte ${Math.round(aend*100)} % (im Hybrid nur Hinweis)`);
+  }
+  else if(aend>0.25){ rot=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} % (Erst- und Nachlesung weichen stark ab)`); }
   else if(aend>0.08){ gelb=true; h.push(`Nachkorrektur änderte ${Math.round(aend*100)} %`); }
   const scanKopfDa = /^\[Scan:\s*[^\]]+\]/.test(zeilen[0]||"");   // Bild-Scans tragen [Scan: ID] statt [Seite N]
   if(s.ersatz){ gelb=true; h.unshift("OHNE TRANSKRIBUS: " + s.ersatz); }
