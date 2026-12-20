@@ -178,7 +178,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 20.12.2026, 13:28 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 20.12.2026, 15:12 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -703,7 +703,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.2.2";
+const WERKZEUG = "Transkriptionspipeline 1.2.3";
 let pvLetzteMarkierung = "";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
 
@@ -1435,7 +1435,7 @@ $("tkTest").addEventListener("click", async ()=>{
 /* ===== Kontextprüfung Namen und Orte mit Google-Suche (Baustein ORT-G, Entwurf 20.12.2026) =====
    Prompt identisch mit regeln/bausteine/ORT-G_entwurf.md im Werkstatt-Repo (dort pflegen, hier nachziehen). */
 const ORTG_MODELL = "gemini-4-carbon", ORTG_STUFE = "low";
-const ORTG_PROMPT = 'Du prüfst in der Transkription einer historischen Handschrift (Kurrent, 16.–20. Jahrhundert, Rheinland-Pfalz und Umgebung) unsichere Orts-, Flur-, Gewässer-, Hof-, Mühlen- und Personennamen.\nDu bekommst das Seitenbild, die Transkription, eine Liste unsicherer Stellen mit ihrer Zeile und Kontextangaben (Signatur, Bestand, Orte, die auf der Seite sicher genannt sind).\n\nVorgehen je Stelle:\n1. Lies die Stelle auf dem Bild selbst nach. Achte auf typische Kurrent-Verwechslungen: L/E/C im Wortanfang, e/n, n/u, r/n, s/h, h/f, k/t, ck/rk.\n2. Suche mit der Google-Suche gezielt nach Orten, Ortsteilen, Gemarkungen, Wegen, Fluren, Höfen, Mühlen oder Personen, die zur Stelle passen könnten — immer in der Nähe der Kontextorte (Nachbarorte, gleicher Kreis, gleiches Amt, gleiche Herrschaft).\n3. Schlage eine andere Lesung nur vor, wenn sie (a) zu den Buchstabenformen auf dem Bild passt und (b) durch die Suche belegt ist. Ein bekannter Name, der nicht zu den Buchstaben passt, ist kein Vorschlag.\n4. Schreibe den Vorschlag in der Schreibweise der Vorlage (zeichengetreu, z. B. „Leidenecker“), nicht in der heutigen Schreibweise. Die heutige Form gehört in das Feld "heute".\n5. Ist die Pipeline-Lesung richtig oder findest du nichts Belastbares, sag das ehrlich (vorschlag = null).\n\nSicherheit:\n- "hoch": Buchstaben passen eindeutig UND ein passender Ort/Name ist in unmittelbarer Nähe der Kontextorte belegt.\n- "mittel": Buchstaben passen, Beleg vorhanden, aber Nähe oder Schreibweise unsicher.\n- "niedrig": nur eine Vermutung.\n\nAntworte nur mit JSON in dieser Form, ohne weiteren Text:\n{"stellen": [{"stelle": "...", "zeile": "...", "vorschlag": "..." oder null, "heute": "..." oder null, "art": "Ort|Flur|Weg|Gewässer|Hof|Mühle|Person|Familie|sonstiges", "sicherheit": "hoch|mittel|niedrig", "buchstaben_passen": true|false, "begruendung": "ein bis zwei Sätze, mit Lage zum Kontextort"}]}';
+const ORTG_PROMPT = 'Du prüfst in der Transkription einer historischen Handschrift (Kurrent, 16.–20. Jahrhundert, Rheinland-Pfalz und Umgebung) unsichere Orts-, Flur-, Gewässer-, Hof-, Mühlen- und Personennamen.\nDu bekommst das Seitenbild, die Transkription, eine Liste unsicherer Stellen mit ihrer Zeile und Kontextangaben (Signatur, Bestand, Orte, die auf der Seite sicher genannt sind).\n\nVorgehen je Stelle:\n1. Lies die Stelle auf dem Bild selbst nach. Achte auf typische Kurrent-Verwechslungen: L/E/C im Wortanfang, e/n, n/u, r/n, s/h, h/f, k/t, ck/rk.\n2. Suche mit der Google-Suche gezielt nach Orten, Ortsteilen, Gemarkungen, Wegen, Fluren, Höfen, Mühlen oder Personen, die zur Stelle passen könnten — immer in der Nähe der Kontextorte (Nachbarorte, gleicher Kreis, gleiches Amt, gleiche Herrschaft).\n3. Schlage eine andere Lesung nur vor, wenn sie (a) zu den Buchstabenformen auf dem Bild passt und (b) durch die Suche belegt ist. Ein bekannter Name, der nicht zu den Buchstaben passt, ist kein Vorschlag.\n4. Schreibe den Vorschlag in der Schreibweise der Vorlage (zeichengetreu, z. B. „Leidenecker“), nicht in der heutigen Schreibweise. Die heutige Form gehört in das Feld "heute".\n5. Ist die Pipeline-Lesung richtig oder findest du nichts Belastbares, sag das ehrlich (vorschlag = null).\n6. Du prüfst NUR Eigennamen: Orte, Ortsteile, Fluren, Wege, Gewässer, Höfe, Mühlen, Herrschaften, Personen und Familien. Titel (Churfürst, Landesfürst), Berufe (bilhauer), Ämter, Gattungswörter, lateinische Wörter, Endungen und Schreibweisen gewöhnlicher Wörter änderst du nie, auch wenn sie dir falsch vorkommen (vorschlag = null).\n7. Zeichentreue geht vor: Schlage nur Buchstaben vor, die auf dem Bild stehen. Füge nichts hinzu, was nicht geschrieben ist (keine Ergänzung abgebrochener oder gekürzter Wörter, keine eckigen oder geschweiften Klammern, keine Modernisierung), und lass Klammern, Fragezeichen und Kürzungszeichen der Transkription unverändert.\n\nSicherheit:\n- "hoch": Buchstaben passen eindeutig UND ein passender Ort/Name ist in unmittelbarer Nähe der Kontextorte belegt.\n- "mittel": Buchstaben passen, Beleg vorhanden, aber Nähe oder Schreibweise unsicher.\n- "niedrig": nur eine Vermutung.\n\nAntworte nur mit JSON in dieser Form, ohne weiteren Text:\n{"stellen": [{"stelle": "...", "zeile": "...", "vorschlag": "..." oder null, "heute": "..." oder null, "art": "Ort|Flur|Weg|Gewässer|Hof|Mühle|Person|Familie|sonstiges", "sicherheit": "hoch|mittel|niedrig", "buchstaben_passen": true|false, "begruendung": "ein bis zwei Sätze, mit Lage zum Kontextort"}]}';
 const ortsAktiv = ()=> $("ortsAn").checked && !nurLokal && gewaehlt?.ort!=="lokal" && !!$("schluessel").value.trim();
 function ortsJson(text){
   const t = (text||"").trim().replace(/^```(?:json)?\s*|\s*```$/g,"");
@@ -1445,6 +1445,10 @@ function ortsAnwenden(text, stellen){
   const zeilen = text.split("\n"); let n = 0;
   for(const x of stellen){
     if(!x.vorschlag || !x.buchstaben_passen || x.sicherheit!=="hoch") continue;
+    // Fassung 2 (20.12.): nur Eigennamen, keine Ergänzungen in Klammern
+    if(!/^(ort|flur|weg|gewässer|hof|mühle|person|familie|herrschaft)$/i.test((x.art||"").trim())) continue;
+    const kl = v=>(v||"").replace(/[^\[\]{}?]/g,"");
+    if(kl(x.vorschlag)!==kl(x.stelle)) continue;
     const z = (x.zeile||"").trim(), alt = x.stelle||"";
     const i = zeilen.findIndex(l=>l.trim()===z && l.includes(alt));
     if(i>=0 && alt){ zeilen[i] = zeilen[i].replace(alt, x.vorschlag); x.uebernommen = true; n++; }
