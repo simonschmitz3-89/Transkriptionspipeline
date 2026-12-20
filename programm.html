@@ -178,7 +178,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 20.12.2026, 13:19 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 20.12.2026, 13:28 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -703,7 +703,8 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.2.1";
+const WERKZEUG = "Transkriptionspipeline 1.2.2";
+let pvLetzteMarkierung = "";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
 
 const $ = (id)=>document.getElementById(id);
@@ -2150,7 +2151,7 @@ function pvZeige(s){
   img.onload = ()=> pvEinpassen(pvZoom.art);
   img.src = s.vorschau || "";
   if(img.complete && img.naturalWidth) pvEinpassen(pvZoom.art);
-  pvNotizEdit = null; pvAnsicht(pvModus); pvKopfAktualisieren(); pvNotizenZeigen();
+  pvNotizEdit = null; pvLetzteMarkierung = ""; pvAnsicht(pvModus); pvKopfAktualisieren(); pvNotizenZeigen();
 }
 function pvKopfAktualisieren(){
   const s = pvSeite; if(!s) return;
@@ -2857,8 +2858,18 @@ $("pvNotizListe").addEventListener("keydown", e=>{
   if(e.key==="Enter" && (e.ctrlKey||e.metaKey)){ e.preventDefault(); e.stopPropagation(); $("pvNotizListe").querySelector("[data-notiz-ok]")?.click(); }
   else if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); pvNotizEdit = null; pvNotizenZeigen(); }
 });
+// Markierung merken – auch in der Ansicht „Änderungen“ bzw. „Pipeline-Fassung“ (1.2.2: vorher ging nur „Bearbeiten“)
+document.addEventListener("selectionchange", ()=>{
+  const sel = document.getSelection(), t = $("pvText");
+  if(document.activeElement===t){ const x = (t.value||"").slice(t.selectionStart, t.selectionEnd).trim(); if(x) pvLetzteMarkierung = x; return; }
+  if(sel && sel.rangeCount && $("pvDiff").contains(sel.anchorNode)){ const x = sel.toString().trim(); if(x) pvLetzteMarkierung = x; }
+});
 $("pvNotizStelle").addEventListener("click", ()=>{
-  const t = $("pvText"), aus = (t.value||"").slice(t.selectionStart, t.selectionEnd).trim();
+  const t = $("pvText");
+  let aus = $("pvDiff").hidden ? (t.value||"").slice(t.selectionStart, t.selectionEnd).trim() : "";
+  if(!aus){ const sel = document.getSelection(); if(sel && $("pvDiff").contains(sel.anchorNode)) aus = sel.toString().trim(); }
+  if(!aus) aus = pvLetzteMarkierung;
+  pvLetzteMarkierung = "";
   if(!aus){ alert("Bitte zuerst im Text das Wort oder die Buchstaben markieren, um die es geht."); return; }
   notizAnlegen(aus.length>60 ? aus.slice(0,60)+"…" : aus);
 });
