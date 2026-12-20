@@ -163,6 +163,8 @@
   #pv .pv-notiz-eintrag .stelle{font-family:var(--mono,monospace);background:#f3efe7;padding:0 4px;border-radius:3px;white-space:nowrap}
   #pv .pv-notiz-eintrag .wort{flex:1}
   #pv .pv-notiz-eintrag button{font-size:12px;padding:0 6px}
+  #pv .pv-notiz-edit{flex:1;display:flex;flex-direction:column;gap:4px}
+  #pv .pv-notiz-edit textarea{width:100%;min-height:70px;resize:vertical;font:inherit}
   .lernliste{max-height:360px;overflow:auto;margin-top:8px}
   .lernliste td,.lernliste th{padding:3px 8px;font-size:13.5px}
   .lernliste td.mono{font-family:var(--mono)}
@@ -176,7 +178,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 19.12.2026, 17:59 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 20.12.2026, 10:21 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -236,15 +238,25 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 <section class="schritt" id="s1">
   <h2><span class="nr">1</span>Datenschutzabfrage</h2>
   <div class="zeile">
-    <label class="feld"><span>Entstehungszeit der Vorlage bis (Jahr)</span>
-      <input type="number" id="jahr" min="1000" max="2100" placeholder="z. B. 1765"></label>
+    <label class="feld"><span>Laufzeit / Entstehungszeit der Vorlage</span>
+      <input type="text" id="jahr" autocomplete="off" placeholder="z. B. 1765 · 1950–1975 · 1950er · 20. Jh."></label>
+    <span id="jahrErkannt" class="klein" style="align-self:flex-end;padding-bottom:8px"></span>
   </div>
-  <div style="margin-top:10px">
+  <div id="dsAlt" style="margin-top:10px">
     <label class="haken"><input type="checkbox" id="dsPerson"> Enthält personenbezogene Daten lebender oder möglicherweise lebender Personen</label>
     <label class="haken"><input type="checkbox" id="dsKritis"> Betrifft kritische Infrastruktur</label>
     <label class="haken"><input type="checkbox" id="dsUrh"> Enthält urheberrechtlich geschützte Werke</label>
   </div>
-  <div id="dsErgebnis" class="hinweis info">Bitte das Jahr eintragen.</div>
+  <div id="dsNeu" style="margin-top:10px" hidden>
+    <p class="klein" style="max-width:900px;margin:0 0 4px">Die Vorlage reicht über 1870 hinaus. Standard ist deshalb <strong>nur lokale Verarbeitung</strong>.
+      Cloud-Modelle werden nur freigegeben, wenn du nach eigener Prüfung alle drei Punkte bestätigst. Die Bestätigung wird mit Kürzel und Zeit im Laufprotokoll und im Prüfbericht vermerkt.</p>
+    <label class="haken"><input type="checkbox" id="dsOkPerson"> Enthält <strong>keine</strong> personenbezogenen Daten lebender oder möglicherweise lebender Personen</label>
+    <label class="haken"><input type="checkbox" id="dsOkKritis"> Betrifft <strong>keine</strong> kritische Infrastruktur</label>
+    <label class="haken"><input type="checkbox" id="dsOkUrh"> Enthält <strong>keine</strong> urheberrechtlich geschützten Werke, deren Verarbeitung nicht erlaubt ist</label>
+    <label class="feld" style="margin-top:6px"><span>Geprüft und bestätigt von (Kürzel)</span>
+      <input type="text" id="dsWer" autocomplete="off" style="width:120px" placeholder="z. B. Sz"></label>
+  </div>
+  <div id="dsErgebnis" class="hinweis info">Bitte die Laufzeit eintragen.</div>
 </section>
 
 <!-- 2 Vorlage -->
@@ -254,7 +266,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
     <label class="feld"><span>Signatur / Bezeichnung (für die Ausgabedatei)</span>
       <input type="text" id="signatur" placeholder="z. B. LHAKO Best. 1C Nr. 10625"></label>
     <label class="feld"><span>Jahrhundert</span>
-      <select id="jh"><option>16. Jh.</option><option>17. Jh.</option><option selected>18. Jh.</option><option>19. Jh.</option></select></label>
+      <select id="jh"><option>16. Jh.</option><option>17. Jh.</option><option selected>18. Jh.</option><option>19. Jh.</option><option>20. Jh.</option></select></label>
     <label class="feld"><span>Abkürzungen</span>
       <select id="modus"><option value="buchstabenbestand">wie auf dem Blatt stehen lassen</option>
         <option value="aufloesen">auflösen, Ergänzungen in { }</option></select></label>
@@ -671,33 +683,78 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.1.1";
+const WERKZEUG = "Transkriptionspipeline 1.2.0";
+let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
+
 const $ = (id)=>document.getElementById(id);
 
 /* ===== Schritt 1: Datenschutz ===== */
+// Laufzeit als Jahr, Zeitraum, Jahrzehnt oder Jahrhundert (Simon 20.12.2026). Maßgeblich ist das Endjahr.
+function parseLaufzeit(roh){
+  let s = (roh||"").trim().replace(/\s+/g," ").replace(/^(ca\.?|um|etwa)\s*/i,"");
+  if(!s) return null;
+  const gut = (von,bis)=> (von>=1000 && bis<=2100 && von<=bis) ? {von,bis} : null;
+  let m = s.match(/^(\d{1,2})\.?\s*(?:(?:[\/–—-]|bis)\s*(\d{1,2})\.?\s*)?(?:jh\.?|jhd\.?|jahrh(?:undert|\.)?)$/i);
+  if(m){ const a=+m[1], b=+(m[2]||m[1]); return gut((a-1)*100+1, b*100); }
+  m = s.match(/^([12])\.\s*h(?:ä|ae)lfte\s*(?:des\s*)?(\d{1,2})\.?\s*(?:jh\.?|jhd\.?|jahrh(?:undert|\.)?)$/i);
+  if(m){ const b=(+m[2]-1)*100; return m[1]==="1" ? gut(b+1, b+50) : gut(b+51, b+100); }
+  m = s.match(/^(\d{3}0)er(?:\s*|-)(?:jahre?)?$/i);
+  if(m){ const a=+m[1]; return gut(a, a+9); }
+  m = s.match(/^(\d{4})\s*(?:[\/–—-]|bis)\s*(\d{2}|\d{4})$/i);
+  if(m){ const a=+m[1]; let b=+m[2]; if(m[2].length===2) b = Math.floor(a/100)*100 + b; return gut(a, b); }
+  m = s.match(/^(\d{4})$/);
+  if(m) return gut(+m[1], +m[1]);
+  return null;
+}
+let dsFreigabe = null;   // Selbsterklärung für Vorlagen nach 1870
 function pruefeDatenschutz(){
-  const j = parseInt($("jahr").value,10);
+  const roh = $("jahr").value.trim(), z = parseLaufzeit(roh);
   const box = $("dsErgebnis");
-  const flags = [["dsPerson","personenbezogene Daten"],["dsKritis","kritische Infrastruktur"],["dsUrh","urheberrechtlich geschützte Werke"]]
-                .filter(([id])=>$(id).checked).map(([,t])=>t);
-  if(!j){ box.className="hinweis info"; box.textContent="Bitte das Jahr eintragen."; sperre(true); return; }
+  dsFreigabe = null;
+  if(!z){
+    $("jahrErkannt").textContent = "";
+    $("dsAlt").hidden = false; $("dsNeu").hidden = true;
+    box.className = "hinweis " + (roh ? "stop" : "info");
+    box.innerHTML = roh ? `Laufzeit nicht erkannt. Möglich sind z. B. <code>1765</code>, <code>1950–1975</code>, <code>1950er</code>, <code>20. Jh.</code> oder <code>19./20. Jh.</code>`
+                        : "Bitte die Laufzeit eintragen.";
+    sperre(true); return;
+  }
+  $("jahrErkannt").textContent = `erkannt: ${z.von===z.bis ? z.bis : z.von+"–"+z.bis} · maßgeblich ${z.bis}`;
+  const spaet = z.bis > GRENZJAHR;
+  $("dsAlt").hidden = spaet; $("dsNeu").hidden = !spaet;
   const gruende = [];
-  if(j > GRENZJAHR) gruende.push(`Entstehung nach ${GRENZJAHR}`);
-  gruende.push(...flags);
+  if(!spaet){
+    gruende.push(...[["dsPerson","personenbezogene Daten"],["dsKritis","kritische Infrastruktur"],["dsUrh","urheberrechtlich geschützte Werke"]]
+                     .filter(([id])=>$(id).checked).map(([,t])=>t));
+  } else {
+    const offen = [["dsOkPerson","keine personenbezogenen Daten Lebender"],["dsOkKritis","keine kritische Infrastruktur"],["dsOkUrh","keine geschützten Werke"]]
+                    .filter(([id])=>!$(id).checked).map(([,t])=>t);
+    const wer = $("dsWer").value.trim();
+    if(offen.length || !wer){
+      gruende.push(`Entstehung nach ${GRENZJAHR}`);
+      if(offen.length<3) gruende.push(offen.length ? `noch nicht bestätigt: ${offen.join(", ")}` : "Kürzel fehlt");
+    } else {
+      dsFreigabe = {von:wer, zeit:new Date().toISOString(), text:"Selbsterklärung: keine personenbezogenen Daten Lebender, keine kritische Infrastruktur, keine geschützten Werke"};
+    }
+  }
   nurLokal = gruende.length > 0;
   if(nurLokal){
     box.className="hinweis stop";
-    box.innerHTML = `<strong>Nur lokale Verarbeitung.</strong> Grund: ${gruende.join(", ")}. Cloud-Modelle und Cloud-Nachkorrektur sind gesperrt; die Scans dürfen den Rechner nicht verlassen.`;
+    box.innerHTML = `<strong>Nur lokale Verarbeitung.</strong> Grund: ${esc(gruende.join("; "))}. Cloud-Modelle und Cloud-Nachkorrektur sind gesperrt; die Scans dürfen den Rechner nicht verlassen.`;
+  } else if(dsFreigabe){
+    box.className="hinweis gut";
+    box.innerHTML = `<strong>Cloud-Verarbeitung zulässig (Selbsterklärung).</strong> Laufzeit ${esc(roh)} reicht über ${GRENZJAHR} hinaus; bestätigt von ${esc(dsFreigabe.von)}. Wird im Laufprotokoll vermerkt.`;
   } else {
     box.className="hinweis gut";
-    box.innerHTML = `<strong>Cloud-Verarbeitung zulässig.</strong> Vorlage bis ${j}, keine Schutzgründe angegeben.`;
+    box.innerHTML = `<strong>Cloud-Verarbeitung zulässig.</strong> Laufzeit ${esc(roh)}, keine Schutzgründe angegeben.`;
   }
-  $("jh").value = j<1600?"16. Jh.": j<1700?"17. Jh.": j<1800?"18. Jh.":"19. Jh.";
+  const j = z.bis;
+  $("jh").value = j<=1600?"16. Jh.": j<=1700?"17. Jh.": j<=1800?"18. Jh.": j<=1900?"19. Jh.":"20. Jh.";
   sperre(false);
   zeigeModelle(); zeigeKorrektoren();
 }
 function sperre(an){ ["s2","s3","s4"].forEach(s=>$(s).classList.toggle("gesperrt",an)); aktualisiere(); }
-["jahr","dsPerson","dsKritis","dsUrh"].forEach(id=>$(id).addEventListener("input",pruefeDatenschutz));
+["jahr","dsPerson","dsKritis","dsUrh","dsOkPerson","dsOkKritis","dsOkUrh","dsWer"].forEach(id=>$(id).addEventListener("input",pruefeDatenschutz));
 
 /* ===== Hilfen Kosten ===== */
 function geld(x){ return x.toLocaleString("de-DE",{minimumFractionDigits:3,maximumFractionDigits:3}); }
@@ -1388,8 +1445,14 @@ async function lauf(){
   const zw=(n)=>String(n).padStart(2,"0");
   if(!auftrag) auftrag = {id:`LM-${jetzt.getFullYear()}${zw(jetzt.getMonth()+1)}${zw(jetzt.getDate())}-${zw(jetzt.getHours())}${zw(jetzt.getMinutes())}`, beginn:jetzt.toISOString(), dauer_s:0, geschaetzt:0, laeufe:0};
   auftrag.geschaetzt += voranschlag ? voranschlag.summe : 0; auftrag.laeufe++;
-  auftrag.datenschutz = nurLokal ? "nur lokal" : "Cloud zulässig";
-  auftrag.jahr = $("jahr").value; auftrag.schutz = ["dsPerson","dsKritis","dsUrh"].filter(id=>$(id).checked).map(id=>({dsPerson:"Personenbezug",dsKritis:"KRITIS",dsUrh:"Urheberrecht"})[id]).join(", ");
+  const lz = parseLaufzeit($("jahr").value);
+  auftrag.laufzeit = $("jahr").value.trim();
+  auftrag.jahr = lz ? String(lz.bis) : auftrag.laufzeit;
+  auftrag.datenschutz = nurLokal ? "nur lokal" : (dsFreigabe ? "Cloud zulässig (Selbsterklärung)" : "Cloud zulässig");
+  auftrag.schutz = dsFreigabe ? `${dsFreigabe.text}; bestätigt von ${dsFreigabe.von} am ${new Date(dsFreigabe.zeit).toLocaleString("de-DE")}`
+    : lz && lz.bis > GRENZJAHR ? `Entstehung nach ${GRENZJAHR}`
+    : ["dsPerson","dsKritis","dsUrh"].filter(id=>$(id).checked).map(id=>({dsPerson:"Personenbezug",dsKritis:"KRITIS",dsUrh:"Urheberrecht"})[id]).join(", ");
+  if(dsFreigabe) auftrag.selbsterklaerung = dsFreigabe;
   const tLauf = performance.now();
   lernStand = lernBlockBauen();
   auftrag.lernkartei = {eintraege:lernStand.eintraege, tokens:lernStand.tokens, regel:lernStand.version||null, weggelassen:lernStand.weg};
@@ -1821,7 +1884,7 @@ function berichtText(){
   const L = [];
   L.push("PRÜFBERICHT ZUR KI-TRANSKRIPTION", "=".repeat(60), ...kennzeichnung(), "");
   L.push("AUFTRAG", `Auftrags-ID: ${w.auftrag_id}`, `Zeitraum: ${auftrag?.beginn?new Date(auftrag.beginn).toLocaleString("de-DE"):"—"} bis ${auftrag?.ende?new Date(auftrag.ende).toLocaleString("de-DE"):"—"}`,
-    `Datenschutz: ${w.datenschutz}${w.schutzgruende?` (${w.schutzgruende})`:""}, Vorlage bis ${w.jahr_bis||"?"}`, `Zugang: ${w.zugang}`, "");
+    `Datenschutz: ${w.datenschutz}${w.schutzgruende?` (${w.schutzgruende})`:""}, Laufzeit ${auftrag?.laufzeit||"?"} (maßgeblich ${w.jahr_bis||"?"})`, `Zugang: ${w.zugang}`, "");
   L.push("UMFANG", `Vorlage: ${w.seiten_vorlage} Seiten/Bilder · Auswahl: ${w.seitenauswahl}`, `Seiten im Auftrag: ${w.seiten_gesamt} · transkribiert: ${w.seiten_fertig} · mit Fehler: ${w.seiten_fehler} · nicht bearbeitet: ${w.seiten_offen}`);
   const nicht = seiten.filter(s=>s.status!=="fertig");
   if(nicht.length){ L.push("Nicht transkribierte Seiten:"); nicht.forEach(s=>L.push(`  - Seite ${s.nr} (${s.name}): ${s.fehler||s.status}`)); }
@@ -2010,7 +2073,7 @@ function pvZeige(s){
   img.onload = ()=> pvEinpassen(pvZoom.art);
   img.src = s.vorschau || "";
   if(img.complete && img.naturalWidth) pvEinpassen(pvZoom.art);
-  pvAnsicht(pvModus); pvKopfAktualisieren(); pvNotizenZeigen();
+  pvNotizEdit = null; pvAnsicht(pvModus); pvKopfAktualisieren(); pvNotizenZeigen();
 }
 function pvKopfAktualisieren(){
   const s = pvSeite; if(!s) return;
@@ -2620,8 +2683,15 @@ function pvNotizenZeigen(){
   if(!n.length) $("pvNotizBereich").open = false;
   $("pvNotizListe").innerHTML = n.map((x,i)=>
     `<div class="pv-notiz-eintrag"><span class="stelle">${x.stelle ? esc(x.stelle) : "Seite"}</span>`+
-    `<span class="wort"><b>${esc(x.art)}:</b> ${esc(x.text)} <span class="klein">(${esc(x.von)}, ${new Date(x.zeit).toLocaleString("de-DE")})</span></span>`+
+    (pvNotizEdit===i
+      ? `<span class="pv-notiz-edit"><select data-notiz-art>${[...new Set([...NOTIZ_ARTEN, x.art])].map(a=>`<option${a===x.art?" selected":""}>${esc(a)}</option>`).join("")}</select>`+
+        `<textarea data-notiz-feld>${esc(x.text)}</textarea>`+
+        `<span><button class="knopfklein" data-notiz-ok="${i}">Speichern</button> <button class="zweit knopfklein" data-notiz-abbr>Abbrechen</button></span></span>`
+      : `<span class="wort"><b>${esc(x.art)}:</b> ${esc(x.text)} <span class="klein">(${esc(x.von)}, ${new Date(x.zeit).toLocaleString("de-DE")}`+
+        `${x.geaendert?`; geändert ${x.geaendert_von?esc(x.geaendert_von)+", ":""}${new Date(x.geaendert).toLocaleString("de-DE")}`:""})</span></span>`+
+        `<button class="zweit" data-notiz-edit="${i}" title="Notiz bearbeiten">✎</button>`)+
     `<button class="zweit" data-notiz-weg="${i}" title="Notiz löschen">×</button></div>`).join("");
+  if(pvNotizEdit!==null){ const f=$("pvNotizListe").querySelector("[data-notiz-feld]"); if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); } }
 }
 function notizAnlegen(stelle){
   const s = pvSeite; if(!s) return;
@@ -2633,6 +2703,11 @@ function notizAnlegen(stelle){
                                       stelle: stelle || undefined, text:text.trim()});
   $("pvNotizBereich").open = true; pvNotizenZeigen(); sichernBald();
 }
+$("pvNotizListe").addEventListener("keydown", e=>{
+  if(!e.target.matches("[data-notiz-feld]")) return;
+  if(e.key==="Enter" && (e.ctrlKey||e.metaKey)){ e.preventDefault(); e.stopPropagation(); $("pvNotizListe").querySelector("[data-notiz-ok]")?.click(); }
+  else if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); pvNotizEdit = null; pvNotizenZeigen(); }
+});
 $("pvNotizStelle").addEventListener("click", ()=>{
   const t = $("pvText"), aus = (t.value||"").slice(t.selectionStart, t.selectionEnd).trim();
   if(!aus){ alert("Bitte zuerst im Text das Wort oder die Buchstaben markieren, um die es geht."); return; }
@@ -2640,8 +2715,24 @@ $("pvNotizStelle").addEventListener("click", ()=>{
 });
 $("pvNotizSeite").addEventListener("click", ()=> notizAnlegen(""));
 $("pvNotizListe").addEventListener("click", e=>{
+  const ed = e.target.closest("[data-notiz-edit]");
+  if(ed){ pvNotizEdit = +ed.dataset.notizEdit; pvNotizenZeigen(); return; }
+  if(e.target.closest("[data-notiz-abbr]")){ pvNotizEdit = null; pvNotizenZeigen(); return; }
+  const ok = e.target.closest("[data-notiz-ok]");
+  if(ok && pvSeite?.notizen){
+    const x = pvSeite.notizen[+ok.dataset.notizOk], neu = $("pvNotizListe").querySelector("[data-notiz-feld]").value.trim();
+    const art = $("pvNotizListe").querySelector("[data-notiz-art]").value;
+    if(!neu){ alert("Die Notiz ist leer. Zum Entfernen bitte × verwenden."); return; }
+    if(x && (neu!==x.text || art!==x.art)){
+      if(!x.urfassung) x.urfassung = {text:x.text, art:x.art};   // erste Fassung bleibt nachvollziehbar
+      x.text = neu; x.art = art; x.geaendert = new Date().toISOString(); x.geaendert_von = bearbeiter();
+      sichernBald();
+    }
+    pvNotizEdit = null; pvNotizenZeigen(); return;
+  }
   const b = e.target.closest("[data-notiz-weg]"); if(!b || !pvSeite?.notizen) return;
   if(!confirm("Diese Notiz löschen?")) return;
+  pvNotizEdit = null;
   pvSeite.notizen.splice(+b.dataset.notizWeg, 1);
   if(!pvSeite.notizen.length) delete pvSeite.notizen;
   pvNotizenZeigen(); sichernBald();

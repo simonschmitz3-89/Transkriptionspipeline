@@ -12,7 +12,8 @@ Beide Wege führen immer zur neuesten Fassung. Der Prototyp wird laufend weitere
 
 ## Was sie kann
 - PDF, JPEG, PNG oder ganze Ordner per Drag & Drop laden, auf Wunsch nur bestimmte Seiten („1-10“, „1-5, 8“)
-- Datenschutzabfrage vor jedem Auftrag: Vorlagen nach 1870 oder mit Schutzgründen nur lokal (z. B. LM Studio)
+- Datenschutzabfrage vor jedem Auftrag mit Laufzeit als Jahr, Zeitraum, Jahrzehnt oder Jahrhundert („1950–1975“, „1950er“, „20. Jh.“): Vorlagen nach 1870 oder mit Schutzgründen nur lokal (z. B. LM Studio); nach 1870 Cloud nur mit dokumentierter Selbsterklärung (keine Personendaten Lebender, keine kritische Infrastruktur, keine geschützten Werke)
+- Notizen in der Prüfansicht anlegen, bearbeiten (✎, erste Fassung bleibt gespeichert) und löschen
 - Erstlesung mit Gemini über Vertex AI oder die Gemini-API, optionale Nachkorrektur durch ein Modell einer anderen Familie
 - Kostenvoranschlag vor dem Start, Kostenbremse während des Laufs
 - Ergebnis als Word, Text oder JSON mit Herkunftsangaben; KI-Kennzeichnung nach EU-KI-Verordnung
