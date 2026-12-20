@@ -13,6 +13,7 @@ Beide Wege führen immer zur neuesten Fassung. Der Prototyp wird laufend weitere
 ## Was sie kann
 - PDF, JPEG, PNG oder ganze Ordner per Drag & Drop laden, auf Wunsch nur bestimmte Seiten („1-10“, „1-5, 8“)
 - Datenschutzabfrage vor jedem Auftrag mit Laufzeit als Jahr, Zeitraum, Jahrzehnt oder Jahrhundert („1950–1975“, „1950er“, „20. Jh.“): Vorlagen nach 1870 oder mit Schutzgründen nur lokal (z. B. LM Studio); nach 1870 Cloud nur mit dokumentierter Selbsterklärung (keine Personendaten Lebender, keine kritische Infrastruktur, keine geschützten Werke)
+- Kontextprüfung Namen und Orte (Test): Gemini prüft unsichere Orts- und Personennamen am Bild und mit der Google-Suche, Vorschläge als Notiz mit Quelle
 - Notizen in der Prüfansicht anlegen, bearbeiten (✎, erste Fassung bleibt gespeichert) und löschen
 - Erstlesung mit Gemini über Vertex AI oder die Gemini-API, optionale Nachkorrektur durch ein Modell einer anderen Familie
 - Kostenvoranschlag vor dem Start, Kostenbremse während des Laufs

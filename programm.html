@@ -178,7 +178,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 20.12.2026, 10:21 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 20.12.2026, 10:47 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -378,6 +378,21 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
     </details>
   </div>
   <div id="korrekturHinweis" class="hinweis info" style="display:none"></div>
+  <div id="ortsBlock" style="margin-top:12px;border-top:1px solid var(--rand);padding-top:10px">
+    <label class="haken"><input type="checkbox" id="ortsAn"> <span><strong>Kontextprüfung Namen und Orte</strong> (Test, Baustein ORT-G, Entwurf): Nach der Nachkorrektur prüft Gemini 4 Carbon
+      unsichere Orts-, Flur-, Weg-, Hof- und Personennamen am Bild und mit der Google-Suche – mit den Orten der Seite und Ihren Kontextangaben als Anker
+      (Beispiel: „Ecknecker weg“ bei Mastershausen → „Leidenecker weg“, Leideneck 3 km südlich).</span></label>
+    <div class="zeile" style="margin-left:26px">
+      <label class="feld"><span>Kontext (Orte, Amt, Herrschaft)</span>
+        <input type="text" id="ortsKontext" placeholder="z. B. Amt Cochem, Mastershausen" style="min-width:300px"></label>
+      <label class="feld"><span>Ergebnis</span>
+        <select id="ortsModus"><option value="notiz">nur Vorschläge als Notiz in der Prüfansicht</option>
+          <option value="hoch">sichere Treffer übernehmen, übrige als Notiz</option></select></label>
+    </div>
+    <p class="klein" style="margin-left:26px;max-width:900px">Der Text wird ohne Ihre Wahl nicht verändert. Jede übernommene Änderung steht als Notiz „Ortsprüfer“ mit Quelle an der Seite.
+      Zur Suche gehen nur Wörter aus der Transkription, nicht das Bild. Kosten: ca. 1–2 ct je Seite mit Namen; Google-Suchanfragen sind bis 5.000 im Monat frei, danach 14 $ je 1.000.
+      Nur mit Google-Zugang (Schritt 3) und nur für Vorlagen, die in die Cloud dürfen.</p>
+  </div>
 </section>
 
 <!-- 5 Scans + Kostenvoranschlag -->
@@ -1080,12 +1095,13 @@ function aktualisiere(){
   if(voranschlag && !laeuft && voranschlag.schluessel !== auftragsSchluessel()){ voranschlag=null; $("voranschlag").hidden=true; }
   $("start").disabled = laeuft || !voranschlag || (voranschlag.summe>0 && !$("kenntnis").checked);
 }
-function auftragsSchluessel(){ return [$("lernAn").checked,$("lernMax").value,$("lernMinBelege").value,$("lernOhneEigene").checked,$("batch").checked,gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
+function auftragsSchluessel(){ return [$("ortsAn").checked,$("ortsModus").value,$("lernAn").checked,$("lernMax").value,$("lernMinBelege").value,$("lernOhneEigene").checked,$("batch").checked,gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
 
 /* ===== Kostenvoranschlag ===== */
 $("voranschlagBtn").addEventListener("click", erstelleVoranschlag);
 $("kenntnis").addEventListener("change", aktualisiere);
 $("batch").addEventListener("change", aktualisiere);
+["ortsAn","ortsModus"].forEach(id=>$(id).addEventListener("change", aktualisiere));
 function erstelleVoranschlag(){
   const n = seiten.filter(s=>s.status!=="fertig").length;
   const googleKonto = $("dienst").value==="vertex" ? "Google Cloud (Vertex AI)" : "Google AI Studio";
@@ -1095,6 +1111,8 @@ function erstelleVoranschlag(){
                konto: gewaehlt.ort==="lokal" ? "– (Ihr Rechner)" : gewaehlt.ort==="transkribus" ? `Transkribus-Konto: ${TK_CREDITS_JE_BILD} Credits je Bild (≈ ${geld(proSeite(gewaehlt))} $)` : googleKonto});
   if(korrektor.key!=="aus") zeilen.push({posten:"Nachkorrektur", modell:korrektor.name, je:proSeite(korrektor),
                konto: korrektor.anbieter==="anthropic" ? "Anthropic (Guthaben)" : googleKonto});
+  if(ortsAktiv()) zeilen.push({posten:"Kontextprüfung Namen/Orte (Google-Suche)", modell:"Gemini 4 Carbon + Suche", je:0.015,
+               konto: googleKonto + " · Suchanfragen bis 5.000/Monat frei"});
   const lk = lernKostenZeigen();
   if(lk.eintraege && lk.zusatz>0) zeilen.push({posten:`Lernkartei im Prompt (${lk.eintraege} Einträge)`, modell:`≈ ${lk.tokens.toLocaleString("de-DE")} Tokens je Aufruf`,
     je: lk.zusatz*(imBatch && korrektor.key==="aus" ? 0.5 : 1), konto:"wie oben"});
@@ -1222,8 +1240,9 @@ const SICHERHEIT_AUS = ["HARM_CATEGORY_HATE_SPEECH","HARM_CATEGORY_DANGEROUS_CON
 const AUFL_ULTRA = "MEDIA_RESOLUTION_ULTRA_HIGH", AUFL_HOCH = "MEDIA_RESOLUTION_HIGH";
 const ABGELEHNT = ["SAFETY","PROHIBITED_CONTENT","BLOCKLIST","SPII","IMAGE_SAFETY","RECITATION"];
 function abgelehnt(grund){ const e = new Error(`Von Google abgelehnt (${grund||"ohne Begründung"})`); e.blockiert = true; return e; }
-async function google(modellId, stufe, system, bild, text, aufloesung=AUFL_HOCH){
+async function google(modellId, stufe, system, bild, text, aufloesung=AUFL_HOCH, extra=null){
   const body = {
+    ...(extra||{}),
     systemInstruction:{parts:[{text:system}]},
     // Ultra gibt es nur je Bild (Part), nicht in generationConfig — wie pipeline/motoren.py
     contents:[{role:"user",parts:[{inlineData:{mimeType:bild.mime,data:bild.daten}, ...(aufloesung===AUFL_ULTRA ? {mediaResolution:{level:AUFL_ULTRA}} : {})},{text}]}],
@@ -1242,7 +1261,9 @@ async function google(modellId, stufe, system, bild, text, aufloesung=AUFL_HOCH)
   const u = antwort.usageMetadata||{};
   const ausgabe = (k.content?.parts||[]).filter(p=>!p.thought && p.text).map(p=>p.text).join("");
   if(ABGELEHNT.includes(k.finishReason) && !ausgabe.trim()) throw abgelehnt(k.finishReason);
-  return {text:ausgabe, ein:u.promptTokenCount||0, aus:(u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0)};
+  const g = k.groundingMetadata;
+  return {text:ausgabe, ein:u.promptTokenCount||0, aus:(u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0),
+          ...(g ? {suchen:g.webSearchQueries||[], quellen:(g.groundingChunks||[]).map(c=>({titel:c.web?.title||"", url:c.web?.uri||""}))} : {})};
 }
 async function anthropic(k, system, bild, text){
   const r = await mitZeitlimit("https://api.anthropic.com/v1/messages",{method:"POST",
@@ -1405,6 +1426,33 @@ $("tkTest").addEventListener("click", async ()=>{
     (/fetch|NetworkError/i.test(e.message) ? " — Vermittler nicht erreichbar oder Herkunft nicht zugelassen. Adresse prüfen (beginnt mit https://, endet auf .run.app)." +
       (location.protocol==="file:" ? " Hinweis: Der Prototyp ist als Datei geöffnet." : "") : ""); }
 });
+/* ===== Kontextprüfung Namen und Orte mit Google-Suche (Baustein ORT-G, Entwurf 20.12.2026) =====
+   Prompt identisch mit regeln/bausteine/ORT-G_entwurf.md im Werkstatt-Repo (dort pflegen, hier nachziehen). */
+const ORTG_MODELL = "gemini-4-carbon", ORTG_STUFE = "low";
+const ORTG_PROMPT = 'Du prüfst in der Transkription einer historischen Handschrift (Kurrent, 16.–20. Jahrhundert, Rheinland-Pfalz und Umgebung) unsichere Orts-, Flur-, Gewässer-, Hof-, Mühlen- und Personennamen.\nDu bekommst das Seitenbild, die Transkription, eine Liste unsicherer Stellen mit ihrer Zeile und Kontextangaben (Signatur, Bestand, Orte, die auf der Seite sicher genannt sind).\n\nVorgehen je Stelle:\n1. Lies die Stelle auf dem Bild selbst nach. Achte auf typische Kurrent-Verwechslungen: L/E/C im Wortanfang, e/n, n/u, r/n, s/h, h/f, k/t, ck/rk.\n2. Suche mit der Google-Suche gezielt nach Orten, Ortsteilen, Gemarkungen, Wegen, Fluren, Höfen, Mühlen oder Personen, die zur Stelle passen könnten — immer in der Nähe der Kontextorte (Nachbarorte, gleicher Kreis, gleiches Amt, gleiche Herrschaft).\n3. Schlage eine andere Lesung nur vor, wenn sie (a) zu den Buchstabenformen auf dem Bild passt und (b) durch die Suche belegt ist. Ein bekannter Name, der nicht zu den Buchstaben passt, ist kein Vorschlag.\n4. Schreibe den Vorschlag in der Schreibweise der Vorlage (zeichengetreu, z. B. „Leidenecker“), nicht in der heutigen Schreibweise. Die heutige Form gehört in das Feld "heute".\n5. Ist die Pipeline-Lesung richtig oder findest du nichts Belastbares, sag das ehrlich (vorschlag = null).\n\nSicherheit:\n- "hoch": Buchstaben passen eindeutig UND ein passender Ort/Name ist in unmittelbarer Nähe der Kontextorte belegt.\n- "mittel": Buchstaben passen, Beleg vorhanden, aber Nähe oder Schreibweise unsicher.\n- "niedrig": nur eine Vermutung.\n\nAntworte nur mit JSON in dieser Form, ohne weiteren Text:\n{"stellen": [{"stelle": "...", "zeile": "...", "vorschlag": "..." oder null, "heute": "..." oder null, "art": "Ort|Flur|Weg|Gewässer|Hof|Mühle|Person|Familie|sonstiges", "sicherheit": "hoch|mittel|niedrig", "buchstaben_passen": true|false, "begruendung": "ein bis zwei Sätze, mit Lage zum Kontextort"}]}';
+const ortsAktiv = ()=> $("ortsAn").checked && !nurLokal && gewaehlt?.ort!=="lokal" && !!$("schluessel").value.trim();
+function ortsJson(text){
+  const t = (text||"").trim().replace(/^```(?:json)?\s*|\s*```$/g,"");
+  try{ return JSON.parse(t); }catch(e){ const m = t.match(/\{[\s\S]*\}/); if(m) return JSON.parse(m[0]); throw e; }
+}
+function ortsAnwenden(text, stellen){
+  const zeilen = text.split("\n"); let n = 0;
+  for(const x of stellen){
+    if(!x.vorschlag || !x.buchstaben_passen || x.sicherheit!=="hoch") continue;
+    const z = (x.zeile||"").trim(), alt = x.stelle||"";
+    const i = zeilen.findIndex(l=>l.trim()===z && l.includes(alt));
+    if(i>=0 && alt){ zeilen[i] = zeilen[i].replace(alt, x.vorschlag); x.uebernommen = true; n++; }
+  }
+  return [zeilen.join("\n"), n];
+}
+async function ortspruefung(s){
+  const kontext = [$("ortsKontext").value.trim(), $("signatur").value.trim()].filter(Boolean).join("; ");
+  const text = `KONTEXT: ${kontext||"keiner angegeben"}\n\nUNSICHERE STELLEN: Bestimme sie selbst – alle Orts-, Flur-, Weg-, Gewässer-, Hof-, Mühlen- und Personennamen dieser Seite, `+
+    `deren Lesung unsicher ist oder die du nicht belegen kannst (höchstens 10). Sicher erkannte Orte der Seite nutzt du als Anker für die Suche.\n\nTRANSKRIPTION DER SEITE:\n${s.text}`;
+  const bild = gewaehlt?.ort==="transkribus" ? {mime:"image/jpeg", daten:(await tkBild(s)).daten} : {mime:s.mime, daten:s.daten};
+  return google(ORTG_MODELL, ORTG_STUFE, ORTG_PROMPT, bild, text, AUFL_ULTRA, {tools:[{googleSearch:{}}]});
+}
+
 async function nachkorrektur(s){
   const sys = baueKorrekturprompt(s.nr), text = korrekturNutzertext(s.roh);
   if(korrektor.anbieter==="anthropic") return anthropic(korrektor, sys, await bildFuerAnthropic(s), text);
@@ -1516,6 +1564,29 @@ async function lauf(){
           // Lehnt der Korrektor auch im zweiten Versuch ab, bleibt die Erstlesung stehen
           if(!(err.blockiert && runde2)) throw err;
           s.hinweis = "Nachkorrektur abgelehnt — Erstlesung ohne Korrektur übernommen";
+        }
+      }
+      if(ortsAktiv() && !s.ortsGeprueft && s.text.trim()){
+        s.status="korrigiert"; zeigeSeite(s); fortschritt(runde2);
+        try{
+          const e = await mitWiederholung(s,"Ortsprüfer",()=>ortspruefung(s));
+          const [oe,oa] = PREIS["gemini-4"]();
+          s.kosten += (e.ein*oe+e.aus*oa)/1e6;
+          let stellen = [];
+          try{ stellen = ortsJson(e.text).stellen || []; }catch(_){ s.hinweis = [s.hinweis,"Ortsprüfer: Antwort nicht lesbar"].filter(Boolean).join(" · "); }
+          let n = 0;
+          if($("ortsModus").value==="hoch") [s.text, n] = ortsAnwenden(s.text, stellen);
+          const q = (e.quellen||[]).slice(0,3).map(x=>x.titel||x.url).filter(Boolean).join("; ");
+          stellen.filter(x=>x.vorschlag).forEach(x=>{
+            (s.notizen = s.notizen||[]).push({zeit:new Date().toISOString(), von:"Ortsprüfer", art: x.uebernommen ? "Ortsprüfer: übernommen" : "Ortsprüfer: Vorschlag",
+              stelle:x.stelle, text:`${x.uebernommen?"Geändert zu":"Vorschlag"}: ${x.vorschlag}${x.heute?` (heute ${x.heute})`:""} · ${x.art||""} · Sicherheit ${x.sicherheit||"?"}`+
+              `${x.buchstaben_passen?"":" · Buchstaben passen nicht sicher"} · ${x.begruendung||""}${q?` · Quellen: ${q}`:""}`});
+          });
+          s.orte = {stellen, suchen:e.suchen||[], quellen:e.quellen||[], uebernommen:n, modell:ORTG_MODELL};
+          s.ortsGeprueft = true;
+        }catch(err){
+          if(err.abgebrochen) throw err;
+          s.hinweis = [s.hinweis, "Ortsprüfer fehlgeschlagen: "+err.message.slice(0,120)].filter(Boolean).join(" · ");
         }
       }
       s.text = scanKopf(s, s.text);
@@ -1979,6 +2050,7 @@ $("dlJson").addEventListener("click",()=>{
       lernkartei_eintraege: s.lernkartei ?? undefined,
       text:s.text, text_pipeline: s.ausgabe ?? undefined, rohlesung: s.korrigiert ? s.roh : undefined,
       redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined, drehung: s.drehung || undefined,
+      notizen: s.notizen?.length ? s.notizen : undefined, ortspruefung: s.orte || undefined,   // 1.2.0: Notizen fehlten im Bearbeitungsstand
       // Koordinaten (Zeilen/Wörter) von Transkribus mitgeben – bisher nur in der automatischen Sicherung
       transkribus: s.pagexml ? {prozess:s.tkProzess, credits:s.credits, pagexml:s.pagexml, alto:s.alto} : undefined}))};
   speichere(JSON.stringify(daten,null,2),"application/json",dateiname("json"));
@@ -2419,6 +2491,12 @@ function standAnwenden(d, nurOffene){
       modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, sekLesen:x.sekunden_lesen, sekKorr:x.sekunden_korrektur, ersatz:x.erstlesung_ersatz, tkHochSek:x.transkribus_hochladen_s, tkWarteSek:x.transkribus_warten_s, vorfaelle:x.vorfaelle||[], tokens:x.tokens||{}, kosten:(Array.isArray(x.kosten_usd_liste) ? x.kosten_usd_liste.reduce((u,v)=>u+(+v||0),0) : +x.kosten_usd_liste||0),
       fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0,
       pagexml:x.transkribus?.pagexml, alto:x.transkribus?.alto, tkProzess:x.transkribus?.prozess, credits:x.transkribus?.credits});
+    // 1.2.0: Notizen und Ortsprüfung aus dem Stand übernehmen (vorher gingen Notizen beim Laden verloren)
+    if(Array.isArray(x.notizen) && x.notizen.length){
+      const da = new Set((s.notizen||[]).map(n=>n.zeit+"|"+n.text));
+      s.notizen = [...(s.notizen||[]), ...x.notizen.filter(n=>!da.has(n.zeit+"|"+n.text))];
+    }
+    if(x.ortspruefung){ s.orte = x.ortspruefung; s.ortsGeprueft = true; }
     if(s.status!=="fertig"){ s.roh = s.status==="fehler" ? null : s.roh; if(!x.text){ s.roh=null; s.text=""; } }
     // Altbestand (vor 17.12., 16:15): leere Erstlesung + Nachkorrektur = Seite wurde unbemerkt allein vom Korrektor gelesen → nachträglich kennzeichnen
     if(s.status==="fertig" && !s.ersatz && x.rohlesung==="" && x.nachkorrektur && (x.text_pipeline||x.text))
@@ -2497,7 +2575,7 @@ function standDaten(){
     seiten: seiten.filter(s=>s.status==="fertig"||s.status==="fehler").map(s=>({nr:s.nr, datei:s.name, sha256:s.sha256, bildhash:s.bildhash, status:s.status, modell:s.modell, denkstufe:s.stufe,
       nachkorrektur:s.korrektor||null, zeitpunkt:s.zeit, sekunden:s.sek, sekunden_lesen:s.sekLesen, sekunden_korrektur:s.sekKorr, erstlesung_ersatz:s.ersatz||undefined, transkribus_hochladen_s:s.tkHochSek, transkribus_warten_s:s.tkWarteSek, vorfaelle:s.vorfaelle?.length ? s.vorfaelle : undefined, tokens:s.tokens, kosten_usd_liste:s.kosten, fehler:s.fehler||undefined,
       text:s.text, text_pipeline:s.ausgabe, rohlesung:s.korrigiert ? s.roh : undefined, aufloesung:s.aufloesung,
-      redaktionell_geprueft:s.geprueft||undefined, notizen:s.notizen?.length ? s.notizen : undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined, drehung:s.drehung||undefined,
+      redaktionell_geprueft:s.geprueft||undefined, notizen:s.notizen?.length ? s.notizen : undefined, ortspruefung:s.orte||undefined, korrekturprotokoll:s.korrekturen?.length ? s.korrekturen : undefined, drehung:s.drehung||undefined,
       transkribus: s.pagexml ? {prozess:s.tkProzess, credits:s.credits, pagexml:s.pagexml, alto:s.alto} : undefined}))};
 }
 async function sichernJetzt(){
