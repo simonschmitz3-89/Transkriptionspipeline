@@ -231,6 +231,11 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
     <button type="button" id="standDateien" class="zweit">Scans dazu laden: Dateien …</button>
     <button type="button" id="sicherungBtn" class="zweit" hidden></button>
   </div>
+  <div class="zeile" id="sicherungAltZeile" hidden>
+    <label class="feld"><span>Ältere automatische Sicherungen (Verlauf)</span>
+      <select id="sicherungAlt" style="min-width:420px"></select></label>
+    <button type="button" id="sicherungAltBtn" class="zweit">Diese Fassung wiederherstellen</button>
+  </div>
   <input type="file" id="standDatei" accept=".json,application/json" hidden>
   <p id="standInfo" class="klein"></p>
 </section>
@@ -641,7 +646,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.2.0";
+const WERKZEUG = "Transkriptionspipeline 1.2.1";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
 
 const $ = (id)=>document.getElementById(id);
@@ -2476,6 +2481,7 @@ function standLesen(d, quelle){
 $("standLaden").addEventListener("click", ()=>$("standDatei").click());
 $("standDatei").addEventListener("change", async e=>{
   const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  await vorDemLaden("vor Laden von " + f.name);
   try{ standLesen(JSON.parse(await f.text()), f.name); }
   catch(err){ $("standInfo").textContent = "Nicht geladen: " + err.message; }
 });
@@ -2505,6 +2511,70 @@ async function idbSchreiben(d){
   await new Promise((ok,nein)=>{ const t = db.transaction("stand","readwrite"); t.objectStore("stand").put(d,"aktuell");
     t.oncomplete = ok; t.onerror = ()=> nein(t.error); t.onabort = ()=> nein(t.error || new Error("abgebrochen")); });
 }
+/* ===== Sicherungsverlauf (1.2.1, 20.12.2026) =====
+   Neben „aktuell“ werden ältere Fassungen aufgehoben, damit ein Fehler (z. B. verlorene Notizen) noch Tage später
+   behebbar ist: höchstens alle 30 Minuten eine Fassung, die 10 neuesten bleiben, dazu die letzte Fassung jedes der
+   3 vorangegangenen Tage. Vor jedem Laden eines Stands oder einer Sicherung wird der bisherige Stand immer aufgehoben. */
+const VERLAUF_ABSTAND_MIN = 30, VERLAUF_MAX = 10, VERLAUF_TAGE = 3;
+async function idbSchluessel(){
+  const db = await sicherDb();
+  return await new Promise((ok,nein)=>{ const q = db.transaction("stand").objectStore("stand").getAllKeys();
+    q.onsuccess = ()=> ok((q.result||[]).filter(k=>String(k).startsWith("v:")).sort()); q.onerror = ()=> nein(q.error); });
+}
+async function idbGet(k){
+  const db = await sicherDb();
+  return await new Promise((ok,nein)=>{ const q = db.transaction("stand").objectStore("stand").get(k);
+    q.onsuccess = ()=> ok(q.result || null); q.onerror = ()=> nein(q.error); });
+}
+function verlaufBehalten(keys){
+  const neueste = new Set(keys.slice(-VERLAUF_MAX));
+  const heute = new Date().toISOString().slice(0,10), jeTag = {};
+  for(const k of keys){ const tag = k.slice(2,12); if(tag!==heute) jeTag[tag] = k; }   // letzte Fassung je Tag
+  Object.keys(jeTag).sort().slice(-VERLAUF_TAGE).forEach(tag=>neueste.add(jeTag[tag]));
+  return neueste;
+}
+async function verlaufSichern(d, immer=false, grund=""){
+  if(!d || !d.seiten?.length) return;
+  try{
+    const keys = await idbSchluessel();
+    const letzte = keys.length ? Date.parse(keys[keys.length-1].slice(2).split("|")[0]) : 0;
+    if(!immer && Date.now() - letzte < VERLAUF_ABSTAND_MIN*60000) return;
+    const db = await sicherDb();
+    const behalten = verlaufBehalten([...keys, "v:"+new Date().toISOString()+(grund?"|"+grund:"")]);
+    await new Promise((ok,nein)=>{ const t = db.transaction("stand","readwrite"), st = t.objectStore("stand");
+      st.put(d, "v:"+new Date().toISOString()+(grund?"|"+grund:""));
+      keys.filter(k=>!behalten.has(k)).forEach(k=>st.delete(k));
+      t.oncomplete = ok; t.onerror = ()=> nein(t.error); t.onabort = ()=> nein(t.error || new Error("abgebrochen")); });
+    verlaufZeigen();
+  }catch(e){ /* Verlauf ist Zusatz – die normale Sicherung bleibt davon unberührt */ }
+}
+async function verlaufZeigen(){
+  let keys = [];
+  try{ keys = await idbSchluessel(); }catch(e){}
+  $("sicherungAltZeile").hidden = !keys.length;
+  if(!keys.length) return;
+  const opts = [];
+  for(const k of [...keys].reverse()){
+    const d = await idbGet(k).catch(()=>null); if(!d) continue;
+    const notizen = (d.seiten||[]).reduce((n,s)=>n+(s.notizen?.length||0),0);
+    const geprueft = (d.seiten||[]).filter(s=>s.redaktionell_geprueft).length;
+    const [zeit, grund] = k.slice(2).split("|");
+    opts.push(`<option value="${esc(k)}">${new Date(zeit).toLocaleString("de-DE")}${grund?" ("+esc(grund)+")":""} – ${d.seiten.length} Seiten, ${geprueft} geprüft, ${notizen} Notizen</option>`);
+  }
+  $("sicherungAlt").innerHTML = opts.join("");
+}
+async function vorDemLaden(grund){
+  try{ const alt = await idbLesen(); if(alt) await verlaufSichern(alt, true, grund); }catch(e){}
+}
+$("sicherungAltBtn").addEventListener("click", async ()=>{
+  const k = $("sicherungAlt").value; if(!k) return;
+  const d = await idbGet(k).catch(()=>null); if(!d){ $("standInfo").textContent = "Diese Fassung ist nicht mehr vorhanden."; return; }
+  if(seiten.some(s=>s.status==="fertig") && !confirm("Die Seiten im aktuellen Fenster werden durch diese ältere Fassung ersetzt. Der jetzige Stand wird vorher im Verlauf aufgehoben. Fortfahren?")) return;
+  await vorDemLaden("vor Wiederherstellung");
+  if(seiten.some(s=>s.status==="fertig")) seiten = [];
+  try{ standLesen(d, "Sicherungsverlauf " + new Date(k.slice(2).split("|")[0]).toLocaleString("de-DE")); }catch(err){ $("standInfo").textContent = "Nicht geladen: " + err.message; }
+});
+
 async function idbLesen(){
   const db = await sicherDb();
   return await new Promise((ok,nein)=>{ const q = db.transaction("stand").objectStore("stand").get("aktuell");
@@ -2530,7 +2600,7 @@ async function sichernJetzt(){
 }
 async function sichernSchreiben(){
   const d = standDaten();
-  try{ await idbSchreiben(d); try{ localStorage.removeItem(SICHERUNG); }catch(e){} sicherungKnopf(); return; }catch(e){}
+  try{ await idbSchreiben(d); try{ localStorage.removeItem(SICHERUNG); }catch(e){} sicherungKnopf(); verlaufSichern(d); return; }catch(e){}
   // Rückfall, falls IndexedDB nicht verfügbar ist (z. B. privates Fenster): localStorage wie bisher
   try{ localStorage.setItem(SICHERUNG, JSON.stringify(d)); sicherungKnopf(); return; }catch(e){}
   // Browserspeicher (≈ 5 MB) voll: zuerst ohne Wortkästen (ALTO), dann ohne alle Koordinaten sichern — die Texte gehen vor
@@ -2559,10 +2629,11 @@ async function sicherungKnopf(){
 $("sicherungBtn").addEventListener("click", async ()=>{
   const d = await gelesenSicherung(); if(!d) return;
   if(seiten.some(s=>s.status==="fertig") && !confirm("Die Seiten im aktuellen Fenster werden durch die Sicherung ersetzt. Fortfahren?")) return;
+  await vorDemLaden("vor Wiederherstellung");
   if(seiten.some(s=>s.status==="fertig")) seiten = [];
   try{ standLesen(d, "Automatische Sicherung"); }catch(err){ $("standInfo").textContent = "Nicht geladen: " + err.message; }
 });
-sicherungKnopf();
+sicherungKnopf(); verlaufZeigen();
 
 /* ===== Lernkartei (0.9, 6.12.2026) =====
    Ein Eintrag = Pipeline las „falsch“, von Hand korrigiert zu „richtig“. Belege je Seite (Auftrag|Datei → Anzahl),
