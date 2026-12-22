@@ -649,7 +649,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.0";
+const WERKZEUG = "Transkriptionspipeline 1.3.1";
 let pvLetzteMarkierung = "";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
 
@@ -1011,6 +1011,8 @@ async function pdfZuBildern(datei, start, menge, aufnehmen, abgeloest=()=>false)
     if(menge && !menge.has(nr)) continue;   // nicht ausgewählte Seiten gar nicht erst umwandeln
     if(abgeloest()) return start + doc.numPages;
     $("dateiInfo").textContent = `Wandle ${datei.name} um: Seite ${n} von ${doc.numPages} …`;
+    // 1.3.1: Fortschritt auch im Kasten „Frühere Arbeit fortsetzen“ zeigen, sonst wirkt das Zuordnen eines PDFs wie hängengeblieben
+    if(importStand) $("standInfo").textContent = `Wandle ${datei.name} in Bilder um (Seite ${n} von ${doc.numPages}) – danach werden die Seiten dem Bearbeitungsstand zugeordnet. Das kann bei großen PDFs einige Minuten dauern …`;
     const p = await doc.getPage(n), v0 = p.getViewport({scale:1});
     const scale = Math.min(3500/Math.max(v0.width,v0.height), 4);
     const v = p.getViewport({scale}), c=document.createElement("canvas");
