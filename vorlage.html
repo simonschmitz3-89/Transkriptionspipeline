@@ -646,7 +646,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.2.3";
+const WERKZEUG = "Transkriptionspipeline 1.2.4";
 let pvLetzteMarkierung = "";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
 
@@ -1270,7 +1270,11 @@ async function tkAnfrage(pfad, opt={}){
 }
 async function tkBild(s){
   // volle Pixelmaße, damit die Koordinaten auf den Scan passen; nur die JPEG-Qualität wird angepasst
-  const img = await ladeBild(URL.createObjectURL(s.datei));
+  // Bei PDF-Seiten gibt es keine Einzeldatei (s.datei), nur das aus dem PDF erzeugte JPEG (s.vorschau) – dann dieses nehmen
+  const eigeneUrl = s.datei ? URL.createObjectURL(s.datei) : null;
+  if(!eigeneUrl && !s.vorschau) throw new Error("Kein Bild für diese Seite vorhanden");
+  const img = await ladeBild(eigeneUrl || s.vorschau);
+  if(eigeneUrl) URL.revokeObjectURL(eigeneUrl);
   const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
   c.getContext("2d").drawImage(img, 0, 0);
   // Obergrenze 12 MB je Bild: Base64 macht daraus ~16 MB, das kommt sicher durch Vermittler und Leitung
