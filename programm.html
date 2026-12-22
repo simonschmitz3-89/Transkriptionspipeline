@@ -147,6 +147,8 @@
   #pv .pv-ansicht button{font-size:14px;padding:4px 12px}
   #pv textarea,#pv .pv-diff{flex:1;min-height:0;width:100%;font:15px/1.6 var(--mono);padding:10px;border:1px solid var(--linie);
       border-radius:6px;background:#fff;color:var(--tinte);resize:none;overflow:auto;white-space:pre-wrap;margin:0}
+  #pv .pv-uebers-kopf{font:13px/1.4 var(--sans,inherit);color:#6b5a3e;background:#fbf6ea;border:1px solid var(--linie);border-radius:6px;padding:6px 10px;margin-bottom:8px;white-space:normal}
+  #pv .pv-uebers-kopf button{font-size:13px;padding:2px 10px;margin-left:8px}
   #pv .pv-diff ins{background:#d7f0d4;text-decoration:none;color:#1d5a17}
   #pv .pv-diff del{background:#f8d6d2;color:#8a1f14}
   #pv .pv-fuss{font-size:13px;color:var(--blass)}
@@ -178,7 +180,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 22.12.2026, 16:54 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 22.12.2026, 17:05 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -541,6 +543,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
         <button id="pvBearb" class="zweit an">Bearbeiten</button>
         <button id="pvAend" class="zweit">Änderungen</button>
         <button id="pvOrig" class="zweit" title="Unveränderte Ausgabe der Pipeline anzeigen">Pipeline-Fassung</button>
+        <button id="pvUebers" class="zweit" title="Arbeitsübersetzung der Seite ins Deutsche (KI, Google). Nur zum Verstehen – die Transkription bleibt unverändert.">Übersetzung</button>
         <button id="pvUndo" class="zweit" title="Rückgängig (Strg+Z)">↶</button><button id="pvRedo" class="zweit" title="Wiederherstellen (Strg+Y)">↷</button>
         <button id="pvSuche" class="zweit" title="Markiertes Wort (oder das Wort am Cursor) in einem neuen Tab bei Google suchen">🔍 Suchen</button>
         <button id="pvKleiner" class="zweit" title="Schrift der Transkription kleiner">A−</button><button id="pvGroesser" class="zweit" title="Schrift der Transkription größer">A+</button>
@@ -703,7 +706,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.2.4";
+const WERKZEUG = "Transkriptionspipeline 1.3.0";
 let pvLetzteMarkierung = "";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
 
@@ -2064,7 +2067,7 @@ $("dlJson").addEventListener("click",()=>{
       lernkartei_eintraege: s.lernkartei ?? undefined,
       text:s.text, text_pipeline: s.ausgabe ?? undefined, rohlesung: s.korrigiert ? s.roh : undefined,
       redaktionell_geprueft: s.geprueft || undefined, korrekturprotokoll: s.korrekturen?.length ? s.korrekturen : undefined, drehung: s.drehung || undefined,
-      notizen: s.notizen?.length ? s.notizen : undefined, ortspruefung: s.orte || undefined,   // 1.2.0: Notizen fehlten im Bearbeitungsstand
+      notizen: s.notizen?.length ? s.notizen : undefined, ortspruefung: s.orte || undefined, uebersetzung: s.uebersetzung || undefined,   // 1.2.0: Notizen fehlten im Bearbeitungsstand
       // Koordinaten (Zeilen/Wörter) von Transkribus mitgeben – bisher nur in der automatischen Sicherung
       transkribus: s.pagexml ? {prozess:s.tkProzess, credits:s.credits, pagexml:s.pagexml, alto:s.alto} : undefined}))};
   speichere(JSON.stringify(daten,null,2),"application/json",dateiname("json"));
@@ -2175,10 +2178,69 @@ function pvKopfAktualisieren(){
 function pvAnsicht(m){
   if(pvSeite && m!=="bearb"){ pvSeite.text = $("pvText").value; }
   pvModus = m;
-  $("pvBearb").classList.toggle("an", m==="bearb"); $("pvAend").classList.toggle("an", m==="aend"); $("pvOrig").classList.toggle("an", m==="orig");
+  $("pvBearb").classList.toggle("an", m==="bearb"); $("pvAend").classList.toggle("an", m==="aend"); $("pvOrig").classList.toggle("an", m==="orig"); $("pvUebers").classList.toggle("an", m==="uebers");
   $("pvText").hidden = m!=="bearb"; $("pvTextHuelle").style.display = m!=="bearb" ? "none" : "flex"; $("pvDiff").hidden = m==="bearb"; pvZeileZeigen();
   if(m==="aend") $("pvDiff").innerHTML = diffHtml(pvSeite.ausgabe, pvSeite.text) || "";
   if(m==="orig") $("pvDiff").textContent = pvSeite.ausgabe || "";
+  if(m==="uebers") pvUebersZeigen();
+}
+/* ===== 1.3.0: Arbeitsübersetzung in der Prüfansicht (22.12.2026) =====
+   Übersetzt den aktuellen Text der Seite (nur Text, kein Bild) mit Gemini ins Deutsche. Die Übersetzung steht nur in dieser Ansicht
+   und im Bearbeitungsstand (Feld „uebersetzung“); Transkription, Pipeline-Fassung und alle Ausgaben bleiben unberührt. */
+const UEB_MODELL = "gemini-4-carbon", UEB_STUFE = "low";
+const UEB_PROMPT = `Du übersetzt die Transkription einer historischen Archivseite (16.–20. Jh., oft Latein, Frühneuhochdeutsch, Französisch oder gemischt) in heutiges, gut verständliches Deutsch.
+Regeln:
+- Übersetze vollständig und treu, Absatz für Absatz in der Reihenfolge der Vorlage; nichts zusammenfassen, nichts weglassen, nichts ergänzen.
+- Personen- und Ortsnamen, Daten, Zahlen, Beträge und Währungen übernimmst du unverändert in der Schreibung der Vorlage; bei lateinischen Namensformen darfst du die deutsche Form in eckigen Klammern dahinter setzen, wenn sie sicher ist.
+- Abkürzungen löst du für die Übersetzung sinngemäß auf. Unsichere Lesungen der Vorlage ([?], ???, eckige Klammern) übernimmst du sichtbar.
+- Ist eine Stelle mehrdeutig oder die Vorlage dort vermutlich falsch gelesen, übersetze die wahrscheinlichste Bedeutung und setze dahinter [unsicher].
+- Schon deutsche Passagen gibst du in heutigem Deutsch wieder (behutsam modernisiert).
+- Liturgische oder biblische Texte darfst du als solche benennen (z. B. Responsorium, Psalmvers), wenn du sie sicher erkennst – in einer kurzen Anmerkung am Ende, nicht im Text.
+- Gib nur die Übersetzung aus, danach höchstens drei kurze Anmerkungen unter der Überschrift „Anmerkungen:“. Keine Einleitung.`;
+async function googleText(modellId, stufe, system, text){
+  const body = {systemInstruction:{parts:[{text:system}]}, contents:[{role:"user",parts:[{text}]}], safetySettings:SICHERHEIT_AUS,
+    generationConfig:{maxOutputTokens:MAX_TOKENS, ...(stufe ? {thinkingConfig:{thinkingLevel:stufe.toUpperCase()}} : {})}};
+  const r = await mitZeitlimit(googleUrl(modellId),
+    {method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":$("schluessel").value.trim()}, body:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({})), a = Array.isArray(j) ? j[0] : j;
+  if(!r.ok) throw new Error("Google: " + (a.error?.message || `HTTP ${r.status}`));
+  const k = a.candidates?.[0]; if(!k) throw abgelehnt(a.promptFeedback?.blockReason);
+  const u = a.usageMetadata||{};
+  return {text:(k.content?.parts||[]).filter(x=>!x.thought && x.text).map(x=>x.text).join(""), ein:u.promptTokenCount||0, aus:(u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0)};
+}
+let pvUebersLaeuft = null;
+function pvUebersZeigen(meldung){
+  const s = pvSeite, d = $("pvDiff"), u = s?.uebersetzung, jetzt = (s?.text||"").trim();
+  const veraltet = u && u.quelle.trim() !== jetzt;
+  let kopf;
+  if(pvUebersLaeuft===s) kopf = "Übersetze die Seite …";
+  else if(meldung) kopf = esc(meldung);
+  else if(u) kopf = `KI-Arbeitsübersetzung (${esc(u.modell)}, ${new Date(u.zeit).toLocaleString("de-DE")}) – nur zum Verstehen, nicht Teil der Transkription.` +
+       (veraltet ? " <strong>Der Text wurde seitdem geändert.</strong>" : "") + ` <button class="zweit" id="pvUebersNeu">Neu übersetzen</button>`;
+  else kopf = "Noch keine Übersetzung für diese Seite.";
+  d.innerHTML = `<div class="pv-uebers-kopf">${kopf}</div>`;
+  if(u && pvUebersLaeuft!==s){ const p = document.createElement("div"); p.textContent = u.text; d.appendChild(p); }
+  $("pvUebersNeu")?.addEventListener("click", ()=>pvUebersetzen(true));
+}
+async function pvUebersetzen(neu){
+  const s = pvSeite; if(!s) return;
+  s.text = pvModus==="bearb" ? $("pvText").value : s.text;
+  if(s.uebersetzung && !neu && s.uebersetzung.quelle.trim()===s.text.trim()) return pvAnsicht("uebers");
+  pvAnsicht("uebers");
+  if(nurLokal) return pvUebersZeigen("Übersetzung gesperrt: Laut Datenschutzabfrage dürfen die Inhalte dieser Vorlage den Rechner nicht verlassen.");
+  if($("schluessel").value.trim().length<10) return pvUebersZeigen("Für die Übersetzung wird der Google-Schlüssel gebraucht (Abschnitt „Zugang“).");
+  if(!s.text.trim()) return pvUebersZeigen("Die Seite enthält keinen Text.");
+  if(pvUebersLaeuft) return;
+  pvUebersLaeuft = s; pvUebersZeigen();
+  try{
+    const quelle = s.text, e = await googleText(UEB_MODELL, UEB_STUFE, UEB_PROMPT, "TRANSKRIPTION DER SEITE:\n" + quelle);
+    s.uebersetzung = {text:e.text.trim(), quelle, modell:UEB_MODELL, zeit:new Date().toISOString(), tokens:{ein:e.ein, aus:e.aus}};
+    pvUebersLaeuft = null;
+    if(pvSeite===s && pvModus==="uebers") pvUebersZeigen();
+  }catch(err){
+    pvUebersLaeuft = null;
+    if(pvSeite===s && pvModus==="uebers") pvUebersZeigen("Übersetzung fehlgeschlagen: " + err.message);
+  }
 }
 function pvBlaettern(r){
   const liste = pvListe(), pos = liste.indexOf(pvSeite), ziel = liste[pos+r];
@@ -2319,6 +2381,7 @@ $("pvText").addEventListener("blur", ()=>{ if(!pvSeite) return; pvSeite.text = $
 $("pvBearb").addEventListener("click", ()=>pvAnsicht("bearb"));
 $("pvAend").addEventListener("click", ()=>pvAnsicht("aend"));
 $("pvOrig").addEventListener("click", ()=>pvAnsicht("orig"));
+$("pvUebers").addEventListener("click", ()=>pvUebersetzen(false));
 $("pvReset").addEventListener("click", ()=>{
   if(pvSeite.text===pvSeite.ausgabe) return;
   if(!confirm("Alle eigenen Änderungen dieser Seite verwerfen und die Pipeline-Fassung wiederherstellen? Das Protokoll vermerkt die Zurücksetzung.")) return;
@@ -2511,6 +2574,7 @@ function standAnwenden(d, nurOffene){
       s.notizen = [...(s.notizen||[]), ...x.notizen.filter(n=>!da.has(n.zeit+"|"+n.text))];
     }
     if(x.ortspruefung){ s.orte = x.ortspruefung; s.ortsGeprueft = true; }
+    if(x.uebersetzung) s.uebersetzung = x.uebersetzung;
     if(s.status!=="fertig"){ s.roh = s.status==="fehler" ? null : s.roh; if(!x.text){ s.roh=null; s.text=""; } }
     // Altbestand (vor 17.12., 16:15): leere Erstlesung + Nachkorrektur = Seite wurde unbemerkt allein vom Korrektor gelesen → nachträglich kennzeichnen
     if(s.status==="fertig" && !s.ersatz && x.rohlesung==="" && x.nachkorrektur && (x.text_pipeline||x.text))
