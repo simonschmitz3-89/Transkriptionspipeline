@@ -175,6 +175,11 @@
 .augeHuelle input{flex:1}
 button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid currentColor;opacity:.55;cursor:pointer;font-size:15px}
 #pvText{caret-color:#1f6b3a}
+/* 1.3.3 (25.12.2026): Zeilennummern in der Prüfansicht – Zitierweise „S. 7 Z. 35“ */
+#pv textarea#pvText,#pv .pv-diff.nummern{padding-left:44px}
+#pvNummern{position:absolute;left:1px;top:0;width:38px;bottom:0;overflow:hidden;pointer-events:none;z-index:1;user-select:none}
+#pvNummern span,.pv-diff .zn{position:absolute;left:0;width:34px;text-align:right;color:#b3a78f;font:11px/1 var(--mono);user-select:none;pointer-events:none;-webkit-user-select:none}
+#pv .pv-diff.nummern{position:relative}
 #pvZeile{position:absolute;left:1px;right:1px;z-index:2;pointer-events:none;background:rgba(31,107,58,.09);border-left:3px solid #1f6b3a;border-radius:2px;display:none;transition:top .08s ease-out}
 </style>
 </head>
@@ -552,6 +557,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
       </div>
       <div id="pvTextHuelle" style="position:relative;flex:1;min-height:0;display:flex;flex-direction:column">
       <div id="pvZeile" aria-hidden="true"></div>
+      <div id="pvNummern" aria-hidden="true"></div>
       <textarea id="pvText" spellcheck="false" aria-label="Transkription bearbeiten"></textarea>
       </div>
       <div class="pv-diff" id="pvDiff" hidden></div>
@@ -649,7 +655,8 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.2";   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
+const WERKZEUG = "Transkriptionspipeline 1.3.3";   // 1.3.3 (25.12.): Zeilennummern in der Prüfansicht
+//   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 let pvLetzteMarkierung = "";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
 
@@ -2128,6 +2135,8 @@ function pvAnsicht(m){
   if(m==="aend") $("pvDiff").innerHTML = diffHtml(pvSeite.ausgabe, pvSeite.text) || "";
   if(m==="orig") $("pvDiff").textContent = pvSeite.ausgabe || "";
   if(m==="uebers") pvUebersZeigen();
+  $("pvDiff").classList.toggle("nummern", m==="aend" || m==="orig");
+  setTimeout(pvNummernZeigen, 0);
 }
 /* ===== 1.3.0: Arbeitsübersetzung in der Prüfansicht (22.12.2026) =====
    Übersetzt den aktuellen Text der Seite (nur Text, kein Bild) mit Gemini ins Deutsche. Die Übersetzung steht nur in dieser Ansicht
@@ -2400,6 +2409,7 @@ function pvSchrift(px){
   ["pvText","pvDiff"].forEach(id=>{ $(id).style.fontSize = px+"px"; $(id).style.lineHeight = "1.55"; });
   try{ localStorage.setItem(SCHRIFT_SPEICHER, String(px)); }catch(e){}
   if(typeof pvZeileZeigen==="function") setTimeout(pvZeileZeigen, 0);
+  if(typeof pvNummernZeigen==="function") setTimeout(pvNummernZeigen, 0);
   return px;
 }
 let pvPx = pvSchrift(parseInt((()=>{ try{ return localStorage.getItem(SCHRIFT_SPEICHER); }catch(e){ return null; } })()) || 17);
@@ -2428,6 +2438,67 @@ function pvZeileZeigen(){
   z.style.display = sichtbar ? "block" : "none";
   z.style.top = top + "px"; z.style.height = h + "px";
 }
+/* 1.3.3 (25.12.2026): Zeilennummern links am Zeilenanfang (Bearbeiten, Änderungen, Pipeline-Fassung).
+   Gezählt werden die Zeilen der Vorlage (Zeilenumbrüche im Text); umbrochene lange Zeilen behalten eine Nummer.
+   In „Änderungen“ zählen die Zeilen der korrigierten Fassung (gelöschte Umbrüche nicht). Nummern sind nicht markierbar. */
+let pvNummernTops = [];
+function pvNummernTextarea(){
+  const t = $("pvText"), box = $("pvNummern");
+  if(t.hidden){ box.innerHTML = ""; return; }
+  const st = getComputedStyle(t);
+  ["fontFamily","fontSize","fontWeight","lineHeight","letterSpacing","paddingTop","paddingLeft","paddingRight","borderLeftWidth","borderRightWidth","boxSizing","tabSize"]
+    .forEach(k=>pvSpiegel.style[k]=st[k]);
+  pvSpiegel.style.width = t.clientWidth + "px";
+  pvSpiegel.textContent = "";
+  const zeilen = (t.value||"").split("\n");
+  zeilen.forEach((z,i)=>{ const sp = document.createElement("span"); sp.textContent = z || "\u200b"; pvSpiegel.appendChild(sp); if(i<zeilen.length-1) pvSpiegel.appendChild(document.createTextNode("\n")); });
+  const sr = pvSpiegel.getBoundingClientRect();
+  pvNummernTops = [...pvSpiegel.children].map(sp=>{ const q = sp.getClientRects()[0] || sp.getBoundingClientRect(); return q.top - sr.top + (q.height-11)/2; });
+  box.style.top = t.offsetTop + "px"; box.style.height = t.clientHeight + "px";
+  const bt = parseFloat(st.borderTopWidth)||0;
+  box.innerHTML = pvNummernTops.map((top,i)=>`<span style="top:${(top + bt).toFixed(1)}px">${i+1}</span>`).join("");
+  pvNummernScroll();
+}
+function pvNummernScroll(){
+  const t = $("pvText"), box = $("pvNummern");
+  [...box.children].forEach((sp,i)=>{ sp.style.transform = `translateY(${-t.scrollTop}px)`; });
+}
+function pvNummernDiv(){
+  const d = $("pvDiff");
+  d.querySelectorAll(".zn").forEach(x=>x.remove());
+  if(d.hidden || !d.classList.contains("nummern")) return;
+  const st = getComputedStyle(d), lh = parseFloat(st.lineHeight) || parseFloat(st.fontSize)*1.55;
+  const dr = d.getBoundingClientRect(), basisTop = dr.top - d.scrollTop + d.clientTop;
+  const marken = [];   // Positionen der Zeilenanfänge: Textknoten + Offset
+  const walker = document.createTreeWalker(d, NodeFilter.SHOW_TEXT);
+  let erste = true, n;
+  while((n = walker.nextNode())){
+    const inDel = !!n.parentElement.closest("del");
+    const t = n.nodeValue;
+    if(erste && t.length){ marken.push([n,0]); erste = false; }
+    if(inDel) continue;
+    for(let i = t.indexOf("\n"); i >= 0; i = t.indexOf("\n", i+1)) marken.push([n, i+1]);
+  }
+  const r = document.createRange(), frag = document.createDocumentFragment();
+  marken.forEach(([node, off], i)=>{
+    let top;
+    try{
+      if(off < node.nodeValue.length){ r.setStart(node, off); r.setEnd(node, off+1); }
+      else { r.setStart(node, Math.max(0, off-1)); r.setEnd(node, off); }
+      const rects = r.getClientRects(), q = rects[rects.length-1] || r.getBoundingClientRect();
+      top = off < node.nodeValue.length ? q.top - basisTop + (q.height-11)/2 : q.bottom - basisTop + (lh-11)/2;
+    }catch(e){ return; }
+    const sp = document.createElement("span"); sp.className = "zn"; sp.setAttribute("aria-hidden","true");
+    sp.style.top = top.toFixed(1) + "px"; sp.textContent = i+1;
+    frag.appendChild(sp);
+  });
+  d.appendChild(frag);
+}
+function pvNummernZeigen(){ pvNummernTextarea(); pvNummernDiv(); }
+["input","keyup","paste","cut"].forEach(e=>$("pvText").addEventListener(e, ()=>{ clearTimeout(pvNummernZeigen.t); pvNummernZeigen.t = setTimeout(pvNummernTextarea, 60); }));
+$("pvText").addEventListener("scroll", pvNummernScroll);
+window.addEventListener("resize", ()=>{ clearTimeout(pvNummernZeigen.r); pvNummernZeigen.r = setTimeout(pvNummernZeigen, 100); });
+if(window.ResizeObserver) new ResizeObserver(()=>{ clearTimeout(pvNummernZeigen.r); pvNummernZeigen.r = setTimeout(pvNummernZeigen, 100); }).observe($("pvText"));
 ["input","click","keyup","select","scroll","focus","blur"].forEach(e=>$("pvText").addEventListener(e, pvZeileZeigen));
 document.addEventListener("selectionchange", ()=>{ if(document.activeElement===$("pvText")) pvZeileZeigen(); });
 window.addEventListener("resize", pvZeileZeigen);
