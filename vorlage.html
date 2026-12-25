@@ -678,7 +678,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.6";   // 1.3.6 (25.12.): Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
+const WERKZEUG = "Transkriptionspipeline 1.3.7";   // 1.3.7 (25.12.): Scan-Markierung als Zeilenband (Grundlinie) + Leseregeln 1.3 (ij → y) · 1.3.6: Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
 //   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 let pvLetzteMarkierung = "";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
@@ -2570,15 +2570,25 @@ function tkZeilen(s){
   try{
     const d = new DOMParser().parseFromString(s.pagexml, "application/xml"), ns = (el,n)=>[...el.getElementsByTagNameNS("*",n)];
     const page = ns(d,"Page")[0], iw = +page.getAttribute("imageWidth")||0, ih = +page.getAttribute("imageHeight")||0;
-    const zeilen = ns(d,"TextLine").map(l=>{
-      const c = [...l.children].find(x=>x.localName==="Coords"), te = [...l.children].find(x=>x.localName==="TextEquiv");
-      const u = te ? [...te.children].find(x=>x.localName==="Unicode") : null;
-      const pts = (c?.getAttribute("points")||"").trim().split(/\s+/).map(p=>p.split(",").map(Number)).filter(p=>p.length===2 && !isNaN(p[0]));
-      if(!pts.length) return null;
-      const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
-      return {text:(u?.textContent||"").trim(), x:Math.min(...xs), y:Math.min(...ys), w:Math.max(...xs)-Math.min(...xs), h:Math.max(...ys)-Math.min(...ys)};
-    }).filter(Boolean);
-    return s._tkZ = {xml:s.pagexml, iw, ih, zeilen, zuordnung:null, fuerText:null};
+    const punkte = el => (el?.getAttribute("points")||"").trim().split(/\s+/).map(p=>p.split(",").map(Number)).filter(p=>p.length===2 && !isNaN(p[0]));
+    const median = a => { const b = [...a].sort((x,y)=>x-y); return b.length ? b[b.length>>1] : 0; };
+    const abstaende = [];
+    const zeilen = ns(d,"TextRegion").flatMap(reg=>{
+      const zr = ns(reg,"TextLine").map(l=>{
+        const c = [...l.children].find(x=>x.localName==="Coords"), bl = [...l.children].find(x=>x.localName==="Baseline");
+        const te = [...l.children].find(x=>x.localName==="TextEquiv"), u = te ? [...te.children].find(x=>x.localName==="Unicode") : null;
+        const pts = punkte(c); if(!pts.length) return null;
+        const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]), bp = punkte(bl);
+        return {text:(u?.textContent||"").trim(), x:Math.min(...xs), y:Math.min(...ys), w:Math.max(...xs)-Math.min(...xs), h:Math.max(...ys)-Math.min(...ys),
+                grund: bp.length ? median(bp.map(p=>p[1])) : null};
+      }).filter(Boolean);
+      const g = zr.filter(z=>z.grund!=null).map(z=>z.grund).sort((a,b)=>a-b);
+      for(let i=1;i<g.length;i++){ const dlt = g[i]-g[i-1]; if(dlt > 15) abstaende.push(dlt); }
+      return zr;
+    });
+    // 1.3.7: Zeilenabstand der Seite (Median der Grundlinien-Abstände); Polygone nehmen Ober-/Unterlängen mit (≈ 1,8 × Abstand)
+    const abstand = median(abstaende) || median(zeilen.map(z=>z.h))/1.8 || 0;
+    return s._tkZ = {xml:s.pagexml, iw, ih, zeilen, abstand, zuordnung:null, fuerText:null};
   }catch(e){ return null; }
 }
 function zeileNorm(t){ return (t||"").replace(/\[[^\]]*\]|[{}]/g,"").toLowerCase().replace(/ſ/g,"s").trim(); }
@@ -2605,8 +2615,12 @@ function pvScanZeileZeigen(zeilenIdx, hinrollen){
   const text = pvModus==="bearb" ? $("pvText").value : (pvModus==="orig" ? (s.ausgabe||"") : (s.text||""));
   const tk = tkZeilen(s), z = tkZuordnung(s, text); if(!tk || !z) return aus();
   const j = z.get(zeilenIdx); if(j==null) return aus();
-  const k = tk.iw ? img.naturalWidth/tk.iw : 1, zl = tk.zeilen[j], rand = Math.max(4, zl.h*0.12);
-  Object.assign(el.style, {display:"block", left:((zl.x-rand)*k)+"px", top:((zl.y-rand)*k)+"px", width:((zl.w+2*rand)*k)+"px", height:((zl.h+2*rand)*k)+"px"});
+  const k = tk.iw ? img.naturalWidth/tk.iw : 1, zl = tk.zeilen[j];
+  // 1.3.7 (25.12.): Band der Zeile aus Grundlinie und Zeilenabstand (70 % darüber, 30 % darunter) statt des ganzen Polygons
+  let oben = zl.y, hoehe = zl.h;
+  if(zl.grund!=null && tk.abstand){ oben = Math.max(zl.y, zl.grund - 0.7*tk.abstand); hoehe = Math.min(zl.y+zl.h, zl.grund + 0.3*tk.abstand) - oben; }
+  const rx = Math.max(6, (tk.abstand||zl.h)*0.08);
+  Object.assign(el.style, {display:"block", left:((zl.x-rx)*k)+"px", top:(oben*k)+"px", width:((zl.w+2*rx)*k)+"px", height:(hoehe*k)+"px"});
   // Bild nachführen, wenn die Zeile außerhalb des sichtbaren Ausschnitts liegt (beim Springen immer ins obere Drittel)
   const box = $("pvBild").getBoundingClientRect(), r = el.getBoundingClientRect();
   const draussen = r.top < box.top+20 || r.bottom > box.bottom-20 || r.left < box.left || r.right > box.right;

@@ -1,6 +1,6 @@
 # Transkriptionsregeln — Systemprompt Stufe 3
 
-**Regelversion:** 1.2 (2026-11-22, von Simon freigegeben am 22.11.2026)
+**Regelversion:** 1.3 (2026-12-25, von Simon freigegeben am 25.12.2026)
 
 > **Wofür diese Datei da ist.** Der Abschnitt „Systemprompt“ unten wird von der Pipeline
 > wörtlich an jedes Modell geschickt. Alles oberhalb davon ist Erläuterung für Menschen.
@@ -117,6 +117,8 @@ Namen, Orten, Daten und Zahlen.
 - Rechtschreibung, Groß- und Kleinschreibung, Zeichensetzung, u/v, i/j/y, Doppelbuchstaben,
   ß, Umlautzeichen wie im Original. Nichts modernisieren, nichts normalisieren.
 - Das lange s (ſ) schreibst du immer als normales s. Unterscheide aber sorgfältig s und f.
+- Ein „ij“ mit zwei Punkten oder Strichen darüber steht für y und wird als y wiedergegeben.
+  Ein ij ohne diese Punkte gibst du wie im Original wieder.
 - Zeilenumbrüche des Originals beibehalten: eine Zeile der Vorlage = eine Zeile deiner
   Ausgabe.
 - Zahlen, Währungs- und Maßangaben (fl, alb, Rthlr, Malter …) und Datumsangaben genau wie
@@ -229,3 +231,7 @@ Hinsehen nicht. Entscheidend ist immer das Bild.
   Unleserlich-Hinweis (Abschnitt 5), Beispiel „R{eichs}th{a}l{e}r“. Steckplätze `{KONTEXT}`
   und `{BAUSTEINE}` für A2-Tests (leer = keine Wirkung). Entwurf: Dokument
   „Transkriptionsregeln 1.2 – Entwurf zur Freigabe“ (15./16.11.).
+- **1.3 (2026-12-25, freigegeben 25.12.)** — Nur Abschnitt 3: „ij“ mit zwei Punkten/Strichen darüber
+  wird als y wiedergegeben (Konvention 12 der Korrekturlesenden, Hofratsprotokolle). Bewertung
+  unverändert: ij = y zählen weiterhin gleich, ältere Läufe bleiben vergleichbar. Beispiele aus
+  dem Entwurf („Januarij“, „Kaijsersfeld“) weggelassen, weil sie aus der Hofrat-GT stammen (#12).
