@@ -78,6 +78,11 @@ def main():
     from datetime import datetime
     from zoneinfo import ZoneInfo
     html = html.replace("__BAUSTAND__", datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr"))
+    # Versionsnummer (aus WERKZEUG in vorlage.html) sichtbar im Kopf und auf der Startseite (Simon, 25.12.2026)
+    import re as _rv
+    mv = _rv.search(r'const WERKZEUG = "Transkriptionspipeline (\d+(?:\.\d+)+)"', vorlage)
+    programmversion = mv.group(1) if mv else "?"
+    html = html.replace("__VERSION__", programmversion)
     ziel = sys.argv[1] if len(sys.argv) > 1 else "index.html"   # öffentliches Repo: programm.html
     (HIER / ziel).write_text(html, encoding="utf-8")
     # Startseite (index.html) zieht Stand und Dateigröße automatisch nach, damit sie zum Programm passt
@@ -87,10 +92,10 @@ def main():
         groesse = f"{(HIER / ziel).stat().st_size / 1e6:.1f}".replace(".", ",")
         jetzt = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr")
         t = idx.read_text(encoding="utf-8")
-        t = _re.sub(r"(Prototyp [\d.]+) vom [^·<]+", rf"\1 vom {jetzt} ", t, count=1)
+        t = _re.sub(r"(?:Prototyp|Version) [\d.]+ vom [^·<]+", f"Version {programmversion} vom {jetzt} ", t, count=1)
         t = _re.sub(r"eine Datei, [\d,]+ MB", f"eine Datei, {groesse} MB", t, count=1)
         idx.write_text(t, encoding="utf-8")
-    print(f"{ziel} gebaut — Regelversion {version}, "
+    print(f"{ziel} gebaut — Version {programmversion}, Regelversion {version}, "
           f"Nachkorrektur {version_k}, Lernkartei {regeln['version_lernkartei']}, Systemprompt {len(regeln['systemprompt'])} Zeichen")
 
 

@@ -198,7 +198,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand __BAUSTAND__</span></h1>
+  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version __VERSION__</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand __BAUSTAND__</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -2005,7 +2005,7 @@ function kennzeichnung(){
     `Nachkorrektur: ${f.korrektor ? `${f.korrektor} (Regelversion ${REGELN?.version_nachkorrektur||"?"})` : "keine"}`,
     ...(()=>{ const e = seiten.filter(x=>x.status==="fertig" && x.ersatz).map(x=>x.nr);
        return e.length ? [`Ohne Erstlesung (Erstlesung lieferte keinen Text, nur vom Korrektor vom Bild gelesen): Seite ${e.join(", ")}`] : []; })(),
-    `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit der Transkriptionspipeline (Prototyp 1.0)`,
+    `Erzeugt am: ${new Date().toLocaleString("de-DE")} mit ${WERKZEUG}`,
     `Verfügbar unter: https://simonschmitz3-89.github.io/Transkriptionspipeline/`,
     `Redaktionell geprüft: ${geprueftText()}`,
     `Zeichen: [ ] = Anmerkung, { } = Text mit Besonderheit/Auflösung, ? = unleserlicher Buchstabe, ?? = unleserliches Wort`
