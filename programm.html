@@ -180,7 +180,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 22.12.2026, 17:27 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 25.12.2026, 16:00 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -706,7 +706,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.1";
+const WERKZEUG = "Transkriptionspipeline 1.3.2";   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 let pvLetzteMarkierung = "";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
 
@@ -2494,11 +2494,14 @@ let importStand = null;
 /* Fingerabdrücke je Scan (17.12.2026): SHA-256 der Datei und 64-Bit-Bild-Fingerabdruck (dHash 9×8 Graustufen).
    Läuft nach dem Laden im Hintergrund; danach werden noch nicht zugeordnete Seiten eines geladenen Stands erneut zugeordnet. */
 async function fingerabdruecke(laden){
+  const nachzutragen = seiten.filter(s=>s.datei && !s.sha256 && s.standZu).length;
   for(const s of seiten){
     if(laden!==ladeNr) return;
     // Über den Dateinamen zugeordnete Seiten nicht neu einlesen: spart bei Scans auf einem Netzlaufwerk
     // das komplette Lesen aller Dateien (100 × 25 MB); deren Fingerabdrücke kommen aus dem Stand
-    if(!s.datei || s.sha256 || s.standZu) continue;
+    // 25.12.2026: Seiten, die über den Namen zugeordnet sind, aber im Stand KEINE Fingerabdrücke hatten
+    // (z. B. Hofrat-Seiten 47–100 vom 17.12.), werden jetzt nachberechnet. Mit Fingerabdruck im Stand: übersprungen.
+    if(!s.datei || s.sha256) continue;
     try{
       s.sha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await s.datei.arrayBuffer()))].map(b=>b.toString(16).padStart(2,"0")).join("");
       const bmp = await createImageBitmap(s.datei, {resizeWidth:9, resizeHeight:8, resizeQuality:"high"});
@@ -2508,6 +2511,10 @@ async function fingerabdruecke(laden){
       for(let y=0;y<8;y++) for(let x=0;x<8;x++){ const i=(y*9+x)*4; bits += grau(i) < grau(i+4) ? "1" : "0"; }
       s.bildhash = bits.match(/.{4}/g).map(b=>parseInt(b,2).toString(16)).join("");
     }catch(e){ console.warn("Fingerabdruck", s.name, e); }
+  }
+  if(laden===ladeNr && nachzutragen && !seiten.some(s=>s.datei && s.standZu && !s.sha256)){
+    $("standInfo").textContent += ` Fingerabdrücke für ${nachzutragen} Seite(n) nachgetragen – bitte den Bearbeitungsstand einmal speichern.`;
+    aktualisiere();
   }
   if(laden===ladeNr && importStand && seiten.some(s=>s.datei && !s.standZu)) standAnwenden(importStand, true);
 }
@@ -2601,6 +2608,8 @@ function standAnwenden(d, nurOffene){
     ((d.seiten||[]).length > seiten.filter(s=>s.standZu).length ? ` ${(d.seiten||[]).length - seiten.filter(s=>s.standZu).length} Seite(n) des Stands fehlen in den geladenen Scans (andere Auswahl oder andere Dateinamen?).` : "") +
     (ueberHash ? ` ${ueberHash} Seite(n) über Prüfsumme bzw. Bild-Fingerabdruck zugeordnet (Datei umbenannt?).` : "");
   aktualisiere();
+  // 25.12.2026: fehlen im Stand Fingerabdrücke zugeordneter Seiten, jetzt nachberechnen (läuft im Hintergrund)
+  if(seiten.some(s=>s.datei && s.standZu && !s.sha256)) fingerabdruecke(ladeNr);
   return zugeordnet;
 }
 function standLesen(d, quelle){
