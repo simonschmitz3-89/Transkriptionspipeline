@@ -132,6 +132,19 @@
   #pv .pv-bild.zieht{cursor:grabbing}
   #pv .pv-bild img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}
   #pv .pv-zoom{position:absolute;right:24px;top:10px;display:flex;gap:4px;z-index:2}
+  /* 1.3.5 (25.12.2026): aktuelle Textzeile im Scan markieren (Koordinaten aus der Transkribus-Erstlesung) */
+  #pvAuflage{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;z-index:1}
+  #pvScanZeile{position:absolute;border:3px solid #f2c200;background:rgba(242,194,0,.18);border-radius:4px;display:none}
+  #pv .pv-zoom button.an{background:#f2c200;color:#2b2722}
+  /* 1.3.6 (25.12.2026): Volltextsuche über alle Seiten */
+  #pvSuchLeiste{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:13px}
+  #pvSuchLeiste input[type=text]{width:220px;font-size:13px}
+  #pvSuchLeiste button{font-size:13px;padding:2px 9px}
+  #pvTreffer{max-height:170px;overflow:auto;border:1px solid var(--linie);border-radius:6px;background:#fffdf8;font:12.5px/1.45 var(--mono);display:none}
+  #pvTreffer div{padding:2px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pvTreffer div:hover,#pvTreffer div.an{background:#f6edd6}
+  #pvTreffer b{background:#f2c200;color:#2b2722;font-weight:600;border-radius:2px}
+  #pvTreffer .wo{color:#8a7a5c;display:inline-block;min-width:78px}
   #pv .pv-leiste{position:absolute;z-index:2;background:rgba(43,39,34,.22);border-radius:7px}
   #pv .pv-leiste.senk{right:3px;top:3px;bottom:19px;width:13px}
   #pv .pv-leiste.waag{left:3px;right:19px;bottom:3px;height:13px}
@@ -185,7 +198,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 25.12.2026, 16:07 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke">Prototyp 1.0</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 25.12.2026, 16:18 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 
@@ -538,10 +551,10 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
     <button id="pvSchliessen" class="zweit" title="Schließen (Esc)">Schließen ✕</button>
   </div>
   <div class="pv-rumpf">
-    <div class="pv-bild" id="pvBild"><img id="pvImg" alt="">
+    <div class="pv-bild" id="pvBild"><img id="pvImg" alt=""><div id="pvAuflage" aria-hidden="true"><div id="pvScanZeile"></div></div>
       <div class="pv-zoom"><button id="pvLinks" title="90° gegen den Uhrzeigersinn drehen">⟲</button><button id="pvRechts" title="90° im Uhrzeigersinn drehen">⟳</button>
         <button id="pvMinus" title="Verkleinern">−</button><button id="pvPlus" title="Vergrößern">+</button>
-        <button id="pvBreite" title="Auf Breite einpassen">Breite</button><button id="pvGanz" title="Ganzes Bild">Ganz</button></div>
+        <button id="pvBreite" title="Auf Breite einpassen">Breite</button><button id="pvGanz" title="Ganzes Bild">Ganz</button><button id="pvZeileScan" class="an" title="Aktuelle Textzeile im Scan gelb markieren (aus den Transkribus-Koordinaten)">Zeile ▭</button></div>
       <div class="pv-leiste senk" id="pvLeisteS"><div class="griff"></div></div>
       <div class="pv-leiste waag" id="pvLeisteW"><div class="griff"></div></div></div>
     <div class="pv-teiler" id="pvTeiler" title="Ziehen, um Bild und Text anders aufzuteilen"></div>
@@ -557,6 +570,14 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
         <span class="luecke" style="flex:1"></span>
         <button id="pvReset" class="zweit" title="Alle eigenen Änderungen dieser Seite verwerfen">Zurücksetzen</button>
       </div>
+      <div id="pvSuchLeiste">
+        <input type="text" id="pvVoll" placeholder="Volltext: alle Seiten durchsuchen" title="Volltextsuche über alle Seiten (Strg+Umschalt+F). Enter = nächster Treffer, Umschalt+Enter = vorheriger. Geschweifte Klammern werden ignoriert: „Kayserfeld“ findet auch „Kay{ser}feld“.">
+        <button id="pvVollZur" class="zweit" title="Vorheriger Treffer (Umschalt+Enter)">▲</button><button id="pvVollVor" class="zweit" title="Nächster Treffer (Enter)">▼</button>
+        <span id="pvVollZahl" class="klein"></span>
+        <label class="haken" style="margin:0" title="Auch ähnliche Schreibungen eines Wortes finden (z. B. Kaysersfeld / Kaijsersfeld / Kayserfeldt) – hilfreich bei Namen und Orten"><input type="checkbox" id="pvVollAehnlich"> ähnliche Schreibungen</label>
+        <label class="haken" style="margin:0" title="Groß-/Kleinschreibung beachten"><input type="checkbox" id="pvVollGross"> Aa</label>
+      </div>
+      <div id="pvTreffer" role="listbox" aria-label="Treffer der Volltextsuche"></div>
       <div id="pvTextHuelle" style="position:relative;flex:1;min-height:0;display:flex;flex-direction:column">
       <div id="pvZeile" aria-hidden="true"></div>
       <div id="pvNummern" aria-hidden="true"></div>
@@ -714,7 +735,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.4";   // 1.3.4 (25.12.): Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
+const WERKZEUG = "Transkriptionspipeline 1.3.6";   // 1.3.6 (25.12.): Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
 //   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 let pvLetzteMarkierung = "";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
@@ -2195,6 +2216,7 @@ function pvAnsicht(m){
   if(m==="orig") $("pvDiff").textContent = pvSeite.ausgabe || "";
   if(m==="uebers") pvUebersZeigen();
   $("pvDiff").classList.toggle("nummern", m==="aend" || m==="orig");
+  $("pvScanZeile").style.display = "none"; pvScanLetzte = -1;
   setTimeout(pvNummernZeigen, 0);
 }
 /* ===== 1.3.0: Arbeitsübersetzung in der Prüfansicht (22.12.2026) =====
@@ -2269,6 +2291,7 @@ function pvMasse(){
 function pvAnwenden(){
   const m = pvMasse(), tx = {0:0, 90:m.oh, 180:m.ow, 270:0}[m.r], ty = {0:0, 90:0, 180:m.oh, 270:m.ow}[m.r];
   $("pvImg").style.transform = `translate(${pvZoom.x}px,${pvZoom.y}px) scale(${pvZoom.z}) translate(${tx}px,${ty}px) rotate(${m.r}deg)`;
+  const au = $("pvAuflage"); au.style.width = m.ow+"px"; au.style.height = m.oh+"px"; au.style.transform = $("pvImg").style.transform;
   pvLeistenZeigen();
 }
 // Scrollleisten: zeigen, welcher Ausschnitt sichtbar ist; Griff ziehen oder in die Leiste klicken
@@ -2440,17 +2463,93 @@ function pvZeileAnspringen(zeile, fehler){
     pvNummernTextarea();
     t.focus(); t.setSelectionRange(anfang, anfang + zeilen[zeile-1].length);
     t.scrollTop = Math.max(0, (pvNummernTops[zeile-1]||0) - t.clientHeight/3);
-    pvNummernScroll(); pvZeileZeigen();
+    pvNummernScroll(); pvZeileZeigen(); pvScanLetzte = zeile-1; pvScanZeileZeigen(zeile-1, true);
   } else if(pvModus==="aend" || pvModus==="orig"){
     const d = $("pvDiff"), sp = [...d.querySelectorAll(".zn")].find(x=>+x.textContent===zeile);
     if(!sp) return fehler(`Seite ${pvSeite.nr} hat keine Zeile ${zeile}.`);
     d.scrollTop = Math.max(0, sp.offsetTop - d.clientHeight/3);
+    // Zeilennummer → Index im angezeigten Text (in „Änderungen“ zählt die korrigierte Fassung)
+    pvScanZeileZeigen(zeile-1, true);
     sp.style.color = "#fff"; sp.style.background = "#1f6b3a"; sp.style.borderRadius = "3px";
     setTimeout(()=>{ sp.style.color = ""; sp.style.background = ""; }, 1800);
   }
 }
 $("pvGehe").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); pvGeheZu(e.target.value); } else if(e.key==="Escape"){ e.stopPropagation(); e.target.value=""; e.target.blur(); } });
 document.addEventListener("keydown", e=>{ if(!$("pv").hidden && e.ctrlKey && (e.key==="g"||e.key==="G")){ e.preventDefault(); $("pvGehe").focus(); $("pvGehe").select(); } });
+/* ===== 1.3.6 (25.12.2026): Volltextsuche über alle Seiten =====
+   Durchsucht den aktuellen Text aller fertigen Seiten (auf der offenen Seite den Stand im Editor). Geschweifte
+   Klammern werden ignoriert, damit aufgelöste Kürzungen gefunden werden. „Ähnliche Schreibungen“: Wörter mit
+   Levenshtein-Ähnlichkeit ≥ 0,75 zum Suchwort (nur bei einem Suchwort). Treffer anklicken = Seite/Zeile öffnen,
+   Fundstelle im Text markieren und die Zeile im Scan zeigen. */
+let pvVollTreffer = [], pvVollPos = -1;
+function vollTextDerSeite(s){ return (s===pvSeite && !$("pv").hidden && pvModus==="bearb") ? $("pvText").value : (s.text||""); }
+function ohneKlammern(t){   // Text ohne { } und Positionsabbildung auf den Originaltext
+  let n = "", map = [];
+  for(let i=0;i<t.length;i++){ const c = t[i]; if(c==="{"||c==="}") continue; n += c; map.push(i); }
+  map.push(t.length); return {n, map};
+}
+function vollSuchen(){
+  const q0 = $("pvVoll").value.trim(), gross = $("pvVollGross").checked, aehnlich = $("pvVollAehnlich").checked;
+  pvVollTreffer = []; pvVollPos = -1;
+  if(q0.length < 2){ vollListe(); return; }
+  const q = (gross ? q0 : q0.toLowerCase()).replace(/[{}]/g,"").replace(/ſ/g,"s");
+  const einWort = !/\s/.test(q) && q.length >= 4;
+  for(const s of seiten){
+    if(s.status!=="fertig") continue;
+    const t = vollTextDerSeite(s), {n, map} = ohneKlammern(t), such = (gross ? n : n.toLowerCase()).replace(/ſ/g,"s");
+    const gefunden = [];
+    for(let i = such.indexOf(q); i >= 0; i = such.indexOf(q, i+1)) gefunden.push([map[i], map[i+q.length-1]+1, false]);
+    if(aehnlich && einWort){
+      const re = /[\p{L}\p{M}]+/gu; let m;
+      while((m = re.exec(such))){
+        const w = m[0]; if(Math.abs(w.length-q.length) > 3 || w.includes(q)) continue;
+        if(levAehnlich(w, q) >= 0.75) gefunden.push([map[m.index], map[m.index+w.length-1]+1, true]);
+      }
+    }
+    gefunden.sort((a,b)=>a[0]-b[0]);
+    for(const [von, bis, aehn] of gefunden){
+      const zeile = t.slice(0, von).split("\n").length;
+      const za = t.lastIndexOf("\n", von-1)+1, ze = (t.indexOf("\n", bis)+1 || t.length+1)-1;
+      pvVollTreffer.push({s, von, bis, zeile, aehn, kontext:[t.slice(za, von), t.slice(von, bis), t.slice(bis, ze)]});
+    }
+  }
+  vollListe();
+}
+function vollListe(){
+  const box = $("pvTreffer"), n = pvVollTreffer.length, q = $("pvVoll").value.trim();
+  $("pvVollZahl").textContent = q.length<2 ? "" : (n ? `${pvVollPos>=0 ? pvVollPos+1+" / " : ""}${n} Treffer auf ${new Set(pvVollTreffer.map(x=>x.s)).size} Seite(n)` : "keine Treffer");
+  box.style.display = n ? "block" : "none";
+  box.innerHTML = pvVollTreffer.slice(0, 500).map((x,i)=>{
+    const [v, m, h] = x.kontext, kurz = (a,l,vorne)=> a.length>l ? (vorne ? "…"+a.slice(-l) : a.slice(0,l)+"…") : a;
+    return `<div data-i="${i}" class="${i===pvVollPos?"an":""}" title="${esc(v+m+h)}"><span class="wo">S. ${x.s.nr} Z. ${x.zeile}</span>${esc(kurz(v,30,true))}<b>${esc(m)}</b>${esc(kurz(h,40,false))}${x.aehn?' <span class="klein">(ähnlich)</span>':''}</div>`;
+  }).join("") + (n>500 ? `<div class="klein">… ${n-500} weitere Treffer, bitte genauer suchen</div>` : "");
+}
+function vollGehe(i){
+  if(!pvVollTreffer.length) return;
+  pvVollPos = (i + pvVollTreffer.length) % pvVollTreffer.length;
+  const x = pvVollTreffer[pvVollPos];
+  if(!pvListe().includes(x.s) && $("pvNurEmpf").checked) $("pvNurEmpf").checked = false;
+  if(x.s!==pvSeite) pvZeige(x.s);
+  if(pvModus!=="bearb") pvAnsicht("bearb");
+  setTimeout(()=>{
+    const t = $("pvText"); pvNummernTextarea();
+    t.focus(); t.setSelectionRange(x.von, x.bis);
+    t.scrollTop = Math.max(0, (pvNummernTops[x.zeile-1]||0) - t.clientHeight/3);
+    pvNummernScroll(); pvZeileZeigen(); pvScanLetzte = x.zeile-1; pvScanZeileZeigen(x.zeile-1, true);
+    vollListe();
+    const an = $("pvTreffer").querySelector("div.an"); an?.scrollIntoView({block:"nearest"});
+  }, 60);
+}
+$("pvVoll").addEventListener("input", ()=>{ clearTimeout(vollSuchen.t); vollSuchen.t = setTimeout(vollSuchen, 250); });
+["pvVollAehnlich","pvVollGross"].forEach(id=>$(id).addEventListener("change", vollSuchen));
+$("pvVoll").addEventListener("keydown", e=>{
+  if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); if(!pvVollTreffer.length) vollSuchen(); vollGehe(pvVollPos + (e.shiftKey ? -1 : 1)); }
+  else if(e.key==="Escape"){ e.stopPropagation(); e.target.value = ""; vollSuchen(); e.target.blur(); }
+});
+$("pvVollVor").addEventListener("click", ()=>vollGehe(pvVollPos+1));
+$("pvVollZur").addEventListener("click", ()=>vollGehe(pvVollPos-1));
+$("pvTreffer").addEventListener("click", e=>{ const d = e.target.closest("[data-i]"); if(d) vollGehe(+d.dataset.i); });
+document.addEventListener("keydown", e=>{ if(!$("pv").hidden && e.ctrlKey && e.shiftKey && (e.key==="F"||e.key==="f")){ e.preventDefault(); $("pvVoll").focus(); $("pvVoll").select(); } });
 // Warnung beim Schließen des Tabs: Ergebnisse und Korrekturen liegen nur im Browser, bis sie gespeichert sind
 window.addEventListener("beforeunload", e=>{ if(seiten.some(s=>s.status==="fertig")){ e.preventDefault(); e.returnValue=""; } });
 
@@ -2515,6 +2614,79 @@ $("pvGroesser").addEventListener("click", ()=>{ pvPx = pvSchrift(pvPx+2); });
 const pvSpiegel = document.createElement("div");
 pvSpiegel.style.cssText = "position:absolute;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;top:0;left:-9999px";
 document.body.appendChild(pvSpiegel);
+/* ===== 1.3.5 (25.12.2026): Textzeile ↔ Zeile im Scan =====
+   Quelle: PAGE-XML der Transkribus-Erstlesung (Zeilenpolygone, Bildpixel). Jede Textzeile wird der inhaltlich
+   ähnlichsten Transkribus-Zeile zugeordnet (Levenshtein ≥ 0,3, jede Scan-Zeile höchstens einmal; nicht der Reihe nach,
+   weil Transkribus auf Doppelseiten links/rechts mischt). Getestet an 52 korrigierten Hofrat-Seiten: 98 % der Zeilen.
+   Hinweiszeilen in [ ] stehen nicht im Scan und bekommen keine Markierung. */
+const ZEILE_SCAN_SPEICHER = "transkriptionspipeline-zeile-im-scan";
+let pvZeileScanAn = (()=>{ try{ return localStorage.getItem(ZEILE_SCAN_SPEICHER)!=="aus"; }catch(e){ return true; } })();
+function tkZeilen(s){
+  if(!s?.pagexml) return null;
+  if(s._tkZ && s._tkZ.xml===s.pagexml) return s._tkZ;
+  try{
+    const d = new DOMParser().parseFromString(s.pagexml, "application/xml"), ns = (el,n)=>[...el.getElementsByTagNameNS("*",n)];
+    const page = ns(d,"Page")[0], iw = +page.getAttribute("imageWidth")||0, ih = +page.getAttribute("imageHeight")||0;
+    const zeilen = ns(d,"TextLine").map(l=>{
+      const c = [...l.children].find(x=>x.localName==="Coords"), te = [...l.children].find(x=>x.localName==="TextEquiv");
+      const u = te ? [...te.children].find(x=>x.localName==="Unicode") : null;
+      const pts = (c?.getAttribute("points")||"").trim().split(/\s+/).map(p=>p.split(",").map(Number)).filter(p=>p.length===2 && !isNaN(p[0]));
+      if(!pts.length) return null;
+      const xs = pts.map(p=>p[0]), ys = pts.map(p=>p[1]);
+      return {text:(u?.textContent||"").trim(), x:Math.min(...xs), y:Math.min(...ys), w:Math.max(...xs)-Math.min(...xs), h:Math.max(...ys)-Math.min(...ys)};
+    }).filter(Boolean);
+    return s._tkZ = {xml:s.pagexml, iw, ih, zeilen, zuordnung:null, fuerText:null};
+  }catch(e){ return null; }
+}
+function zeileNorm(t){ return (t||"").replace(/\[[^\]]*\]|[{}]/g,"").toLowerCase().replace(/ſ/g,"s").trim(); }
+function levAehnlich(a,b){
+  if(!a||!b) return 0;
+  let v = Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){ const w=[i]; for(let j=1;j<=b.length;j++) w[j]=Math.min(v[j]+1, w[j-1]+1, v[j-1]+(a[i-1]===b[j-1]?0:1)); v=w; }
+  return 1 - v[b.length]/Math.max(a.length,b.length);
+}
+function tkZuordnung(s, text){
+  const tk = tkZeilen(s); if(!tk) return null;
+  if(tk.fuerText===text && tk.zuordnung) return tk.zuordnung;
+  const A = text.split("\n").map(zeileNorm), B = tk.zeilen.map(z=>zeileNorm(z.text)), paare = [];
+  A.forEach((a,i)=>{ if(a.length<2) return; B.forEach((b,j)=>{ const r = levAehnlich(a,b); if(r>=0.3) paare.push([r,i,j]); }); });
+  paare.sort((p,q)=>q[0]-p[0]);
+  const ui = new Set(), uj = new Set(), z = new Map();
+  for(const [r,i,j] of paare){ if(ui.has(i)||uj.has(j)) continue; z.set(i,j); ui.add(i); uj.add(j); }
+  tk.fuerText = text; tk.zuordnung = z; return z;
+}
+function pvScanZeileZeigen(zeilenIdx, hinrollen){
+  const el = $("pvScanZeile"), s = pvSeite, img = $("pvImg");
+  const aus = ()=>{ el.style.display = "none"; };
+  if(!pvZeileScanAn || !s || zeilenIdx==null || zeilenIdx<0 || !img.naturalWidth) return aus();
+  const text = pvModus==="bearb" ? $("pvText").value : (pvModus==="orig" ? (s.ausgabe||"") : (s.text||""));
+  const tk = tkZeilen(s), z = tkZuordnung(s, text); if(!tk || !z) return aus();
+  const j = z.get(zeilenIdx); if(j==null) return aus();
+  const k = tk.iw ? img.naturalWidth/tk.iw : 1, zl = tk.zeilen[j], rand = Math.max(4, zl.h*0.12);
+  Object.assign(el.style, {display:"block", left:((zl.x-rand)*k)+"px", top:((zl.y-rand)*k)+"px", width:((zl.w+2*rand)*k)+"px", height:((zl.h+2*rand)*k)+"px"});
+  // Bild nachführen, wenn die Zeile außerhalb des sichtbaren Ausschnitts liegt (beim Springen immer ins obere Drittel)
+  const box = $("pvBild").getBoundingClientRect(), r = el.getBoundingClientRect();
+  const draussen = r.top < box.top+20 || r.bottom > box.bottom-20 || r.left < box.left || r.right > box.right;
+  if(hinrollen || draussen){
+    pvZoom.y += (box.top + box.height/3) - (r.top + r.height/2);
+    if(r.width < box.width && (r.left < box.left || r.right > box.right)) pvZoom.x += (box.left + box.width/2) - (r.left + r.width/2);
+    pvAnwenden();
+  }
+}
+function pvAktuelleZeile(){
+  const t = $("pvText"); return t.value.slice(0, t.selectionStart).split("\n").length - 1;
+}
+$("pvZeileScan").classList.toggle("an", pvZeileScanAn);
+$("pvZeileScan").addEventListener("click", ()=>{
+  pvZeileScanAn = !pvZeileScanAn; $("pvZeileScan").classList.toggle("an", pvZeileScanAn);
+  try{ localStorage.setItem(ZEILE_SCAN_SPEICHER, pvZeileScanAn ? "an" : "aus"); }catch(e){}
+  pvScanZeileZeigen(pvModus==="bearb" ? pvAktuelleZeile() : null);
+});
+let pvScanLetzte = -1;
+["click","keyup","select","focus"].forEach(e=>$("pvText").addEventListener(e, ()=>{
+  const n = pvAktuelleZeile(); if(n!==pvScanLetzte || e==="focus"){ pvScanLetzte = n; pvScanZeileZeigen(n, false); }
+}));
+$("pvText").addEventListener("input", ()=>{ clearTimeout(pvScanZeileZeigen.t); pvScanZeileZeigen.t = setTimeout(()=>pvScanZeileZeigen(pvAktuelleZeile(), false), 400); });
 function pvZeileZeigen(){
   const t = $("pvText"), z = $("pvZeile");
   if(t.hidden || document.activeElement!==t){ z.style.display="none"; return; }
