@@ -1,0 +1,14 @@
+{
+ "anwendung": "Transkriptionspipeline",
+ "version": "1.3.9",
+ "gebaut": "26.12.2026, 18:29 Uhr",
+ "programm_sha256": "a2001c4152ae6f73bc5c364a1bd4188476bf6097b1a980082266ad77392f68b0",
+ "sperre": {
+  "aktiv": false,
+  "bis_version": null,
+  "grund": "",
+  "befund": null,
+  "risikoentscheidung": null,
+  "hinweis": "Nur nach Regel G6 ändern (sicherheitsmodul/richtlinien/sperre.md). aktiv=true sperrt alle Versionen bis einschließlich bis_version."
+ }
+}

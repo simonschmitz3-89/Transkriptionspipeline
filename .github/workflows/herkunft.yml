@@ -1,0 +1,38 @@
+# Herkunftsnachweis je Version (Sicherheitsmodul P9, eingerichtet 26.12.2026)
+# 1. Baut programm.html aus vorlage.html neu und prüft, dass das Ergebnis Byte für Byte der veröffentlichten
+#    Datei entspricht. So ist belegt, dass niemand die Programmdatei am Code vorbei verändert hat.
+# 2. Stellt dafür einen signierten Herkunftsnachweis aus (GitHub Attestation). Prüfen kann ihn jede Person mit
+#    gh attestation verify programm.html --repo simonschmitz3-89/Transkriptionspipeline
+name: Herkunft
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  nachbauen:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Nachbauen und vergleichen
+        run: |
+          cp programm.html /tmp/veroeffentlicht.html
+          export TP_BAUSTAND="$(python3 -c "import json;print(json.load(open('status.json'))['gebaut'])")"
+          python3 baue.py programm.html
+          git diff --exit-code -- programm.html index.html status.json pruefsummen.txt \
+            || { echo "::error::programm.html entspricht nicht dem Quellcode (vorlage.html)"; exit 1; }
+          sha256sum -c pruefsummen.txt
+      - name: Herkunftsnachweis ausstellen
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: programm.html

@@ -1,0 +1,8 @@
+{
+ "aktiv": false,
+ "bis_version": null,
+ "grund": "",
+ "befund": null,
+ "risikoentscheidung": null,
+ "hinweis": "Nur nach Regel G6 ändern (sicherheitsmodul/richtlinien/sperre.md). aktiv=true sperrt alle Versionen bis einschließlich bis_version."
+}

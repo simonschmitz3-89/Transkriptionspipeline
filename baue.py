@@ -8,6 +8,7 @@ Lesemaschine dieselben Regeln nutzt wie die Pipeline. Nach jeder neuen Regelvers
 ausführen und index.html mit committen.
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -30,6 +31,77 @@ def codeblock_nach(text: str, ueberschrift: str) -> str:
     if not m:
         sys.exit(f"Kein Codeblock nach: {ueberschrift}")
     return m.group(1)
+
+
+VERBINDUNGEN = [
+    # Gemini: nur die tatsächlich genutzten Rechner (Befund G-04; vorher *.googleapis.com, das auch fremde
+    # Speicher-Buckets zuließ). Neue Vertex-Region? Hier ergänzen.
+    "https://generativelanguage.googleapis.com",           # Google AI Studio inkl. Datei- und Batch-Schnittstelle
+    "https://aiplatform.googleapis.com", "https://aiplatform.eu.rep.googleapis.com",
+    "https://europe-west3-aiplatform.googleapis.com", "https://europe-west4-aiplatform.googleapis.com",
+    "https://api.anthropic.com",         # Claude
+    # eigener Transkribus-Vermittler (Cloud Function). Noch breit, weil jede Umgebung ihren eigenen hat; ab Phase 3
+    # wird die konkrete Adresse beim Bauen über TP_ZUSATZ_VERBINDUNGEN gesetzt und die Platzhalter entfallen (G-04).
+    "https://*.run.app", "https://*.cloudfunctions.net",
+    "http://127.0.0.1:*", "http://localhost:*",            # lokaler Modellserver auf demselben Rechner
+    "'self'", "https://simonschmitz3-89.github.io",          # status.json: Versionshinweis und Sperrstatus (T4/G6)
+]
+
+
+def pruefsumme_und_status(version: str, baustand: str) -> None:
+    """P9/T4/G6 (Sicherheitsmodul, 26.12.2026): Prüfsumme der Programmdatei und status.json schreiben.
+    status.json fragt jedes Programm beim Start ab (Versionshinweis, Sperre). Die Sperre selbst steht in
+    sperre.json und wird nur nach Regel G6 geändert (sicherheitsmodul/richtlinien/sperre.md)."""
+    import hashlib
+    summe = hashlib.sha256((HIER / "programm.html").read_bytes()).hexdigest()
+    (HIER / "pruefsummen.txt").write_text(
+        f"# SHA-256-Prüfsummen, Transkriptionspipeline {version}, gebaut {baustand}\n"
+        f"# Prüfen unter Windows:  certutil -hashfile programm.html SHA256\n"
+        f"# Prüfen unter Linux/macOS:  sha256sum programm.html   bzw.   shasum -a 256 programm.html\n"
+        f"{summe}  programm.html\n", encoding="utf-8")
+    sperre_datei = HIER / "sperre.json"
+    sperre = json.loads(sperre_datei.read_text(encoding="utf-8")) if sperre_datei.exists() else {"aktiv": False}
+    status = {"anwendung": "Transkriptionspipeline", "version": version, "gebaut": baustand,
+              "programm_sha256": summe, "sperre": sperre}
+    (HIER / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def csp_einsetzen(html: str, startseite: bool = False) -> str:
+    import base64
+    import hashlib
+    import os
+    marke = "<!--__CSP__-->"
+    # Beim erneuten Bauen der Startseite steht dort schon eine Richtlinie: durch die Marke ersetzen und neu berechnen
+    html = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', marke, html, count=1)
+    if marke not in html:
+        sys.exit("Marke <!--__CSP__--> fehlt")
+    hashes = []
+    for m in re.finditer(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S):
+        attr = m.group(1) or ""
+        typ = re.search(r'type="([^"]+)"', attr)
+        if typ and typ.group(1) not in ("text/javascript", "module"):
+            continue   # z. B. text/plain (eingebettetes pdf.js) wird nicht ausgeführt
+        if "src=" in attr:
+            sys.exit("Externes Skript gefunden – nicht erlaubt (alles einbetten)")
+        h = base64.b64encode(hashlib.sha256(m.group(2).encode("utf-8")).digest()).decode()
+        hashes.append(f"'sha256-{h}'")
+    zusatz = os.environ.get("TP_ZUSATZ_VERBINDUNGEN", "").split()
+    if startseite:   # Startseite: keine Verbindungen, nur eigene Schriften
+        regeln = ["default-src 'none'", "script-src " + " ".join(hashes), "style-src 'unsafe-inline'",
+                  "font-src 'self'", "img-src 'self' data:", "base-uri 'none'", "form-action 'none'", "object-src 'none'"]
+        return html.replace(marke, f'<meta http-equiv="Content-Security-Policy" content="{"; ".join(regeln)}">', 1)
+    regeln = [
+        "default-src 'none'",
+        "script-src " + " ".join(hashes) + " blob:",
+        "worker-src blob:",
+        "style-src 'unsafe-inline'",
+        "img-src data: blob:",
+        "connect-src " + " ".join(VERBINDUNGEN + zusatz),
+        "base-uri 'none'",
+        "form-action 'none'",
+        "object-src 'none'",
+    ]
+    return html.replace(marke, f'<meta http-equiv="Content-Security-Policy" content="{"; ".join(regeln)}">', 1)
 
 
 def main():
@@ -68,21 +140,39 @@ def main():
     # pdf.js (Apache-2.0) einbetten, damit PDFs ohne Zugriff auf ein CDN verarbeitet werden können
     pdfjs = HIER / "vendor" / "pdfjs-3.11.174"
     eingebettet = ""
+    pdfjs_hash = {}
+    # Erwartete Prüfsummen der mitgelieferten pdf.js-Dateien (Befund G-10): Änderung in vendor/ fällt beim Bauen auf
+    # (geprüft am 26.12.2026 gegen das npm-Paket pdfjs-dist@3.11.174)
+    ERWARTET = {"pdf.min.js": "5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946",
+                "pdf.worker.min.js": "feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b"}
     for el_id, datei in (("pdfjsHaupt", "pdf.min.js"), ("pdfjsWorker", "pdf.worker.min.js")):
-        code = (pdfjs / datei).read_text(encoding="utf-8")
+        roh = (pdfjs / datei).read_bytes()
+        if __import__("hashlib").sha256(roh).hexdigest() != ERWARTET[datei]:
+            sys.exit(f"{datei}: Prüfsumme weicht vom offiziellen pdfjs-dist ab – Datei verändert?")
+        code = roh.decode("utf-8")
         if "</script" in code.lower():
             sys.exit(f"{datei} enthält </script — kann nicht eingebettet werden")
         eingebettet += f'<script type="text/plain" id="{el_id}">{code}</script>\n'
-    html = vorlage.replace(marke, daten).replace("<!--__PDFJS__-->", eingebettet)
+        pdfjs_hash[el_id] = __import__("hashlib").sha256(code.encode("utf-8")).hexdigest()
+    if "/*__PDFJS_HASH__*/null" not in vorlage:
+        sys.exit("Marke /*__PDFJS_HASH__*/null fehlt in vorlage.html")
+    html = vorlage.replace(marke, daten).replace("<!--__PDFJS__-->", eingebettet).replace("/*__PDFJS_HASH__*/null", json.dumps(pdfjs_hash))
     # Baustand sichtbar im Kopf, damit man erkennt, ob die neueste Version geladen ist
     from datetime import datetime
     from zoneinfo import ZoneInfo
-    html = html.replace("__BAUSTAND__", datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr"))
+    # TP_BAUSTAND erlaubt, einen Bau exakt nachzuvollziehen (Herkunftsprüfung P9 im Workflow)
+    baustand = os.environ.get("TP_BAUSTAND") or datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr")
+    html = html.replace("__BAUSTAND__", baustand)
     # Versionsnummer (aus WERKZEUG in vorlage.html) sichtbar im Kopf und auf der Startseite (Simon, 25.12.2026)
     import re as _rv
     mv = _rv.search(r'const WERKZEUG = "Transkriptionspipeline (\d+(?:\.\d+)+)"', vorlage)
     programmversion = mv.group(1) if mv else "?"
     html = html.replace("__VERSION__", programmversion)
+    # Content Security Policy (Sicherheitskonzept 26.12.2026): GitHub Pages setzt keine Kopfzeilen, deshalb als
+    # <meta>-Tag. Ausführbare Inline-Skripte werden über ihren SHA-256-Hash zugelassen, nichts sonst; Verbindungen
+    # nur zu den Diensten, die die Anwendung kennt. Weitere Ziele (z. B. ein lokaler Server im Netz eines Archivs)
+    # über die Umgebungsvariable TP_ZUSATZ_VERBINDUNGEN beim Bauen ergänzen.
+    html = csp_einsetzen(html)
     ziel = sys.argv[1] if len(sys.argv) > 1 else "index.html"   # öffentliches Repo: programm.html
     (HIER / ziel).write_text(html, encoding="utf-8")
     # Startseite (index.html) zieht Stand und Dateigröße automatisch nach, damit sie zum Programm passt
@@ -90,11 +180,13 @@ def main():
     idx = HIER / "index.html"
     if idx.exists() and ziel == "programm.html":
         groesse = f"{(HIER / ziel).stat().st_size / 1e6:.1f}".replace(".", ",")
-        jetzt = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr")
+        jetzt = baustand
         t = idx.read_text(encoding="utf-8")
         t = _re.sub(r"(?:Prototyp|Version) [\d.]+ vom [^·<]+", f"Version {programmversion} vom {jetzt} ", t, count=1)
         t = _re.sub(r"eine Datei, [\d,]+ MB", f"eine Datei, {groesse} MB", t, count=1)
-        idx.write_text(t, encoding="utf-8")
+        idx.write_text(csp_einsetzen(t, startseite=True), encoding="utf-8")
+    if ziel == "programm.html":
+        pruefsumme_und_status(programmversion, baustand)
     print(f"{ziel} gebaut — Version {programmversion}, Regelversion {version}, "
           f"Nachkorrektur {version_k}, Lernkartei {regeln['version_lernkartei']}, Systemprompt {len(regeln['systemprompt'])} Zeichen")
 

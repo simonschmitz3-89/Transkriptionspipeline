@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Datenschutz · Transkriptionspipeline</title>
+<style>
+@font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url(schriften/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(schriften/inter-latin-600-normal.woff2) format('woff2')}
+body{font-family:Inter,system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#222}
+h1{font-size:28px} h2{font-size:19px;margin-top:28px} .entwurf{background:#fff4d6;border:1px solid #e0c060;padding:8px 12px;border-radius:6px}
+a{color:#1d5fa8} footer{margin-top:40px;font-size:13px;color:#666}
+</style>
+</head>
+<body>
+<p><a href="index.html">← Startseite</a> · <a href="programm.html">zum Programm</a></p>
+<h1>Datenschutzerklärung</h1>
+<p class="entwurf">ENTWURF, Stand 26.12.2026 – fertig bis auf die Anschrift (folgt mit dem Impressumsdienst).</p>
+
+<h2>Das Wichtigste in Kürze</h2>
+<p>Die Transkriptionspipeline läuft vollständig in Ihrem Browser. Ihre Scans und Transkriptionen werden direkt an die KI-Dienste geschickt, die Sie selbst auswählen, und zwar mit Ihren eigenen Zugangsschlüsseln. Der Betreiber dieser Website erhält weder Scans noch Texte noch Schlüssel; einzige Ausnahme ist der Vermittler für Transkribus, wenn Sie den des Betreibers nutzen (Abschnitt 3). Es gibt keine Cookies, kein Tracking und keine eingebundenen Inhalte von Dritten.</p>
+
+<h2>1. Verantwortlicher</h2>
+<p>Verantwortlich für diese Website: Simon Schmitz, [Anschrift], E-Mail: <a href="mailto:schmidt.dieter1@googlemail.com">schmidt.dieter1@googlemail.com</a>. Einen Datenschutzbeauftragten muss eine Privatperson nicht benennen.</p>
+<p>Für die Verarbeitung durch die KI-Dienste ist verantwortlich, wer die Anwendung mit seinem eigenen Konto nutzt. Setzt eine Behörde oder ein Archiv die Anwendung ein, ist diese Stelle Verantwortlicher und informiert ihre Beschäftigten selbst.</p>
+
+<h2>2. Aufruf der Website (GitHub Pages)</h2>
+<p>Die Website liegt bei GitHub Pages (GitHub Inc., USA, ein Unternehmen von Microsoft). Beim Aufruf verarbeitet GitHub technisch notwendige Daten, darunter Ihre IP-Adresse, Datum und Uhrzeit sowie Angaben zum Browser, und speichert sie zur Sicherheit des Dienstes. GitHub handelt dabei in eigener Verantwortung. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse liegt im sicheren Bereitstellen der Website. Die Übermittlung in die USA stützt sich auf das EU-US Data Privacy Framework. Einzelheiten: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
+
+<p><strong>Abfrage von Version und Sicherheitsstatus:</strong> Beim Start fragt das Programm die kleine Datei <code>status.json</code> von dieser Website ab, auch wenn Sie eine heruntergeladene Kopie verwenden. So erfahren Sie, ob es eine neuere Version gibt oder ob Ihre Version wegen einer Sicherheitslücke gesperrt ist. Übertragen wird dabei nur die normale Abfrage an GitHub (wie beim Aufruf der Website); Inhalte, Schlüssel oder Angaben zu Ihrer Nutzung werden nicht gesendet. Ist die Verbindung blockiert, arbeitet das Programm ohne diesen Hinweis weiter.</p>
+
+<h2>3. KI-Dienste, die Sie selbst auswählen</h2>
+<p>Wenn Sie eine Transkription starten, sendet Ihr Browser die Scans und Arbeitsanweisungen direkt an den gewählten Dienst. Dabei werden Ihre IP-Adresse und Ihr Zugangsschlüssel übermittelt. Je nach Auswahl:</p>
+<ul>
+<li><strong>Google Gemini</strong> (Google AI Studio oder Vertex AI; bei Vertex AI in der von Ihnen gewählten Region, z. B. Frankfurt). Es gelten Ihre Vereinbarungen mit Google.</li>
+<li><strong>Anthropic Claude</strong> (Anthropic PBC, USA). Es gelten Ihre Vereinbarungen mit Anthropic.</li>
+<li><strong>Transkribus</strong> (READ-COOP SCE, Österreich), über einen Vermittler (Google Cloud Function in Frankfurt), weil Transkribus keine direkten Aufrufe aus dem Browser erlaubt. Der Vermittler reicht Anfragen nur durch und speichert keine Inhalte. Durch ihn laufen dabei Ihre Scans, die erkannten Texte und Ihre Transkribus-Anmeldung. Wird der Vermittler des Betreibers dieser Website genutzt, verarbeitet ihn Google Cloud im Auftrag des Betreibers (Auftragsverarbeitung nach Art. 28 DSGVO); Google protokolliert dabei technisch IP-Adresse, aufgerufene Adresse und Zeitpunkt (Voreinstellung: 30 Tage). Archive, die die Anwendung selbst einsetzen, betreiben einen eigenen Vermittler.</li>
+<li><strong>Google-Suche bei der Kontextprüfung</strong> (nur wenn Sie „Kontextprüfung Namen/Orte“ einschalten): Gemini schlägt Namen und Orte aus dem Text in der Google-Suche nach.</li>
+<li><strong>Batch-Modus von Gemini</strong> (halber Preis, Ergebnis später): Die Bilder werden über die Datei-Schnittstelle von Google hochgeladen; Google hält sie nach eigenen Angaben bis zu 48 Stunden und die Ergebnisse des Auftrags bis zu sechs Wochen bereit.</li>
+<li><strong>Knopf „Suchen“ in der Prüfansicht</strong>: öffnet die Google-Suche in einem neuen Tab mit dem markierten Wort. Das geschieht nur auf Ihren Klick.</li>
+<li><strong>Lokaler Modellserver</strong> auf Ihrem eigenen Rechner. Dabei verlassen die Daten Ihren Rechner nicht.</li>
+</ul>
+<p>Laden Sie keine Unterlagen mit Angaben zu lebenden Personen oder mit laufenden archivischen Schutzfristen in Cloud-Dienste. Die Anwendung fragt dazu die Laufzeit ab und sperrt Cloud-Dienste, wenn Schutzgründe angegeben sind.</p>
+
+<h2>4. Speicherung in Ihrem Browser</h2>
+<p>Die Anwendung speichert in Ihrem Browser (localStorage, sessionStorage, IndexedDB): automatische Sicherungen Ihres Bearbeitungsstands, die Lernkartei, den Namen für das Korrekturprotokoll und Anzeigeeinstellungen. Zugangsschlüssel bleiben nur in diesem Browser-Tab, und nur wenn Sie „Schlüssel für diesen Browser-Tab merken“ ankreuzen; beim Schließen des Tabs werden sie gelöscht. Diese Speicherung ist für die von Ihnen gewünschten Funktionen unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 Telekommunikation-Digitale-Dienste-Datenschutz-Gesetz). Nichts davon wird an den Betreiber übertragen. Löschen können Sie alles mit „Alle lokalen Daten löschen“ unten auf der Programmseite.</p>
+
+<h2>5. Keine Cookies, kein Tracking, keine fremden Inhalte</h2>
+<p>Die Website setzt keine Cookies, nutzt keine Analyse- oder Statistikdienste und lädt keine Schriften oder Skripte von fremden Servern. Die Schriften liegen auf derselben Website. Technisch wird das durch eine Content Security Policy abgesichert, die Verbindungen nur zu den oben genannten Diensten zulässt.</p>
+
+<h2>6. Ihre Rechte</h2>
+<p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Eine automatisierte Entscheidung im Sinne von Art. 22 DSGVO findet nicht statt.</p>
+<p>Sie können sich bei einer Aufsichtsbehörde beschweren, zum Beispiel beim Landesbeauftragten für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz, Hintere Bleiche 34, 55116 Mainz, <a href="https://www.datenschutz.rlp.de">www.datenschutz.rlp.de</a>.</p>
+<footer><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline">Quelltext</a></footer>
+</body>
+</html>

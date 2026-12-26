@@ -1,0 +1,39 @@
+# Sicherheitsprüfungen bei jedem Push und Pull-Request sowie wöchentlich (Sicherheitskonzept, Stufe 1; 26.12.2026)
+# - gitleaks: versehentlich eingecheckte Schlüssel, Passwörter, Tokens
+# - Bauprüfung: programm.html ist aus vorlage.html gebaut und trägt eine Content Security Policy ohne externe Skripte
+name: Sicherheit
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks (Prüfsumme geprüft)
+        run: |
+          V=8.24.3
+          # Prüfsumme fest hinterlegt (Befund G-09): ein manipuliertes Release fiele auf, auch wenn die Prüfsummendatei mit ausgetauscht würde
+          curl -fsSL -o gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${V}/gitleaks_${V}_linux_x64.tar.gz"
+          echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  gl.tgz" | sha256sum -c -
+          tar xzf gl.tgz gitleaks
+          ./gitleaks git . --log-opts="--all" --redact --no-banner
+      - name: Content Security Policy vorhanden, keine externen Skripte
+        run: |
+          for f in programm.html index.html impressum.html datenschutz.html; do
+            grep -q 'http-equiv="Content-Security-Policy"' "$f" || { echo "::error file=$f::Content Security Policy fehlt"; exit 1; }
+          done
+          # Groß-/Kleinschreibung egal, alle vier Seiten (Befund G-09); Übereinstimmung mit dem Quellcode prüft herkunft.yml
+          if grep -Eio '<script[^>]+src[[:space:]]*=' programm.html index.html impressum.html datenschutz.html; then echo "::error::Externes Skript gefunden"; exit 1; fi
+          if grep -Eiq 'fonts\.(googleapis|gstatic)\.com' index.html programm.html impressum.html datenschutz.html; then echo "::error::Google Fonts eingebunden"; exit 1; fi
+      - name: zizmor (Workflows prüfen)
+        run: |
+          pipx run zizmor==1.33.1 --offline --min-severity medium .github/workflows/

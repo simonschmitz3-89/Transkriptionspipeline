@@ -1,0 +1,6 @@
+# Schlüsseldatei und lokale Zugänge nie ins Repository (Sicherheitskonzept 26.12.2026)
+*.lmkey
+.env
+.env.*
+.transkribus*
+__pycache__/

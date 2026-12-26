@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oUT5oCW27JUoRh/EPePYfDX0A4eabZxxOlUTntFCOyM=' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://aiplatform.googleapis.com https://aiplatform.eu.rep.googleapis.com https://europe-west3-aiplatform.googleapis.com https://europe-west4-aiplatform.googleapis.com https://api.anthropic.com https://*.run.app https://*.cloudfunctions.net http://127.0.0.1:* http://localhost:* 'self' https://simonschmitz3-89.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Transkriptionspipeline — Prototyp (Fähigkeit 1)</title>
 <!--
   Transkriptionspipeline — Browser-Prototyp der KI-Transkription (Fähigkeit 1)
@@ -111,6 +113,7 @@
   pre.prompt{white-space:pre-wrap;font:12.5px/1.5 var(--mono);background:#faf7f1;border:1px solid var(--linie);
          border-radius:6px;padding:10px;max-height:340px;overflow:auto}
   footer{max-width:1180px;margin:0 auto;padding:0 24px 40px;color:var(--blass);font-size:13px}
+  footer .rechtliches{margin-top:8px}
   @media (max-width:760px){ .seite{grid-template-columns:1fr} h1{font-size:23px} }
   /* Laufleiste (0.9): bleibt beim Scrollen sichtbar */
   #laufLeiste{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fffcf6;border-top:2px solid var(--akzent);
@@ -194,13 +197,17 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 #pvNummern span,.pv-diff .zn{position:absolute;left:0;width:34px;text-align:right;color:#b3a78f;font:11px/1 var(--mono);user-select:none;pointer-events:none;-webkit-user-select:none}
 #pv .pv-diff.nummern{position:relative}
 #pvZeile{position:absolute;left:1px;right:1px;z-index:2;pointer-events:none;background:rgba(31,107,58,.09);border-left:3px solid #1f6b3a;border-radius:2px;display:none;transition:top .08s ease-out}
+#sicherheitshinweis{max-width:1100px;margin:12px auto 0;padding:10px 14px;border-radius:8px;font-size:14px;line-height:1.45}
+#sicherheitshinweis.info{background:#eef4fb;border:1px solid #b9cfe6}
+#sicherheitshinweis.sperre{background:#fdecea;border:2px solid #c0392b}
 </style>
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version 1.3.7</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 25.12.2026, 16:55 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version 1.3.9</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 26.12.2026, 18:29 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
+<div id="sicherheitshinweis" role="alert" hidden></div>
 
 <main>
 
@@ -285,7 +292,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </section>
 
 <!-- 2 Vorlage -->
-<section class="schritt gesperrt" id="s2">
+<section class="schritt gesperrt" id="s2" inert>
   <h2><span class="nr">2</span>Angaben zur Vorlage</h2>
   <div class="zeile">
     <label class="feld"><span>Signatur / Bezeichnung (für die Ausgabedatei)</span>
@@ -299,7 +306,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </section>
 
 <!-- 3 Erstlesung + Zugang -->
-<section class="schritt gesperrt" id="s3">
+<section class="schritt gesperrt" id="s3" inert>
   <h2><span class="nr">3</span>Modell für die Erstlesung</h2>
   <p class="klein" style="margin-top:-4px">Empfehlungsliste aus dem Benchmark vom 22.11.2026 (65 eigene Testseiten, 16.–18. Jh., Regel 1.2).
      CER = Zeichenfehlerrate, niedriger ist besser. Wörter≈ = sinngemäß richtig gelesene Wörter. Preise = Listenpreise je Seite.</p>
@@ -378,7 +385,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </section>
 
 <!-- 4 Nachkorrektur -->
-<section class="schritt gesperrt" id="s4">
+<section class="schritt gesperrt" id="s4" inert>
   <h2><span class="nr">4</span>Nachkorrektur (optional)</h2>
   <p class="klein" style="margin-top:-4px">Ein zweites Modell prüft die Erstlesung am Bild und verbessert nur, was es am Bild belegen kann (Stufe 4, Regel <span id="rvK"></span>).
      Werte gemessen auf 23 Testseiten mit Carbon als Erstleser (23.11.2026). Haiku 5.5 und Sonnet 5.5 brachten keinen Gewinn und stehen deshalb nicht in der Liste.</p>
@@ -605,6 +612,8 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
   Prototyp zur Vorstellung in der KI-AG. Läuft vollständig im Browser; Scans und Schlüssel gehen nur an die gewählten Dienste.
   Die Nutzung der Cloud-Modelle ist kostenpflichtig und wird über das hinterlegte Konto abgerechnet.
   KI-Ausgaben sind nach EU-KI-Verordnung als KI-generiert gekennzeichnet. Quelltext und neueste Fassung: <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline">github.com/simonschmitz3-89/Transkriptionspipeline</a>.
+  <div class="rechtliches"><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="pruefsummen.txt" title="SHA-256-Prüfsumme dieser Version, z. B. um eine heruntergeladene Kopie zu prüfen">Prüfsumme</a> · <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline/security/policy">Sicherheitslücke melden</a></div>
+  <div class="rechtliches"><button class="zweit knopfklein" id="zugangLoeschen" title="Entfernt Schlüssel und Passwörter aus diesem Tab">Zugangsdaten aus diesem Tab entfernen</button> <button class="zweit knopfklein" id="alleLoeschen" title="Löscht alles, was die Transkriptionspipeline in diesem Browser gespeichert hat">Alle lokalen Daten löschen</button></div>
 </footer>
 
 <script type="text/plain" id="pdfjsHaupt">/**
@@ -734,9 +743,14 @@ const NUTZERTEXT = "Transkribiere diese Seite nach den Regeln.";
 const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Denkaufwand)
 
 /* ===== Zustand ===== */
-let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.7";   // 1.3.7 (25.12.): Scan-Markierung als Zeilenband (Grundlinie) + Leseregeln 1.3 (ij → y) · 1.3.6: Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
+let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = true, standNurLokal = false, voranschlag = null, auftrag = null;
+const WERKZEUG = "Transkriptionspipeline 1.3.9";   // 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
+//   // 1.3.8 (26.12.): Sicherheit – Content Security Policy, Eingaben aus fremden Stand-Dateien bereinigt, Zugangsdaten/lokale Daten löschen, Impressum/Datenschutz · 1.3.7 (25.12.): Scan-Markierung als Zeilenband (Grundlinie) + Leseregeln 1.3 (ij → y) · 1.3.6: Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
 //   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
+// 1.3.9 (G-13): nicht in fremden Rahmen bedienbar (Schutz vor Klick-Täuschung; GitHub Pages erlaubt keine Kopfzeile dafür)
+if(window.top !== window.self){ document.body.innerHTML = '<p style="padding:24px;font:16px sans-serif">Die Transkriptionspipeline lässt sich nur direkt öffnen: <a href="https://simonschmitz3-89.github.io/Transkriptionspipeline/programm.html" target="_top">https://simonschmitz3-89.github.io/Transkriptionspipeline/programm.html</a></p>'; throw new Error("in fremdem Rahmen geöffnet"); }
+const PDFJS_SHA256 = {"pdfjsHaupt": "5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946", "pdfjsWorker": "feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b"};   // beim Bauen eingesetzt (Befund G-01)
+let gesperrt = null;   // Sperrstatus aus status.json (Sicherheitsmodul, Regel G6)
 let pvLetzteMarkierung = "";
 let pvNotizEdit = null;   // Index der Notiz, die gerade bearbeitet wird (Simon 20.12.2026)
 
@@ -791,6 +805,8 @@ function pruefeDatenschutz(){
       dsFreigabe = {von:wer, zeit:new Date().toISOString(), text:"Selbsterklärung: keine personenbezogenen Daten Lebender, keine kritische Infrastruktur, keine geschützten Werke"};
     }
   }
+  // 1.3.9 (G-03): Hat eine geladene Stand-Datei „nur lokal“ festgehalten, bleibt es dabei.
+  if(standNurLokal) gruende.push("laut geladenem Bearbeitungsstand nur lokal");
   nurLokal = gruende.length > 0;
   if(nurLokal){
     box.className="hinweis stop";
@@ -807,7 +823,7 @@ function pruefeDatenschutz(){
   sperre(false);
   zeigeModelle(); zeigeKorrektoren();
 }
-function sperre(an){ ["s2","s3","s4"].forEach(s=>$(s).classList.toggle("gesperrt",an)); aktualisiere(); }
+function sperre(an){ ["s2","s3","s4"].forEach(s=>{ $(s).classList.toggle("gesperrt",an); $(s).inert = an; }); aktualisiere(); }   // inert: auch per Tastatur gesperrt (G-03)
 ["jahr","dsPerson","dsKritis","dsUrh","dsOkPerson","dsOkKritis","dsOkUrh","dsWer"].forEach(id=>$(id).addEventListener("input",pruefeDatenschutz));
 
 /* ===== Hilfen Kosten ===== */
@@ -890,12 +906,14 @@ const MERKEN = [["schluessel","lm_g"],["schluesselA","lm_a"],["projekt","lm_p"]]
 function merkeSchluessel(){
   try{ MERKEN.forEach(([id,k])=> $("merken").checked ? sessionStorage.setItem(k,$(id).value) : sessionStorage.removeItem(k)); }catch(e){}
 }
-try{ MERKEN.forEach(([id,k])=>{ const v=sessionStorage.getItem(k); if(v){ $(id).value=v; $("merken").checked=true; } }); }catch(e){}
+// 1.3.9 (G-08): „merken“ nur dann wieder angehakt, wenn wirklich ein Schlüssel gemerkt war (nicht nur die Projekt-ID)
+try{ MERKEN.forEach(([id,k])=>{ const v=sessionStorage.getItem(k); if(v){ $(id).value=v; if(k!=="lm_p") $("merken").checked=true; } }); }catch(e){}
 ["schluessel","schluesselA","projekt","region","modellId"].forEach(id=>$(id).addEventListener("input",()=>{ merkeSchluessel(); aktualisiere(); }));
 $("merken").addEventListener("change",merkeSchluessel);
 
 /* ===== Passwort-/Schlüsselfelder: Auge zum Anzeigen (13.12.2026, Wunsch Simon) ===== */
 document.querySelectorAll('input[type="password"]').forEach(f=>{
+  f.dataset.warPasswort = "1";   // 1.3.9 (G-08): damit „Zugangsdaten entfernen“ aufgedeckte Felder wieder verbirgt
   const b = document.createElement("button");
   b.type = "button"; b.className = "auge"; b.textContent = "👁"; b.title = "Eingabe anzeigen";
   b.setAttribute("aria-label","Eingabe anzeigen");
@@ -954,7 +972,7 @@ $("kfLaden").addEventListener("click", async ()=>{
   $("kfPasswort").value="";
   zugangAnzeigen(); merkeSchluessel(); aktualisiere();
   const welche=[inhalt.schluessel&&"Google", inhalt.schluesselA&&"Anthropic", inhalt.lokalUrl&&"lokaler Server", (inhalt.weitere||{}).openai&&"OpenAI", (inhalt.tkPasswort||(inhalt.weitere||{}).transkribus)&&"Transkribus"].filter(Boolean).join(", ");
-  kfMeldung("Entsperrt: "+welche+". Die Zugangsdaten stehen jetzt in Schritt 3/4 (nur in diesem Tab, nichts wird gespeichert).","gut");
+  kfMeldung("Entsperrt: "+welche+". Die Zugangsdaten stehen jetzt in Schritt 3/4 (nur in diesem Tab; mit „Schlüssel für diesen Browser-Tab merken“ bis zum Schließen des Tabs im Sitzungsspeicher)."+($("merken")?.checked?" Merken ist eingeschaltet.":""),"gut");
 });
 
 /* ===== Schritt 5: Dateien ===== */
@@ -1084,15 +1102,26 @@ let pdfjs = null;
 async function pdfZuBildern(datei, start, menge, aufnehmen, abgeloest=()=>false){
   if(!pdfjs){
     // pdf.js ist in index.html eingebettet (baue.py), damit PDFs auch ohne Internetzugang zu einem CDN gehen.
-    const haupt = document.getElementById("pdfjsHaupt"), worker = document.getElementById("pdfjsWorker");
+    // 1.3.9 (Befund G-01, Prüfung Gemini): Nur die beim Bauen eingebetteten Skriptblöcke verwenden. Ein
+    // eingeschleustes Element mit gleicher id (DOM-Clobbering) wird über Elementart und SHA-256-Prüfsumme erkannt.
+    // Kein Nachladen aus dem Internet mehr (früher cdnjs), damit nichts Ungeprüftes ausgeführt wird.
+    const echt = async (id)=>{
+      const el = document.getElementById(id);
+      if(!el || el.tagName!=="SCRIPT" || el.type!=="text/plain" || document.querySelectorAll("#"+id).length!==1 || !PDFJS_SHA256)
+        throw new Error("PDF-Werkzeug fehlt oder ist verändert. Bitte die Programmdatei neu laden oder JPG/PNG verwenden.");
+      const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(el.textContent)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+      if(h !== PDFJS_SHA256[id]) throw new Error("PDF-Werkzeug ist verändert (Prüfsumme stimmt nicht). Bitte die Programmdatei neu laden.");
+      return el;
+    };
+    const haupt = await echt("pdfjsHaupt"), worker = await echt("pdfjsWorker");
     const alsUrl = (el)=> URL.createObjectURL(new Blob([el.textContent],{type:"text/javascript"}));
-    const quelle = haupt ? alsUrl(haupt) : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    const quelle = alsUrl(haupt);
     await new Promise((ok,nein)=>{ const s=document.createElement("script"); s.src=quelle; s.onload=ok;
       s.onerror=()=>nein(new Error("PDF-Werkzeug konnte nicht geladen werden. Bitte JPG/PNG verwenden.")); document.head.appendChild(s); });
     pdfjs = window.pdfjsLib;
-    pdfjs.GlobalWorkerOptions.workerSrc = worker ? alsUrl(worker) : "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    pdfjs.GlobalWorkerOptions.workerSrc = alsUrl(worker);
   }
-  const doc = await pdfjs.getDocument({data:await datei.arrayBuffer()}).promise;
+  const doc = await pdfjs.getDocument({data:await datei.arrayBuffer(), isEvalSupported:false}).promise;   // 1.3.8: kein eval (Content Security Policy)
   for(let n=1;n<=doc.numPages;n++){
     const nr = start + n;
     if(menge && !menge.has(nr)) continue;   // nicht ausgewählte Seiten gar nicht erst umwandeln
@@ -1134,7 +1163,7 @@ function aktualisiere(){
   $("fehltNoch").textContent = f.length && bereit ? "Es fehlt noch: " + f.join(", ") : "";
   // Jede Änderung an Auftrag oder Scans macht einen bestehenden Voranschlag ungültig
   if(voranschlag && !laeuft && voranschlag.schluessel !== auftragsSchluessel()){ voranschlag=null; $("voranschlag").hidden=true; }
-  $("start").disabled = laeuft || !voranschlag || (voranschlag.summe>0 && !$("kenntnis").checked);
+  $("start").disabled = laeuft || !!gesperrt || !voranschlag || (voranschlag.summe>0 && !$("kenntnis").checked);
 }
 function auftragsSchluessel(){ return [$("ortsAn").checked,$("ortsModus").value,$("lernAn").checked,$("lernMax").value,$("lernMinBelege").value,$("lernOhneEigene").checked,$("batch").checked,gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
 
@@ -1321,6 +1350,9 @@ async function anthropic(k, system, bild, text){
 }
 async function lokal(system, bild, text){
   const basis = $("lokalUrl").value.trim().replace(/\/+$/,"");
+  // 1.3.9 (G-03): Bei „nur lokal“ nur ein Server auf diesem Rechner, kein Ziel im Netz oder in der Cloud
+  if(nurLokal && !/^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/i.test(basis))
+    throw new Error("Bei „nur lokal“ ist nur ein Modellserver auf diesem Rechner erlaubt (http://127.0.0.1:… oder http://localhost:…).");
   const r = await mitZeitlimit(basis+"/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({model:$("modellId").value.trim(), temperature:0, max_tokens:8192,
       messages:[{role:"system",content:system},
@@ -1847,7 +1879,7 @@ function zeigeSeite(s){
   }
   const kl = {fertig:"ok",fehler:"fehler",liest:"laeuft",korrigiert:"laeuft",zurueckgestellt:"laeuft"}[s.status]||"";
   const label = {liest:"Erstlesung läuft", korrigiert:"Nachkorrektur läuft", zurueckgestellt:"zurückgestellt"}[s.status] || s.status;
-  el.querySelector(".meta").innerHTML = `<span class="status ${kl}">${label}</span>` +
+  el.querySelector(".meta").innerHTML = `<span class="status ${kl}">${esc(label)}</span>` +
     (s.qs ? ` <span class="ampel ${s.qs.ampel}" title="${esc(s.qs.hinweise.join("; "))}">QS: ${s.qs.ampel}</span>` : "") +
     (s.status==="fertig" ? ` <span class="klein">${s.korrigiert?"mit Nachkorrektur · ":""}${s.sek.toFixed(0)} s${s.sekLesen!=null ? ` (Lesen ${s.sekLesen.toFixed(0)} s${s.sekKorr!=null?` + Korrektur ${s.sekKorr.toFixed(0)} s`:""})` : ""} · ≈ ${geld(s.kosten)} $</span>` : "") +
     (s.bearbeitet ? ` <span class="marke-k">von Hand korrigiert</span>` : "") +
@@ -1858,6 +1890,19 @@ function zeigeSeite(s){
   if(document.activeElement!==ta) ta.value = s.text || "";
   const rw = el.querySelector(".rohWahl");
   rw.hidden = !s.korrigiert; if(s.korrigiert) rw.querySelector("pre").textContent = s.roh;
+}
+// 1.3.9 (Befunde C-1/G-01): Korrekturprotokoll und Prüfvermerk aus fremden Stand-Dateien auf erwartete Typen zurechtschneiden
+// 1.3.9 (G-12): Zellen, die Excel als Formel lesen würde (=, @, +, - am Anfang, außer reine Zahlen), mit ' entschärfen
+function formelSicher(v){ v = String(v??""); return /^[=@+\-\t\r]/.test(v) && !/^[+-]?\d+([.,]\d+)?$/.test(v) ? "'"+v : v; }
+function protokollBereinigen(l){
+  return (Array.isArray(l)?l:[]).slice(0,5000).filter(k=>k && typeof k==="object").map(k=>({
+    zeit: Number.isFinite(+new Date(k.zeit)) ? new Date(k.zeit).toISOString() : new Date(0).toISOString(),
+    von: String(k.von??"").slice(0,80), stellen: Math.max(0, Math.floor(+k.stellen)||0),
+    ...(k.zuruecksetzung ? {zuruecksetzung:true} : {})}));
+}
+function geprueftBereinigen(g){
+  if(!g || typeof g!=="object") return null;
+  return {von:String(g.von??"").slice(0,80), zeit: Number.isFinite(+new Date(g.zeit)) ? new Date(g.zeit).toISOString() : new Date(0).toISOString()};
 }
 function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
@@ -1990,7 +2035,7 @@ function baueCsv(){
   // Spalten immer in fester Reihenfolge, damit Tabellen verschiedener Aufträge zusammenpassen
   const spalten = SPALTEN[ebene].filter(k=>document.querySelector(`#csvSpalten input[value="${k}"]`)?.checked);
   const DEZIMAL = new Set(["kosten_geschaetzt_usd","kosten_usd","sek_je_seite","sekunden"]);
-  const feld = (v,k)=>{ v = v==null?"":String(v).replace(/\r?\n/g," ");
+  const feld = (v,k)=>{ v = formelSicher(v==null?"":String(v).replace(/\r?\n/g," "));
     if(t===";" && DEZIMAL.has(k) && /^-?\d+\.\d+$/.test(v)) v = v.replace(".",",");   /* deutsches Excel: Dezimalkomma */
     return /["\n]/.test(v)||v.includes(t) ? `"${v.replace(/"/g,'""')}"` : v; };
   const zeilen = ebene==="auftrag" ? [auftragsWerte()] : seiten.map(seitenWerte);
@@ -2204,7 +2249,7 @@ function pvKopfAktualisieren(){
   $("pvFuss").textContent = n ? `${n} geänderte Stelle${n>1?"n":""} gegenüber der Pipeline-Fassung · Die Pipeline-Fassung bleibt unverändert gespeichert.`
                               : "Keine Änderungen gegenüber der Pipeline-Fassung.";
   $("pvProtokoll").innerHTML = (s.korrekturen||[]).map(k=>`${new Date(k.zeit).toLocaleString("de-DE")} · ${esc(k.von)} · `+
-      (k.zuruecksetzung ? "auf Pipeline-Fassung zurückgesetzt" : `${k.stellen} Stelle${k.stellen===1?"":"n"} geändert`)).join("<br>") +
+      (k.zuruecksetzung ? "auf Pipeline-Fassung zurückgesetzt" : `${esc(k.stellen)} Stelle${k.stellen===1?"":"n"} geändert`)).join("<br>") +
     (s.geprueft ? `${s.korrekturen?.length?"<br>":""}${new Date(s.geprueft.zeit).toLocaleString("de-DE")} · ${esc(s.geprueft.von)} · als geprüft markiert` : "");
 }
 function pvAnsicht(m){
@@ -2409,6 +2454,8 @@ $("pvSuche").addEventListener("click", ()=>{
   const ta = $("pvText"); let w = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
   if(!w){ const t = ta.value, i = ta.selectionStart; const a = t.slice(0,i).match(/[\p{L}\p{N}.'’]*$/u)[0], b = t.slice(i).match(/^[\p{L}\p{N}'’]*/u)[0]; w = (a+b).trim(); }
   if(!w){ alert("Bitte zuerst ein Wort markieren oder den Cursor in ein Wort setzen."); return; }
+  // 1.3.9 (G-03): Bei „nur lokal“ erst nachfragen, denn das Wort geht an Google
+  if(nurLokal && !confirm(`„${w.slice(0,60)}“ wird an die Google-Suche geschickt. Laut Datenschutzabfrage sollen Inhalte dieser Vorlage den Rechner nicht verlassen. Trotzdem suchen?`)) return;
   window.open("https://www.google.com/search?q=" + encodeURIComponent(w.replace(/[=¬]\s*\n\s*=?/g,"")), "_blank", "noopener");
 });
 $("pvText").addEventListener("input", ()=>{ pvSeite.text = $("pvText").value; pvKopfAktualisieren(); clearTimeout(undoTimer); undoTimer = setTimeout(undoMerken, 700); undoKnoepfe(); clearTimeout(pvLernTimer); pvLernTimer = setTimeout(pvLernTreffer, 600); });
@@ -2560,8 +2607,8 @@ $("dlKorr").addEventListener("click", ()=>{
   const teil = s=>`<section><h2>Seite ${s.nr} <small>${esc(s.name)}</small></h2>
     <p class="meta">${s.bearbeitet ? diffStellen(s.ausgabe,s.text)+" geänderte Stellen" : "keine Änderungen gegenüber der Pipeline-Fassung"}${s.geprueft ? ` · geprüft von ${esc(s.geprueft.von)} am ${new Date(s.geprueft.zeit).toLocaleString("de-DE")}` : ""}</p>
     <pre>${diffHtml(s.ausgabe ?? s.text, s.text)}</pre>
-    ${(s.korrekturen||[]).length ? `<p class="meta">Protokoll: ${s.korrekturen.map(x=>`${new Date(x.zeit).toLocaleString("de-DE")} ${esc(x.von)} (${x.zuruecksetzung?"zurückgesetzt":x.stellen+" Stellen"})`).join(" · ")}</p>` : ""}</section>`;
-  const html = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Korrekturbericht ${esc(auftrag?.id||"")}</title>
+    ${(s.korrekturen||[]).length ? `<p class="meta">Protokoll: ${s.korrekturen.map(x=>`${new Date(x.zeit).toLocaleString("de-DE")} ${esc(x.von)} (${x.zuruecksetzung?"zurückgesetzt":esc(x.stellen)+" Stellen"})`).join(" · ")}</p>` : ""}</section>`;
+  const html = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><!--__CSP__--><title>Korrekturbericht ${esc(auftrag?.id||"")}</title>
 <style>body{font:15px/1.5 Georgia,serif;max-width:900px;margin:30px auto;padding:0 20px;color:#2a2520}pre{white-space:pre-wrap;font:14px/1.6 Consolas,monospace;background:#fff;border:1px solid #ddd;padding:12px;border-radius:6px}
 ins{background:#d7f0d4;text-decoration:none;color:#1d5a17}del{background:#f8d6d2;color:#8a1f14}.meta{color:#6b6359;font-size:13px}h2 small{font-weight:normal;color:#6b6359;font-size:13px}</style></head><body>
 <h1>Korrekturbericht</h1><p class="meta">Auftrag ${esc(auftrag?.id||"–")} · Signatur ${esc($("signatur").value.trim()||"–")} · erzeugt am ${new Date().toLocaleString("de-DE")} mit ${WERKZEUG}<br>
@@ -2845,7 +2892,7 @@ function standAnwenden(d, nurOffene){
   if(!nurOffene) seiten.forEach(s=>{ delete s.standZu; });
   if(!seiten.length){
     // Noch keine Scans geladen: Seiten ohne Bild anlegen, Zuordnung folgt beim Laden der Scans
-    seiten = (d.seiten||[]).map(x=>({nr:x.nr, name:x.datei, vorschau:""}));
+    seiten = (d.seiten||[]).map((x,i)=>({nr:(Number.isFinite(+x.nr) && +x.nr>0) ? Math.floor(+x.nr) : i+1, name:String(x.datei??""), vorschau:""}));   // 1.3.8: nur Zahlen/Text übernehmen (Sicherheitsprüfung 26.12.)
   }
   let {paare, vorschlaege} = standZuordnen(d, nurOffene);
   if(vorschlaege.length && seiten.some(s=>s.datei) && confirm(`${vorschlaege.length} Scan(s) passen weder über den Dateinamen noch über die Prüfsumme, sehen aber einer Seite im Bearbeitungsstand zum Verwechseln ähnlich (Bild-Fingerabdruck), z. B.\n` +
@@ -2867,8 +2914,8 @@ function standAnwenden(d, nurOffene){
     const ausgabe = scanKopf(s, x.text_pipeline ?? x.text ?? ""), textG = scanKopf(s, x.text||"");
     Object.assign(s, {status:x.status==="fertig" ? "fertig" : (x.status==="fehler" ? "fehler" : "wartet"),
       text:textG, ausgabe, stand:textG, roh:x.rohlesung ?? ausgabe, korrigiert: x.rohlesung!=null, korrektor:x.nachkorrektur||undefined,
-      modell:x.modell, stufe:x.denkstufe, zeit:x.zeitpunkt, sek:x.sekunden||0, sekLesen:x.sekunden_lesen, sekKorr:x.sekunden_korrektur, ersatz:x.erstlesung_ersatz, tkHochSek:x.transkribus_hochladen_s, tkWarteSek:x.transkribus_warten_s, vorfaelle:x.vorfaelle||[], tokens:x.tokens||{}, kosten:(Array.isArray(x.kosten_usd_liste) ? x.kosten_usd_liste.reduce((u,v)=>u+(+v||0),0) : +x.kosten_usd_liste||0),
-      fehler:x.fehler||"", korrekturen:x.korrekturprotokoll||[], geprueft:x.redaktionell_geprueft||null, aufloesung:x.aufloesung, drehung:x.drehung||0,
+      modell:String(x.modell??"").slice(0,80), stufe:String(x.denkstufe??"").slice(0,20), zeit:x.zeitpunkt, sek:+x.sekunden||0, sekLesen:Number.isFinite(+x.sekunden_lesen)&&x.sekunden_lesen!=null ? +x.sekunden_lesen : undefined, sekKorr:Number.isFinite(+x.sekunden_korrektur)&&x.sekunden_korrektur!=null ? +x.sekunden_korrektur : undefined, ersatz:x.erstlesung_ersatz, tkHochSek:x.transkribus_hochladen_s, tkWarteSek:x.transkribus_warten_s, vorfaelle:x.vorfaelle||[], tokens:x.tokens||{}, kosten:(Array.isArray(x.kosten_usd_liste) ? x.kosten_usd_liste.reduce((u,v)=>u+(+v||0),0) : +x.kosten_usd_liste||0),
+      fehler:x.fehler||"", korrekturen:protokollBereinigen(x.korrekturprotokoll), geprueft:geprueftBereinigen(x.redaktionell_geprueft), aufloesung:x.aufloesung, drehung:x.drehung||0,
       pagexml:x.transkribus?.pagexml, alto:x.transkribus?.alto, tkProzess:x.transkribus?.prozess, credits:x.transkribus?.credits});
     // 1.2.0: Notizen und Ortsprüfung aus dem Stand übernehmen (vorher gingen Notizen beim Laden verloren)
     if(Array.isArray(x.notizen) && x.notizen.length){
@@ -2887,6 +2934,10 @@ function standAnwenden(d, nurOffene){
   const a = d.auftrag||{};
   auftrag = {id:a.auftrag_id || d.auftrag_id || `TP-${new Date().toISOString().slice(0,16).replace(/[-:T]/g,"")}`, beginn:a.datum||new Date().toISOString(),
     dauer_s:+a.dauer_gesamt_s||0, geschaetzt:+a.kosten_geschaetzt_usd||0, laeufe:1, jahr:a.jahr_bis, datenschutz:a.datenschutz, schutz:a.schutzgruende};
+  // 1.3.9 (G-03): Datenschutz aus der Stand-Datei übernehmen; ohne Angabe gilt bis zur Datenschutzabfrage „nur lokal“
+  if(String(a.datenschutz||"").startsWith("nur lokal")){ standNurLokal = true; nurLokal = true; }
+  else if(String(a.datenschutz||"").startsWith("Cloud zulässig") && !$("jahr").value.trim()) nurLokal = false;   // wie bisher: früherer eigener Stand
+  else if(!$("jahr").value.trim()) nurLokal = true;
   if(d.signatur && !$("signatur").value.trim()) $("signatur").value = d.signatur;
   if(d.jahrhundert) $("jh").value = d.jahrhundert;
   if(d.abkuerzungsmodus) $("modus").value = d.abkuerzungsmodus;
@@ -2934,7 +2985,7 @@ function sicherDb(){
   if(!sicherDbP) sicherDbP = new Promise((ok,nein)=>{
     try{ const r = indexedDB.open(SICHER_DB, 1);
       r.onupgradeneeded = ()=> r.result.createObjectStore("stand");
-      r.onsuccess = ()=> ok(r.result); r.onerror = ()=> nein(r.error); r.onblocked = ()=> nein(new Error("IndexedDB blockiert")); }
+      r.onsuccess = ()=>{ r.result.onversionchange = ()=>{ r.result.close(); sicherDbP = null; }; ok(r.result); }; r.onerror = ()=> nein(r.error); r.onblocked = ()=> nein(new Error("IndexedDB blockiert")); }
     catch(e){ nein(e); }
   });
   sicherDbP.catch(()=>{ sicherDbP = null; });
@@ -3148,7 +3199,7 @@ $("lernJson").addEventListener("click", ()=>speichere(JSON.stringify({format:"tr
   "application/json", `lernkartei_${new Date().toISOString().slice(0,10)}.json`));
 $("lernTsv").addEventListener("click", ()=>{
   const z = ["falsch\trichtig\tanzahl\tbelege\tbearbeitet_von\tzuletzt", ...Object.values(lern.eintraege).map(e=>
-    [e.falsch, e.richtig, lernAnzahl(e), Object.entries(e.belege).map(([b,n])=>`${b} (${n})`).join(" | "), e.von.join(", "), e.zuletzt||""].join("\t"))];
+    [e.falsch, e.richtig, lernAnzahl(e), Object.entries(e.belege).map(([b,n])=>`${b} (${n})`).join(" | "), e.von.join(", "), e.zuletzt||""].map(formelSicher).join("\t"))];
   speichere("﻿"+z.join("\n")+"\n", "text/tab-separated-values;charset=utf-8", `lernkartei_${new Date().toISOString().slice(0,10)}.tsv`);
 });
 $("lernImport").addEventListener("click", ()=>$("lernDatei").click());
@@ -3156,6 +3207,11 @@ $("lernDatei").addEventListener("change", async e=>{
   const f = e.target.files[0]; e.target.value=""; if(!f) return;
   const text = await f.text(); let neu = 0;
   const dazu = (falsch, richtig, belege, von, zuletzt)=>{
+    // 1.3.9 (G-11): nur kurze, einzeilige Ersetzungen ohne Steuerzeichen (wie bei selbst erfassten Korrekturen)
+    if(typeof falsch!=="string" || typeof richtig!=="string" || !falsch || falsch.length>40 || richtig.length>40 || /[\u0000-\u001f\u007f]/.test(falsch+richtig)) return;
+    belege = (belege && typeof belege==="object") ? Object.fromEntries(Object.entries(belege).slice(0,200).map(([b,n])=>[String(b).slice(0,120), Math.max(0,Math.floor(+n)||0)])) : {};
+    von = (Array.isArray(von)?von:[]).slice(0,20).map(v=>String(v).slice(0,80));
+    zuletzt = typeof zuletzt==="string" ? zuletzt.slice(0,30) : undefined;
     const key = falsch+"\u0001"+richtig, x = lern.eintraege[key] = lern.eintraege[key] || {falsch, richtig, belege:{}, von:[]};
     if(!Object.keys(x.belege).length) neu++;
     for(const [b,n] of Object.entries(belege)) x.belege[b] = Math.max(x.belege[b]||0, n);
@@ -3346,7 +3402,7 @@ function tabellenZeilen(){
   return z;
 }
 $("dlCsv").addEventListener("click",()=>{
-  const feld = c => /[;"\n]/.test(c) ? '"'+c.replace(/"/g,'""')+'"' : c;
+  const feld = c => { c = formelSicher(c); return /[;"\n]/.test(c) ? '"'+c.replace(/"/g,'""')+'"' : c; };
   const zeilen = tabellenZeilen().map(r=>r.map(feld).join(";"));
   zeilen.push("", feld("KI-generiert (EU-KI-Verordnung Art. 50), " + WERKZEUG + ", redaktionell geprüft: " + geprueftText()));
   speichere("\uFEFF"+zeilen.join("\r\n")+"\r\n","text/csv;charset=utf-8",dateiname("csv"));
@@ -3381,6 +3437,43 @@ const PAKET_SPEICHER = "transkriptionspipeline-paket";
   $("paketWahl").innerHTML = PAKET_TEILE.map(([id,t])=>`<label class="klein" style="margin-right:12px"><input type="checkbox" value="${id}" ${aus.includes(id)?"":"checked"}> ${t}</label>`).join("");
   $("paketWahl").addEventListener("change", ()=>{ try{ localStorage.setItem(PAKET_SPEICHER, JSON.stringify([...$("paketWahl").querySelectorAll("input")].filter(i=>!i.checked).map(i=>i.value))); }catch(e){} });
 })();
+
+/* ===== Versionshinweis und Sperrstatus (Sicherheitsmodul T4/G6, 26.12.2026) =====
+   Beim Start wird die kleine Datei status.json der Website abgefragt, auch aus einer heruntergeladenen Kopie.
+   Gesendet wird dabei nichts außer der normalen Abfrage; ist die Verbindung blockiert oder offline, passiert nichts.
+   - neuere Version vorhanden -> Hinweis mit Link
+   - Version gesperrt (Befund hoch, noch nicht behoben) -> deutlicher Hinweis, Auftrag erteilen ist abgeschaltet.
+     Entsperrt wird nur über eine dokumentierte Risikoentscheidung (sicherheitsmodul/richtlinien/sperre.md). */
+const STATUS_URL = "https://simonschmitz3-89.github.io/Transkriptionspipeline/status.json";
+function versionTeile(v){ return String(v||"").split(".").map(x=>parseInt(x,10)||0); }
+function versionKleiner(a,b){ const x=versionTeile(a), y=versionTeile(b); for(let i=0;i<Math.max(x.length,y.length);i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)<(y[i]||0); } return false; }
+async function statusPruefen(){
+  const eigene = WERKZEUG.split(" ").pop();
+  const url = location.protocol==="https:" && location.hostname.endsWith("github.io") ? "status.json" : STATUS_URL;
+  let st;
+  try{ const r = await fetch(url, {cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer"}); if(!r.ok) return; st = await r.json(); }catch(e){ return; }
+  if(!st || typeof st!=="object") return;
+  const box = $("sicherheitshinweis");
+  const sp = st.sperre && typeof st.sperre==="object" ? st.sperre : null;
+  if(sp && sp.aktiv===true && sp.bis_version && !versionKleiner(sp.bis_version, eigene)){
+    gesperrt = sp;
+    box.className = "sperre";
+    box.innerHTML = `<strong>Diese Version (${esc(eigene)}) ist aus Sicherheitsgründen gesperrt.</strong> ${esc(String(sp.grund||""))}` +
+      (st.version && versionKleiner(eigene, st.version) ? ` Bitte die aktuelle Version ${esc(String(st.version))} <a href="https://simonschmitz3-89.github.io/Transkriptionspipeline/programm.html">hier öffnen</a>.` : " Eine korrigierte Version folgt.") +
+      ` Fragen an die fachlich verantwortliche Person.`;
+    box.hidden = false;
+    try{ $("start").disabled = true; }catch(e){}
+    return;
+  }
+  if(st.version && versionKleiner(eigene, st.version)){
+    box.className = "info";
+    box.innerHTML = `Es gibt eine neuere Version (${esc(String(st.version))}). <a href="https://simonschmitz3-89.github.io/Transkriptionspipeline/programm.html">Zur aktuellen Version</a>` +
+      (st.programm_sha256 ? ` · Prüfsumme der neuen Datei (SHA-256): <code>${esc(String(st.programm_sha256)).slice(0,16)}…</code>` : "");
+    box.hidden = false;
+  }
+}
+statusPruefen();
+
 $("dlPaket").addEventListener("click", async ()=>{
   const gewaehlt = [...$("paketWahl").querySelectorAll("input:checked")].map(i=>i.value).filter(id=>!$(id).disabled);
   paketSammler = [];
@@ -3402,6 +3495,33 @@ if(REGELN){
   $("rvL").textContent=REGELN.version_lernkartei||"–"; $("promptAnsichtL").textContent=REGELN.lernkartei||"";
 } else { $("dsErgebnis").className="hinweis stop"; $("dsErgebnis").textContent="Regeln fehlen: Diese Datei ist die Vorlage. Bitte index.html öffnen (erzeugt mit baue.py)."; }
 zugangAnzeigen();
+
+/* ===== 1.3.8 Datensparsamkeit: Zugangsdaten und lokale Daten löschen (Sicherheitskonzept 26.12.2026) ===== */
+function zugangsdatenEntfernen(){
+  KF_FELDER.filter(id=>!["dienst","region","lokalUrl"].includes(id)).forEach(id=>{ const f=$(id); if(f) f.value=""; });
+  ["kfOpenai","kfTranskribus","kfPasswort","kfNeu1","kfNeu2","kfDatei"].forEach(id=>{ const f=$(id); if(f) f.value=""; });
+  tkToken = null;   // 1.3.9 (G-08): auch die Transkribus-Anmeldung im Speicher verwerfen
+  document.querySelectorAll('input[data-war-passwort]').forEach(f=>{ f.type="password"; });
+  try{ MERKEN.forEach(([,k])=>sessionStorage.removeItem(k)); }catch(e){}
+  if($("merken")) $("merken").checked=false;
+  try{ zugangAnzeigen(); aktualisiere(); }catch(e){}
+}
+$("zugangLoeschen").addEventListener("click", ()=>{ zugangsdatenEntfernen(); alert("Schlüssel und Passwörter sind aus diesem Tab entfernt."); });
+$("alleLoeschen").addEventListener("click", async ()=>{
+  if(!confirm("Alle lokalen Daten der Transkriptionspipeline in diesem Browser löschen?\n\n"
+    + "Gelöscht werden: Zugangsdaten im Tab, automatische Sicherungen des Bearbeitungsstands, Lernkartei, Name, Einstellungen.\n\n"
+    + "Bitte vorher den Bearbeitungsstand speichern, wenn Sie ihn noch brauchen. Das Löschen kann nicht rückgängig gemacht werden.")) return;
+  zugangsdatenEntfernen();
+  try{ Object.keys(localStorage).filter(k=>/^(tp-|lm_|transkriptionspipeline-)/.test(k)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
+  try{ Object.keys(sessionStorage).filter(k=>/^(tp-|lm_|transkriptionspipeline-)/.test(k)).forEach(k=>sessionStorage.removeItem(k)); }catch(e){}
+  // 1.3.9 (G-08): eigene Verbindung schließen; blockiert ein anderer Tab, ehrlich melden statt Erfolg anzuzeigen
+  try{ if(sicherDbP) (await sicherDbP).close(); }catch(e){} sicherDbP = null;
+  const erg = await new Promise(ok=>{ try{ const r=indexedDB.deleteDatabase(SICHER_DB);
+    r.onsuccess=()=>ok("ok"); r.onerror=()=>ok("fehler"); r.onblocked=()=>ok("blockiert"); }catch(e){ ok("fehler"); } });
+  if(erg!=="ok"){ alert("Die automatischen Sicherungen konnten nicht gelöscht werden"+(erg==="blockiert"?", weil die Transkriptionspipeline noch in einem anderen Tab offen ist. Bitte alle anderen Tabs schließen und erneut löschen.":".")+"\n\nSchlüssel, Lernkartei und Einstellungen sind gelöscht."); return; }
+  alert("Alle lokalen Daten sind gelöscht. Die Seite wird neu geladen.");
+  location.reload();
+});
 </script>
 </body>
 </html>
