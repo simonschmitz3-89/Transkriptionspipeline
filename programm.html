@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oUT5oCW27JUoRh/EPePYfDX0A4eabZxxOlUTntFCOyM=' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://aiplatform.googleapis.com https://aiplatform.eu.rep.googleapis.com https://europe-west3-aiplatform.googleapis.com https://europe-west4-aiplatform.googleapis.com https://api.anthropic.com https://*.run.app https://*.cloudfunctions.net http://127.0.0.1:* http://localhost:* 'self' https://simonschmitz3-89.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-StQChORue2vIHL2bsu2tiHzqnkPwWDmrO7ll/Nai/eI=' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://aiplatform.googleapis.com https://aiplatform.eu.rep.googleapis.com https://europe-west3-aiplatform.googleapis.com https://europe-west4-aiplatform.googleapis.com https://api.anthropic.com https://*.run.app https://*.cloudfunctions.net http://127.0.0.1:* http://localhost:* 'self' https://simonschmitz3-89.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Transkriptionspipeline — Prototyp (Fähigkeit 1)</title>
 <!--
@@ -204,7 +204,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version 1.3.9</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 26.12.2026, 18:29 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version 1.3.9</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 27.12.2026, 14:31 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 <div id="sicherheitshinweis" role="alert" hidden></div>
@@ -1225,6 +1225,12 @@ function lernAuswahl(){
   if(!$("lernAn").checked || !REGELN?.lernkartei) return {liste:[], weg:0};
   let liste = Object.values(lern.eintraege);
   let weg = 0;
+  // 1.3.9 (GPT-04): Geht der Prompt in die Cloud, keine Einträge, die nur aus „nur lokal“-Aufträgen stammen
+  if(cloudImSpiel()){
+    const vorher = liste.length;
+    liste = liste.filter(e=>!e.lokal || Object.keys(e.belege).some(b=>!e.lokal[b]));
+    weg += vorher - liste.length;
+  }
   if($("lernOhneEigene").checked){
     // #12: Einträge weglassen, deren Belege alle aus Seiten (Dateinamen) dieses Auftrags stammen
     const namen = new Set(seiten.map(s=>s.name));
@@ -1565,7 +1571,15 @@ $("start").addEventListener("click", lauf);
 $("stopp").addEventListener("click", ()=>sofortAbbrechen());
 $("leisteStopp").addEventListener("click", ()=>sofortAbbrechen());
 
+// 1.3.9 (GPT-02): Vor jedem Lauf Laufzeit und Datenschutzstatus erneut prüfen, nicht allein dem gesperrten Knopf vertrauen
+function cloudImSpiel(){ return (gewaehlt && gewaehlt.ort!=="lokal") || (korrektor && korrektor.key!=="aus"); }
+function laufErlaubt(){
+  if(!parseLaufzeit($("jahr").value)) return "Bitte zuerst in Schritt 1 die Laufzeit eintragen.";
+  if(nurLokal && cloudImSpiel()) return "Laut Datenschutzabfrage ist nur die lokale Verarbeitung erlaubt. Bitte ein lokales Modell wählen und die Nachkorrektur ausschalten.";
+  return "";
+}
 async function lauf(){
+  { const grund = laufErlaubt(); if(grund){ alert(grund); return; } }
   if($("batch").checked && gewaehlt.ort==="cloud") return batchAuftrag();
   laeuft=true; abbrechen=false; laufSignal = new AbortController(); aktualisiere(); $("stopp").disabled=false; $("voranschlagBtn").disabled=true;
   $("laufLeiste").hidden = false; $("leisteText").textContent = "Lauf startet …";
@@ -3152,11 +3166,12 @@ function ersetzungen(a, b){
 }
 function lernkarteiSeite(s){
   const beleg = `${auftrag?.id || "ohne Auftrag"} · ${s.name}`;
-  for(const [key,e] of Object.entries(lern.eintraege)){ if(e.belege[beleg]){ delete e.belege[beleg]; if(!Object.keys(e.belege).length) delete lern.eintraege[key]; } }
+  for(const [key,e] of Object.entries(lern.eintraege)){ if(e.belege[beleg]){ delete e.belege[beleg]; if(e.lokal) delete e.lokal[beleg]; if(!Object.keys(e.belege).length) delete lern.eintraege[key]; } }
   if(s.ausgabe!=null && s.text!==s.ausgabe){
     for(const [f,k] of ersetzungen(s.ausgabe, s.text)){
       const key = f+"\u0001"+k, e = lern.eintraege[key] = lern.eintraege[key] || {falsch:f, richtig:k, belege:{}, von:[]};
       e.belege[beleg] = (e.belege[beleg]||0)+1; e.zuletzt = new Date().toISOString();
+      if(nurLokal){ e.lokal = e.lokal || {}; e.lokal[beleg] = 1; }   // 1.3.9 (GPT-04): Herkunft aus geschütztem Auftrag merken
       if(!e.von.includes(bearbeiter())) e.von.push(bearbeiter());
     }
   }
