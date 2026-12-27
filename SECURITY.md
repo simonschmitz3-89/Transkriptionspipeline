@@ -9,7 +9,7 @@ Sicherheitskorrekturen gibt es nur für die jeweils aktuelle Version auf `main` 
 ## Sicherheitslücke melden
 
 Bitte **nicht** als öffentliches Issue. Nutzen Sie stattdessen die vertrauliche Meldung über GitHub:
-Reiter **Security** → **Report a vulnerability**. Ohne GitHub-Konto per E-Mail an simon_schmitz0089@proton.me (Betreff „Sicherheit Transkriptionspipeline“).
+Reiter **Security** → **Report a vulnerability**. Ohne GitHub-Konto per E-Mail an simon.schmitz.such085@aleeas.com (Betreff „Sicherheit Transkriptionspipeline“).
 
 Hilfreich sind: betroffene Version, Schritte zum Nachvollziehen, mögliche Auswirkung. Wir bestätigen den Eingang in der Regel innerhalb von sieben Tagen und melden uns, sobald eine Korrektur bereitsteht.
 
