@@ -76,12 +76,14 @@ def csp_einsetzen(html: str, startseite: bool = False) -> str:
     if marke not in html:
         sys.exit("Marke <!--__CSP__--> fehlt")
     hashes = []
-    for m in re.finditer(r"<script(\s[^>]*)?>(.*?)</script>", html, re.S):
+    # Endmarke tolerant erkennen (Groß-/Kleinschreibung, Leerzeichen) wie der Browser; Befund CodeQL #8, 27.12.2026.
+    # Ein nicht erkannter Block bliebe ohne Hash und würde von der CSP blockiert (sicherer Fehlerfall).
+    for m in re.finditer(r"<script(\s[^>]*)?>(.*?)</script[^>]*>", html, re.S | re.I):
         attr = m.group(1) or ""
-        typ = re.search(r'type="([^"]+)"', attr)
-        if typ and typ.group(1) not in ("text/javascript", "module"):
+        typ = re.search(r'type\s*=\s*["\']?([^"\'\s>]+)', attr, re.I)
+        if typ and typ.group(1).lower() not in ("text/javascript", "module"):
             continue   # z. B. text/plain (eingebettetes pdf.js) wird nicht ausgeführt
-        if "src=" in attr:
+        if re.search(r"\bsrc\s*=", attr, re.I):
             sys.exit("Externes Skript gefunden – nicht erlaubt (alles einbetten)")
         h = base64.b64encode(hashlib.sha256(m.group(2).encode("utf-8")).digest()).decode()
         hashes.append(f"'sha256-{h}'")
