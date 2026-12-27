@@ -168,7 +168,9 @@
   #pv .pv-diff ins{background:#d7f0d4;text-decoration:none;color:#1d5a17}
   #pv .pv-diff del{background:#f8d6d2;color:#8a1f14}
   #pv .pv-fuss{font-size:13px;color:var(--blass)}
-  #pv .pv-lern{font-size:13px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+  #pv .pv-lern{font-size:13px}
+  #pv .pv-lern summary{cursor:pointer;color:var(--dunkel,#5a2a14);font-weight:600;padding:2px 0}
+  #pv .pv-lern .pv-lern-liste{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding-top:4px}
   #pv .pv-lern button{font-size:12.5px;padding:1px 8px}
   #pv .pv-notiz{font-size:13px;border-top:1px solid var(--rand);padding-top:6px;margin-top:4px}
   #pv .pv-notiz>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}
@@ -687,7 +689,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = true, standNurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.9";   // 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
+const WERKZEUG = "Transkriptionspipeline 1.3.10";   // 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
 //   // 1.3.8 (26.12.): Sicherheit – Content Security Policy, Eingaben aus fremden Stand-Dateien bereinigt, Zugangsdaten/lokale Daten löschen, Impressum/Datenschutz · 1.3.7 (25.12.): Scan-Markierung als Zeilenband (Grundlinie) + Leseregeln 1.3 (ij → y) · 1.3.6: Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
 //   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 // 1.3.9 (G-13): nicht in fremden Rahmen bedienbar (Schutz vor Klick-Täuschung; GitHub Pages erlaubt keine Kopfzeile dafür)
@@ -3201,6 +3203,7 @@ lernZeigen();
 lernKostenZeigen();
 // Prüfansicht: Lernkartei-Einträge, deren falsche Lesung auf der aktuellen Seite vorkommt, als Vorschlag anbieten
 const wortRegex = w=> new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}(?![\\p{L}\\p{N}])`, "gu");
+let pvLernOffen = false;   // Lernkartei-Vorschläge auf- oder zugeklappt
 function pvLernTreffer(){
   if(!pvSeite) return;
   const text = $("pvText").value, treffer = [];
@@ -3209,9 +3212,11 @@ function pvLernTreffer(){
     if(n) treffer.push({key, e, n});
   }
   treffer.sort((a,b)=>lernAnzahl(b.e)-lernAnzahl(a.e));
-  $("pvLern").innerHTML = treffer.length ? `<span>Lernkartei:</span>` + treffer.slice(0,8).map(x=>
+  // ein- und ausklappbar (Simon 27.12.2026); Zustand bleibt beim Seitenwechsel erhalten
+  $("pvLern").innerHTML = treffer.length ? `<details id="pvLernDetails"${pvLernOffen?" open":""}><summary>Lernkartei: ${treffer.length} Vorschl${treffer.length===1?"ag":"äge"} für diese Seite</summary><div class="pv-lern-liste">` + treffer.slice(0,8).map(x=>
     `<span><span class="mono">${esc(x.e.falsch)} → ${esc(x.e.richtig)}</span> <span class="klein">(${lernAnzahl(x.e)}× korrigiert, ${Math.round(100*lernQuote(x.e))} % falsch${x.n>1?`, hier ${x.n}×`:""})</span>
-     <button class="zweit" data-ersetze="${esc(x.key)}">ersetzen</button></span>`).join("") + (treffer.length>8?` <span class="klein">+ ${treffer.length-8} weitere</span>`:"") : "";
+     <button class="zweit" data-ersetze="${esc(x.key)}">ersetzen</button></span>`).join("") + (treffer.length>8?` <span class="klein">+ ${treffer.length-8} weitere</span>`:"") + `</div></details>` : "";
+  const d = $("pvLernDetails"); if(d) d.addEventListener("toggle", ()=>{ pvLernOffen = d.open; });
 }
 /* ===== Beobachtungen: Notizen zur Seite und zu einzelnen Stellen (Simon 19.12.2026) ===== */
 const NOTIZ_ARTEN = ["Beobachtung", "Schaden/Überdeckung", "Schwierige Stelle", "Modellfehler", "Frage"];
