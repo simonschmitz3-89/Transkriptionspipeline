@@ -1,4 +1,4 @@
-# SHA-256-Prüfsummen, Transkriptionspipeline 1.3.9, gebaut 27.12.2026, 14:56 Uhr
+# SHA-256-Prüfsummen, Transkriptionspipeline 1.3.9, gebaut 27.12.2026, 14:57 Uhr
 # Prüfen unter Windows:  certutil -hashfile programm.html SHA256
 # Prüfen unter Linux/macOS:  sha256sum programm.html   bzw.   shasum -a 256 programm.html
-9376e01b8e97707d6038ef6ced85843a472bc2862448b6d62af543fdf5c22a99  programm.html
+eb6b8fc7ed99ca30cbf20c2d645e1ff7be11d4e3ed0e7e242d50fa7a3e4865dd  programm.html
