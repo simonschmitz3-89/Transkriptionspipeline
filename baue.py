@@ -43,7 +43,9 @@ VERBINDUNGEN = [
     # eigener Transkribus-Vermittler (Cloud Function). Noch breit, weil jede Umgebung ihren eigenen hat; ab Phase 3
     # wird die konkrete Adresse beim Bauen über TP_ZUSATZ_VERBINDUNGEN gesetzt und die Platzhalter entfallen (G-04).
     "https://*.run.app", "https://*.cloudfunctions.net",
-    "http://127.0.0.1:*", "http://localhost:*",            # lokaler Modellserver auf demselben Rechner
+    # lokaler Modellserver auf demselben Rechner, nur die üblichen Ports von LM Studio (1234) und Ollama (11434);
+    # alle anderen Dienste des eigenen Rechners bleiben für die Seite unerreichbar (Befund S-022, 27.12.2026)
+    "http://127.0.0.1:1234", "http://localhost:1234", "http://127.0.0.1:11434", "http://localhost:11434",
     "'self'", "https://simonschmitz3-89.github.io",          # status.json: Versionshinweis und Sperrstatus (T4/G6)
 ]
 

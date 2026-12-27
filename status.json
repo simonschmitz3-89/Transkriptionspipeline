@@ -1,8 +1,8 @@
 {
  "anwendung": "Transkriptionspipeline",
- "version": "1.3.10",
- "gebaut": "27.12.2026, 17:22 Uhr",
- "programm_sha256": "4acfb248121552820a52621014c561ecb8209beaff67cb1f9b2391d81a1445bf",
+ "version": "1.3.11",
+ "gebaut": "27.12.2026, 21:20 Uhr",
+ "programm_sha256": "fcbc2c4f1890fc73754d129ea38b473962f68cecc0866c9fad2d8b8de38b4a4a",
  "sperre": {
   "aktiv": false,
   "bis_version": null,

@@ -689,7 +689,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = true, standNurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.10";   // 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
+const WERKZEUG = "Transkriptionspipeline 1.3.11";   // 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
 //   // 1.3.8 (26.12.): Sicherheit – Content Security Policy, Eingaben aus fremden Stand-Dateien bereinigt, Zugangsdaten/lokale Daten löschen, Impressum/Datenschutz · 1.3.7 (25.12.): Scan-Markierung als Zeilenband (Grundlinie) + Leseregeln 1.3 (ij → y) · 1.3.6: Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
 //   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 // 1.3.9 (G-13): nicht in fremden Rahmen bedienbar (Schutz vor Klick-Täuschung; GitHub Pages erlaubt keine Kopfzeile dafür)
@@ -1304,6 +1304,10 @@ async function lokal(system, bild, text){
   // 1.3.9 (G-03): Bei „nur lokal“ nur ein Server auf diesem Rechner, kein Ziel im Netz oder in der Cloud
   if(nurLokal && !/^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?(\/|$)/i.test(basis))
     throw new Error("Bei „nur lokal“ ist nur ein Modellserver auf diesem Rechner erlaubt (http://127.0.0.1:… oder http://localhost:…).");
+  // 1.3.11 (S-022): Die Sicherheitsrichtlinie der Seite lässt nur die Ports 1234 (LM Studio) und 11434 (Ollama) zu
+  { const m = basis.match(/^http:\/\/(127\.0\.0\.1|localhost)(?::(\d+))?(\/|$)/i);
+    if(m && !["1234","11434"].includes(m[2]||"80"))
+      throw new Error("Lokaler Modellserver: nur Port 1234 (LM Studio) oder 11434 (Ollama) ist erlaubt. Bitte den Server auf einen dieser Ports stellen."); }
   const r = await mitZeitlimit(basis+"/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({model:$("modellId").value.trim(), temperature:0, max_tokens:8192,
       messages:[{role:"system",content:system},
