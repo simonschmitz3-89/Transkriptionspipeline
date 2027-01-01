@@ -1,6 +1,6 @@
 # Eigene Instanz der Transkriptionspipeline einrichten
 
-Für Dienststellen (z. B. ein Archiv) und für Privatpersonen, die das Programm herunterladen und selbst betreiben möchten. Stand: 1.3.14, Januar 2027.
+Für Dienststellen (z. B. ein Archiv) und für Privatpersonen, die das Programm herunterladen und selbst betreiben möchten. Stand: 1.3.15, Januar 2027.
 
 Grundsatz: Jede Instanz nutzt eigene Zugänge (eigenes Google-Cloud-Projekt, ggf. eigenes Transkribus-Konto). Niemand nutzt die Konten des Entwicklers.
 
@@ -21,7 +21,7 @@ Grundsatz: Jede Instanz nutzt eigene Zugänge (eigenes Google-Cloud-Projekt, ggf
 ## 3. Google-Cloud-Projekt
 
 1. Projekt anlegen, Rechnungskonto verknüpfen, Vertex AI API einschalten.
-2. **Harter Not-Aus:** „Abrechnung“ → „Budgets und Benachrichtigungen“ → Budgettyp „Ausgabenobergrenze“ für die Vertex AI API (z. B. 20 € im Monat). Bei Erreichen nimmt Google keine Anfragen mehr an. Eine normale Budgetwarnung stoppt dagegen nichts.
+2. **Harter Not-Aus:** „Abrechnung“ → „Budgets und Limits“ → „Budget erstellen“ → „Erzwingung der Ausgabenobergrenze“, Umfang: Projekt und Dienst „Vertex AI API“, Betrag z. B. 20 € im Monat. Bei Erreichen nimmt Google keine Anfragen mehr an. Eine normale Budgetwarnung stoppt dagegen nichts.
 3. Region: für Unterlagen, die in der EU bleiben sollen, `eu` oder eine EU-Region (`europe-west3` Frankfurt, `europe-west4` Niederlande), nie `global`.
 4. API-Schlüssel anlegen und auf die Vertex AI API beschränken. Der Schlüssel ist wie ein Passwort: nicht weitergeben, nicht in Dateien oder E-Mails speichern.
 
