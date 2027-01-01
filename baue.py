@@ -7,6 +7,7 @@ Setzt den freigegebenen Systemprompt, die beiden Abkürzungsmodi und den Nachkor
 Lesemaschine dieselben Regeln nutzt wie die Pipeline. Nach jeder neuen Regelversion erneut
 ausführen und index.html mit committen.
 """
+import base64
 import json
 import os
 import re
@@ -103,7 +104,7 @@ def csp_einsetzen(html: str, startseite: bool = False) -> str:
         return html.replace(marke, f'<meta http-equiv="Content-Security-Policy" content="{"; ".join(regeln)}">', 1)
     regeln = [
         "default-src 'none'",
-        "script-src " + " ".join(hashes) + " blob:",
+        "script-src " + " ".join(hashes) + " blob: 'wasm-unsafe-eval'",   # 1.3.14: WebAssembly für pdf.js-Dekoder; erlaubt kein eval von JavaScript
         "worker-src blob:",
         "style-src 'unsafe-inline'",
         "img-src data: blob:",
@@ -149,18 +150,24 @@ def main():
     # </script> im Text würde den Skriptblock beenden — vorsorglich maskieren
     daten = json.dumps(regeln, ensure_ascii=False, indent=1).replace("</", "<\\/")
     # pdf.js (Apache-2.0) einbetten, damit PDFs ohne Zugriff auf ein CDN verarbeitet werden können
-    pdfjs = HIER / "vendor" / "pdfjs-3.11.174"
+    pdfjs = HIER / "vendor" / "pdfjs-6.5.438"
     eingebettet = ""
     pdfjs_hash = {}
-    # Erwartete Prüfsummen der mitgelieferten pdf.js-Dateien (Befund G-10): Änderung in vendor/ fällt beim Bauen auf
-    # (geprüft am 26.12.2026 gegen das npm-Paket pdfjs-dist@3.11.174)
-    ERWARTET = {"pdf.min.js": "5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946",
-                "pdf.worker.min.js": "feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b"}
-    for el_id, datei in (("pdfjsHaupt", "pdf.min.js"), ("pdfjsWorker", "pdf.worker.min.js")):
+    # Erwartete Prüfsummen der mitgelieferten pdf.js-Dateien (Befund G-10): Änderung in vendor/ fällt beim Bauen auf.
+    # 1.3.14 (Befund S-026): pdf.js 6.5.438, legacy-Build für ältere Browser; geprüft am 01.01.2027 gegen das npm-Paket
+    # pdfjs-dist@6.5.438 (Integrität sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==).
+    # Die WebAssembly-Dekoder (JPEG 2000, JBIG2, Farbprofile) werden mit eingebettet, damit gescannte Archiv-PDFs lesbar bleiben.
+    ERWARTET = {"pdf.min.mjs": "522ad2c83bc8a0010e7f0cc60d0892b77c8d2bf2c9702dc12288311d94270f42",
+                "pdf.worker.min.mjs": "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31",
+                "openjpeg.wasm": "7ea4b2b04613370ad4e9c1162da750cc88b4b176eac0d0c164b3caff23fc0a46",
+                "jbig2.wasm": "466f45c2a61a698152fb5400c27e56ff2ceb73dcb71fde3fc366a502308eaab0",
+                "qcms_bg.wasm": "663d86126d5f5fcb1c61490f94353e2a8375660b8c5498ab3ebab5a34b08800e"}
+    for el_id, datei in (("pdfjsHaupt", "pdf.min.mjs"), ("pdfjsWorker", "pdf.worker.min.mjs"),
+                         ("pdfjsOpenjpeg", "openjpeg.wasm"), ("pdfjsJbig2", "jbig2.wasm"), ("pdfjsQcms", "qcms_bg.wasm")):
         roh = (pdfjs / datei).read_bytes()
         if __import__("hashlib").sha256(roh).hexdigest() != ERWARTET[datei]:
             sys.exit(f"{datei}: Prüfsumme weicht vom offiziellen pdfjs-dist ab – Datei verändert?")
-        code = roh.decode("utf-8")
+        code = base64.b64encode(roh).decode("ascii") if datei.endswith(".wasm") else roh.decode("utf-8")
         if "</script" in code.lower():
             sys.exit(f"{datei} enthält </script — kann nicht eingebettet werden")
         eingebettet += f'<script type="text/plain" id="{el_id}">{code}</script>\n'

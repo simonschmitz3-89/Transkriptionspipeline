@@ -315,7 +315,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 <!-- 3 Erstlesung + Zugang -->
 <section class="schritt gesperrt" id="s3" inert>
   <h2><span class="nr">3</span>Modell für die Erstlesung</h2>
-  <p class="klein" style="margin-top:-4px">Empfehlungsliste aus dem Benchmark vom 22.11.2026 (65 eigene Testseiten, 16.–18. Jh., Regel 1.2).
+  <p class="klein" style="margin-top:-4px">Empfehlungsliste aus den eigenen Testseiten (16.–18. Jh.). Carbon, Titan II und der Hybrid: Messung vom 19.12.2026 (Bewertungsregeln 1.4, hohe Auflösung). Werte mit „Nov.“ stammen aus dem Benchmark vom 22.11.2026 (Regeln 1.2, normale Auflösung) und sind nicht direkt vergleichbar.
      CER = Zeichenfehlerrate, niedriger ist besser. Wörter≈ = sinngemäß richtig gelesene Wörter. Preise = Listenpreise je Seite.</p>
   <div class="tabelle"><table>
     <thead><tr><th></th><th>Modell</th><th class="zahl">CER</th><th class="zahl">Wörter≈</th><th class="zahl">≈ $/Seite</th><th>Ort</th></tr></thead>
@@ -338,6 +338,13 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
         <select id="region"><option value="global">global (auch außerhalb der EU)</option><option value="eu" selected>eu (EU-Multiregion)</option>
           <option value="europe-west3">europe-west3 (Frankfurt)</option><option value="europe-west4">europe-west4 (Niederlande)</option></select></label>
     </div>
+    <div class="zeile" id="vertexBatchFelder" hidden>
+      <label class="feld"><span>Cloud-Storage-Bucket für den Batch (EU)</span>
+        <input type="text" id="vbBucket" class="mono" placeholder="tp-batch-lav" autocomplete="off"></label>
+      <label class="feld"><span>Zugangstoken (OAuth, gilt 1 Stunde; wird nicht gespeichert)</span>
+        <input type="password" id="vbToken" autocomplete="off" placeholder="ya29…" style="min-width:280px"></label>
+      <p class="klein" style="max-width:900px;margin:2px 0 0">Batch über Vertex AI läuft im eigenen Google-Cloud-Projekt: Die Seiten werden in den Bucket geladen, Vertex AI liest sie dort und schreibt die Ergebnisse zurück; 48 Stunden nach dem Abholen löscht das Programm Auftrag, Bilder und Ergebnisse. Das Token erhalten Sie z. B. in Cloud Shell mit <span class="mono">gcloud auth print-access-token</span>. Die Seite darf nur den Bucket erreichen, der beim Bauen der Instanz freigegeben wurde.</p>
+    </div>
     <div id="regionHinweis" class="hinweis warn" hidden></div>
     <details class="anleitung" id="anleitungVertex">
       <summary>So binden Sie Vertex AI ein (einmalig, ca. 10 Minuten)</summary>
@@ -354,10 +361,19 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
             So kann der Schlüssel nichts anderes im Projekt auslösen.</li>
         <li><strong>Budgetwarnung setzen:</strong> „Abrechnung“ → „Budgets und Benachrichtigungen“ → Budget anlegen, z. B. 20 €, mit E-Mail-Warnung bei 50/90/100 %.
             Die Warnung stoppt nichts, meldet aber rechtzeitig.</li>
+        <li><strong>Harten Not-Aus einrichten (dringend empfohlen):</strong> Eine Budgetwarnung hält nichts an, eine Ausgabenobergrenze schon.
+            „Abrechnung“ → „Budgets und Benachrichtigungen“ → „Budget erstellen“ → Budgettyp „Ausgabenobergrenze“ (Spend cap), Projekt wählen, Dienst „Vertex AI API“, Betrag z. B. 20 €.
+            Ist der Betrag erreicht, nimmt Google keine weiteren Anfragen an diesen Dienst mehr an, bis Sie die Obergrenze aufheben oder der nächste Monat beginnt.
+            Daten und Einstellungen bleiben erhalten; nur laufende Speicherkosten (z. B. ein Batch-Bucket) laufen weiter.
+            Zusätzlich möglich: unter „IAM und Verwaltung“ → „Kontingente und Systemlimits“ die Anfragen je Tag für das Modell herabsetzen
+            (Beispiel: 500 Anfragen am Tag sind bei rund 2,6 ct je Seite höchstens etwa 13 $).</li>
         <li><strong>Hier eintragen:</strong> Schlüssel, Projekt-ID und Region in die Felder oben. Für Bestände, die in der EU bleiben sollen, Region „eu“ oder eine europäische Region wählen
             (nicht jedes neue Modell ist in jeder Region verfügbar; dann meldet Google „nicht gefunden“).
             Meldet Google mit Projekt-ID einen Berechtigungsfehler, das Feld Projekt-ID leeren und erneut versuchen.</li>
       </ol>
+      <p class="klein"><strong>Eigene Instanz (Dienststelle oder eigener Rechner):</strong> Sie können diese Programmdatei herunterladen und selbst betreiben, z. B. im Intranet einer Dienststelle.
+        Die Schritt-für-Schritt-Anleitung (Prüfsumme kontrollieren, Datenschutzerklärung anpassen, Sperrfrist, optional Batch über Vertex AI mit eigenem Speicher) steht im Repository unter
+        <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline/blob/main/anleitung-eigene-instanz.md" target="_blank" rel="noopener">anleitung-eigene-instanz.md</a>. Für dienstliche Nutzung gilt: eigenes Google-Cloud-Projekt der Dienststelle, Region EU, Ausgabenobergrenze wie in Punkt 7.</p>
       <p class="klein"><strong>Ohne eigenes Projekt:</strong> Mit einem privaten Google-Konto gibt es den „Express-Modus“ von Vertex AI
         (Vertex AI Studio → kostenlos testen). Er liefert direkt einen Schlüssel; dann Projekt-ID leer lassen.<br>
         <strong>Sicherheit:</strong> Der Schlüssel ist wie ein Passwort zu einem Konto mit Abrechnung. Nicht weitergeben, nicht in E-Mails
@@ -396,7 +412,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 <section class="schritt gesperrt" id="s4" inert>
   <h2><span class="nr">4</span>Nachkorrektur (optional)</h2>
   <p class="klein" style="margin-top:-4px">Ein zweites Modell prüft die Erstlesung am Bild und verbessert nur, was es am Bild belegen kann (Stufe 4, Regel <span id="rvK"></span>).
-     Werte gemessen auf 23 Testseiten mit Carbon als Erstleser (23.11.2026). Haiku 5.5 und Sonnet 5.5 brachten keinen Gewinn und stehen deshalb nicht in der Liste.</p>
+     Hybrid mit Titan II und „Keine Nachkorrektur“: Messung vom 19.12.2026 (Bewertungsregeln 1.4); Werte mit „Nov.“: 23 Testseiten mit Carbon als Erstleser (23.11.2026, ältere Regeln, nicht direkt vergleichbar). Welche Zeile empfohlen ist, hängt vom Erstleser ab. Haiku 5.5 und Sonnet 5.5 brachten keinen Gewinn und stehen deshalb nicht in der Liste.</p>
   <div class="tabelle"><table>
     <thead><tr><th></th><th>Nachkorrektur</th><th class="zahl">CER danach</th><th class="zahl">+ $/Seite</th><th>Ort</th></tr></thead>
     <tbody id="korrekturListe"></tbody>
@@ -477,7 +493,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
       <label class="feld"><span>Seiten gleichzeitig lesen</span><select id="parallel"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option></select></label>
     </div>
     <label class="haken" id="kenntnisZeile"><input type="checkbox" id="kenntnis"> <span id="kenntnisText"></span></label>
-    <label class="haken" id="batchZeile"><input type="checkbox" id="batch"> <span><strong>Batch-Modus:</strong> halber Preis, Auftrag jetzt erteilen und später abholen (meist nach Minuten, spätestens nach 24 Stunden). Nur Erstlesung; nur mit Dienst „Gemini-API (Google AI Studio)“. Die Nachkorrektur läuft danach auf Wunsch sofort.</span></label>
+    <label class="haken" id="batchZeile"><input type="checkbox" id="batch"> <span><strong>Batch-Modus:</strong> halber Preis, Auftrag jetzt erteilen und später abholen (meist nach Minuten, spätestens nach 24 Stunden). Nur Erstlesung; mit Dienst „Gemini-API (Google AI Studio)“ oder mit Vertex AI (eigenes Projekt, Bucket und Zugangstoken). Die Nachkorrektur läuft danach auf Wunsch sofort.</span></label>
     <div class="zeile" style="margin-top:8px">
       <button id="start" disabled>Auftrag kostenpflichtig erteilen</button>
       <button id="stopp" class="zweit" disabled>Sofort abbrechen</button>
@@ -650,18 +666,18 @@ const TK_CREDITS_JE_BILD = 0.5, TK_DOLLAR_JE_CREDIT = 0.095;
 /* ===== Erstlesung: Empfehlungsliste (Benchmark 22.11.2026) =====
    seite: gemessene Listenkosten je Seite bei Einführungspreis (für den Kostenvoranschlag). */
 const MODELLE = [
-  {key:"carbon", name:"Gemini 4 Carbon", stufe:"low", id:"gemini-4-carbon", familie:"Gemini", cer:"6,8 %", woerter:"≈ 88 %",
+  {key:"carbon", name:"Gemini 4 Carbon", stufe:"low", id:"gemini-4-carbon", familie:"Gemini", cer:"5,7 %", woerter:"≈ 86 %",
    ort:"cloud", empf:true, preis:PREIS["gemini-4"], seite:0.013, skaliert:true,
-   info:"Grundlinie der Pipeline: bestes Verhältnis von Genauigkeit und Kosten."},
-  {key:"argon", name:"Gemini 4 Argon", stufe:"low", id:"gemini-4-argon", familie:"Gemini", cer:"7,2 %", woerter:"≈ 88 %",
+   info:"Grundlinie der Pipeline: bestes Verhältnis von Genauigkeit und Kosten (65 Seiten, 19.12.)."},
+  {key:"argon", name:"Gemini 4 Argon", stufe:"low", id:"gemini-4-argon", familie:"Gemini", cer:"7,2 % (Nov.)", woerter:"≈ 88 %",
    ort:"cloud", preis:PREIS["gemini-4"], seite:0.013, skaliert:true,
    info:"Gleichauf mit Carbon, gleiche Kosten."},
-  {key:"lite", name:"Gemini 3.1 Flash Lite", stufe:"", id:"gemini-3.1-flash-lite", familie:"Gemini", cer:"27,0 %", woerter:"≈ 56 %",
+  {key:"lite", name:"Gemini 3.1 Flash Lite", stufe:"", id:"gemini-3.1-flash-lite", familie:"Gemini", cer:"27,0 % (Nov.)", woerter:"≈ 56 %",
    ort:"cloud", preis:PREIS["flash-lite"], seite:0.002,
    info:"Sehr günstig, aber viele Lesefehler. Nur für einen schnellen Überblick."},
-  {key:"tk-titan2", name:"Transkribus Text Titan II", stufe:"", id:"579509", familie:"Transkribus", cer:"10,5 %", woerter:"≈ 80 %",
+  {key:"tk-titan2", name:"Transkribus Text Titan II", stufe:"", id:"579509", familie:"Transkribus", cer:"10,3 %", woerter:"≈ 74 %",
    ort:"transkribus", preis:PREIS["transkribus"], seite:TK_CREDITS_JE_BILD*TK_DOLLAR_JE_CREDIT,
-   info:"HTR-Erstleser (Super Model). Allein schwächer als Carbon, im Hybrid mit Carbon als Nachkorrektur bisher am besten (3,8 %). Liefert Zeilen- und Wortkoordinaten. Server in Österreich."},
+   info:"HTR-Erstleser (Super Model). Allein schwächer als Carbon, im Hybrid mit Carbon als Nachkorrektur bisher am besten (3,6–4,0 %, 23 und 42 Seiten, 19.12.). Liefert Zeilen- und Wortkoordinaten. Server in Österreich."},
   {key:"tk-genius", name:"Transkribus German Genius", stufe:"", id:"265149", familie:"Transkribus", cer:"–", woerter:"–",
    ort:"transkribus", preis:PREIS["transkribus"], seite:TK_CREDITS_JE_BILD*TK_DOLLAR_JE_CREDIT,
    info:"Super Model für deutsche historische Schriften. Noch nicht gegen unsere Testseiten gemessen (Vortest Hofrat läuft)."},
@@ -675,19 +691,19 @@ const MODELLE = [
 
 /* ===== Nachkorrektur (A1, 23 Screening-Seiten, Carbon als Erstleser) ===== */
 const KORREKTOREN = [
-  {key:"aus", name:"Keine Nachkorrektur", cer:"6,9 %", seite:0, ort:"–", empf:true,
-   info:"Carbon allein ist derzeit der Preis-Leistungs-Sieger."},
+  {key:"aus", name:"Keine Nachkorrektur", cer:"5,7 % (Carbon allein)", seite:0, ort:"–", empfWenn:"gemini",
+   info:"Mit Carbon als Erstleser der Preis-Leistungs-Sieger. Hinter Transkribus nicht empfohlen (Titan II allein 10,3 %)."},
   {key:"opus", name:"Claude Opus 5.5", anbieter:"anthropic", id:"claude-opus-5-5", effort:"medium", familie:"Claude",
-   cer:"6,3 %", seite:0.083, preis:PREIS.opus, ort:"Anthropic",
+   cer:"6,3 % (Nov.)", seite:0.083, preis:PREIS.opus, ort:"Anthropic",
    info:"Andere Modellfamilie (#14). Bringt 0,6 Punkte, kostet etwa das Siebenfache der Erstlesung."},
   {key:"fable", name:"Claude Fable 5.2", anbieter:"anthropic", id:"claude-fable-5-2", effort:"medium", familie:"Claude",
-   cer:"5,4 %", seite:0.11, preis:PREIS.fable, ort:"Anthropic", teuer:true,
+   cer:"5,4 % (Nov.)", seite:0.11, preis:PREIS.fable, ort:"Anthropic", teuer:true,
    info:"Beste Nachkorrektur ohne Transkribus. Für den Massenbetrieb zu teuer (Entscheidung 22.11.)."},
   {key:"carbon", name:"Gemini 4 Carbon", anbieter:"google", id:"gemini-4-carbon", stufe:"low", familie:"Gemini",
-   cer:"3,8 % (hinter Titan II)", seite:0.013, skaliert:true, preis:PREIS["gemini-4"], ort:"Google",
+   cer:"3,6–4,0 % (hinter Titan II)", seite:0.013, skaliert:true, preis:PREIS["gemini-4"], ort:"Google", empfWenn:"transkribus",
    info:"Empfohlen hinter einem Transkribus-Erstleser (Hybrid). Korrigiert dann zeilentreu nach der HTR-Regel 2.0, damit die Koordinaten passen."},
   {key:"argon", name:"Gemini 4 Argon", anbieter:"google", id:"gemini-4-argon", stufe:"low", familie:"Gemini",
-   cer:"6,6 %", seite:0.013, skaliert:true, preis:PREIS["gemini-4"], ort:"Google",
+   cer:"6,6 % (Nov.)", seite:0.013, skaliert:true, preis:PREIS["gemini-4"], ort:"Google",
    info:"Kein zweiter Schlüssel nötig. Gleiche Familie wie Carbon, daher kaum Gewinn (nur als Test, Ausnahme von #14)."}
 ];
 
@@ -702,7 +718,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = true, standNurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.12";   // 1.3.12 (01.01.2027): Vertex-Region standardmäßig EU mit Hinweis bei global, Löschen der Batch-Daten 48 Stunden nach dem Abholen, drei Speicherschalter, Hinweis bei geänderter Datenschutzerklärung, Grenzjahr mitlaufend (laufendes Jahr − 150), Vorab-Einstufung als CSV. 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
+const WERKZEUG = "Transkriptionspipeline 1.3.14";   // 1.3.14 (01.01.2027): pdf.js 6.5.438 statt 3.11.174 (Befund S-026), Dekoder eingebettet. 1.3.13 (01.01.2027): Batch-Modus auch über Vertex AI im eigenen Projekt (Bucket, Zugangstoken, Löschung nach 48 Stunden). 1.3.12 (01.01.2027): Vertex-Region standardmäßig EU mit Hinweis bei global, Löschen der Batch-Daten 48 Stunden nach dem Abholen, drei Speicherschalter, Hinweis bei geänderter Datenschutzerklärung, Grenzjahr mitlaufend (laufendes Jahr − 150), Vorab-Einstufung als CSV. 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
 //   // 1.3.8 (26.12.): Sicherheit – Content Security Policy, Eingaben aus fremden Stand-Dateien bereinigt, Zugangsdaten/lokale Daten löschen, Impressum/Datenschutz · 1.3.7 (25.12.): Scan-Markierung als Zeilenband (Grundlinie) + Leseregeln 1.3 (ij → y) · 1.3.6: Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
 //   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 // 1.3.9 (G-13): nicht in fremden Rahmen bedienbar (Schutz vor Klick-Täuschung; GitHub Pages erlaubt keine Kopfzeile dafür)
@@ -784,6 +800,9 @@ function pruefeDatenschutz(){
 }
 function sperre(an){ ["s2","s3","s4"].forEach(s=>{ $(s).classList.toggle("gesperrt",an); $(s).inert = an; }); aktualisiere(); }   // inert: auch per Tastatur gesperrt (G-03)
 ["jahr","dsPerson","dsKritis","dsUrh","dsOkPerson","dsOkKritis","dsOkUrh","dsWer"].forEach(id=>$(id).addEventListener("input",pruefeDatenschutz));
+function vbFelderZeigen(){ $("vertexBatchFelder").hidden = !($("batch").checked && $("dienst").value==="vertex"); }
+["batch","dienst"].forEach(id=>$(id).addEventListener("change", ()=>{ vbFelderZeigen(); batchAufraeumen(); }));
+$("vbToken").addEventListener("change", batchAufraeumen);
 
 /* 1.3.9 (01.01.2027): Vorab-Einstufung für Vorlagen nach dem Grenzjahr, als CSV-Zeile für das Verzeichnis der Verarbeitungstätigkeiten */
 function vorabZeile(){
@@ -840,6 +859,7 @@ function zeigeModelle(){
 }
 function waehle(key){
   gewaehlt = MODELLE.find(m=>m.key===key);
+  if($("korrekturListe").children.length) setTimeout(zeigeKorrektoren);   // 1.3.14: Empfehlung der Nachkorrektur hängt vom Erstleser ab
   document.querySelectorAll('input[name=modell]').forEach(r=>r.checked = r.value===key);
   $("modellId").value = gewaehlt.id;
   const h = $("modellHinweis"); h.style.display="block";
@@ -874,6 +894,8 @@ function regionHinweis(){
 $("dienst").addEventListener("change",()=>{ zugangAnzeigen(); aktualisiere(); });
 
 /* ===== Schritt 4: Nachkorrektur ===== */
+// 1.3.14: Empfehlung hängt vom Erstleser ab (hinter Transkribus Carbon, hinter Gemini keine Nachkorrektur)
+function korrEmpfohlen(k){ const e = gewaehlt && gewaehlt.ort==="transkribus" ? "transkribus" : "gemini"; return k.empfWenn===e; }
 function zeigeKorrektoren(){
   const tb = $("korrekturListe"); tb.innerHTML="";
   KORREKTOREN.forEach(k=>{
@@ -881,7 +903,7 @@ function zeigeKorrektoren(){
     const tr = document.createElement("tr");
     tr.className = "modell" + (erlaubt?"":" aus");
     tr.innerHTML = `<td><input type="radio" name="korr" value="${k.key}" ${erlaubt?"":"disabled"} aria-label="${k.name}"></td>
-      <td><strong>${k.name}</strong>${k.empf?'<span class="empf">empfohlen</span>':""}${k.teuer?'<span class="teuer">teuer</span>':""}<br><span class="klein">${k.info}</span></td>
+      <td><strong>${k.name}</strong>${korrEmpfohlen(k)?'<span class="empf">empfohlen</span>':""}${k.teuer?'<span class="teuer">teuer</span>':""}<br><span class="klein">${k.info}</span></td>
       <td class="zahl">${k.cer}</td><td class="zahl">${k.seite?geld(proSeite(k)):"–"}</td><td>${k.ort}</td>`;
     if(erlaubt) tr.addEventListener("click",()=>waehleKorrektor(k.key));
     tb.appendChild(tr);
@@ -1103,7 +1125,7 @@ async function bildFuerAnthropic(s){
 }
 
 // PDF seitenweise in JPEG umwandeln (pdf.js wird nur bei Bedarf aus dem Netz geladen)
-let pdfjs = null;
+let pdfjs = null, pdfWasmFabrik = null, neuRechnen = false;
 async function pdfZuBildern(datei, start, menge, aufnehmen, abgeloest=()=>false){
   if(!pdfjs){
     // pdf.js ist in index.html eingebettet (baue.py), damit PDFs auch ohne Internetzugang zu einem CDN gehen.
@@ -1120,13 +1142,28 @@ async function pdfZuBildern(datei, start, menge, aufnehmen, abgeloest=()=>false)
     };
     const haupt = await echt("pdfjsHaupt"), worker = await echt("pdfjsWorker");
     const alsUrl = (el)=> URL.createObjectURL(new Blob([el.textContent],{type:"text/javascript"}));
-    const quelle = alsUrl(haupt);
-    await new Promise((ok,nein)=>{ const s=document.createElement("script"); s.src=quelle; s.onload=ok;
-      s.onerror=()=>nein(new Error("PDF-Werkzeug konnte nicht geladen werden. Bitte JPG/PNG verwenden.")); document.head.appendChild(s); });
-    pdfjs = window.pdfjsLib;
-    pdfjs.GlobalWorkerOptions.workerSrc = alsUrl(worker);
+    // 1.3.14 (Befund S-026): pdf.js 6.5 gibt es nur noch als Modul; Laden über import() einer Blob-Adresse
+    try{ pdfjs = await import(alsUrl(haupt)); }
+    catch(e){ throw new Error("PDF-Werkzeug konnte nicht geladen werden (Browser zu alt?). Bitte JPG/PNG verwenden."); }
+    // Der Worker läuft als klassisches Skript, weil Browser Modul-Worker aus Blob-Adressen in einer lokal geöffneten
+    // Datei (file://) nicht starten. Dafür werden nach der Prüfsummenprüfung nur zwei Modulbefehle ersetzt.
+    const wCode = worker.textContent.replace(/export\{WorkerMessageHandler\};?\s*$/, "").replaceAll("import.meta.url", "self.location.href");
+    if(/\bexport\{|import\.meta/.test(wCode)) throw new Error("PDF-Werkzeug: unerwarteter Aufbau des Workers.");
+    pdfjs.GlobalWorkerOptions.workerPort = new Worker(URL.createObjectURL(new Blob([wCode],{type:"text/javascript"})));
+    // Die Dekoder für JPEG 2000 und JBIG2 liegen eingebettet im Programm; nichts wird aus dem Netz nachgeladen
+    const WASM = {"openjpeg.wasm":"pdfjsOpenjpeg", "jbig2.wasm":"pdfjsJbig2", "qcms_bg.wasm":"pdfjsQcms"};
+    pdfWasmFabrik = class {
+      constructor(){}
+      async fetch({kind, filename}){
+        if(kind!=="wasmUrl" || !WASM[filename]) throw new Error("nicht eingebettet: " + kind + " " + filename);
+        const b = atob((await echt(WASM[filename])).textContent), u = new Uint8Array(b.length);
+        for(let i=0;i<b.length;i++) u[i] = b.charCodeAt(i);
+        return u;
+      }
+    };
   }
-  const doc = await pdfjs.getDocument({data:await datei.arrayBuffer(), isEvalSupported:false}).promise;   // 1.3.8: kein eval (Content Security Policy)
+  const doc = await pdfjs.getDocument({data:await datei.arrayBuffer(), isEvalSupported:false, enableScripting:false,   // 1.3.8: kein eval
+    BinaryDataFactory:pdfWasmFabrik, useWorkerFetch:false, wasmUrl:"eingebettet/"}).promise;
   for(let n=1;n<=doc.numPages;n++){
     const nr = start + n;
     if(menge && !menge.has(nr)) continue;   // nicht ausgewählte Seiten gar nicht erst umwandeln
@@ -1138,7 +1175,7 @@ async function pdfZuBildern(datei, start, menge, aufnehmen, abgeloest=()=>false)
     const scale = Math.min(3500/Math.max(v0.width,v0.height), 4);
     const v = p.getViewport({scale}), c=document.createElement("canvas");
     c.width=Math.round(v.width); c.height=Math.round(v.height);
-    await p.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
+    await p.render({canvas:c, canvasContext:c.getContext("2d"), viewport:v}).promise;
     const blob = await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.92));
     aufnehmen({mime:"image/jpeg", daten:await alsBase64(blob), vorschau:URL.createObjectURL(blob)}, nr, n);
   }
@@ -1168,7 +1205,11 @@ function aktualisiere(){
   $("voranschlagBtn").disabled = laeuft || f.length>0;
   $("fehltNoch").textContent = f.length && bereit ? "Es fehlt noch: " + f.join(", ") : "";
   // Jede Änderung an Auftrag oder Scans macht einen bestehenden Voranschlag ungültig
-  if(voranschlag && !laeuft && voranschlag.schluessel !== auftragsSchluessel()){ voranschlag=null; $("voranschlag").hidden=true; }
+  // 1.3.14: Bei geänderten Einstellungen (z. B. Lernkartei ab) wird der Voranschlag neu berechnet statt zugeklappt (Hinweis Simon S.)
+  if(voranschlag && !laeuft && voranschlag.schluessel !== auftragsSchluessel()){
+    if(!f.length && !neuRechnen){ neuRechnen = true; try{ erstelleVoranschlag(); } finally { neuRechnen = false; } return; }
+    if(!neuRechnen){ voranschlag=null; $("voranschlag").hidden=true; }
+  }
   $("start").disabled = laeuft || !!gesperrt || !voranschlag || (voranschlag.summe>0 && !$("kenntnis").checked);
 }
 function auftragsSchluessel(){ return [$("ortsAn").checked,$("ortsModus").value,$("lernAn").checked,$("lernMax").value,$("lernMinBelege").value,$("lernOhneEigene").checked,$("batch").checked,gewaehlt?.key,$("modellId").value,korrektor.key,$("dienst").value,seiten.map(s=>s.nr).join(","),seiten.filter(s=>s.status!=="fertig").length].join("|"); }
@@ -1798,13 +1839,23 @@ function aufraeumSpeichern(l){ try{ l.length ? localStorage.setItem(AUFRAEUM_SPE
 function aufraeumenVormerken(e){ const l = aufraeumListe(); l.push(e); aufraeumSpeichern(l); }
 let aufraeumenLaeuft = false;
 async function batchAufraeumen(){
-  if(aufraeumenLaeuft || !$("schluessel").value.trim() || $("dienst").value!=="aistudio") return;
+  if(aufraeumenLaeuft) return;
   const l = aufraeumListe(); if(!l.length) return;
+  const gemini = !!$("schluessel").value.trim() && $("dienst").value==="aistudio", vertex = !!$("vbToken").value.trim();
+  if(!gemini && !vertex) return;
   aufraeumenLaeuft = true;
   const loesche = async pfad => { try{ const r = await fetch(`${GAPI}/v1beta/${pfad}`, {method:"DELETE", headers:gHead()}); return r.ok || r.status===404; }catch(e){ return false; } };
   const rest = [];
   for(const e of l){
     if(Date.now() - Date.parse(e.abgeholt) < AUFRAEUM_FRIST_MS){ rest.push(e); continue; }
+    if(e.vertex){
+      if(!vertex){ rest.push(e); continue; }
+      let ok = await vbLoeschePrefix(e.bucket, e.prefix).catch(()=>false);
+      try{ const d = await fetch(`https://${e.host}/v1/${e.batch}`, {method:"DELETE", headers:vbKopf()}); ok = ok && (d.ok || d.status===404); }catch(x){ ok = false; }
+      if(!ok) rest.push(e);
+      continue;
+    }
+    if(!gemini){ rest.push(e); continue; }
     const offen = [];
     if(e.batch && !(await loesche(e.batch))) offen.push(e.batch);
     for(const d of e.dateien||[]) if(!(await loesche(d))) offen.push(d);
@@ -1814,7 +1865,105 @@ async function batchAufraeumen(){
 }
 function batchMerken(a){ try{ a ? localStorage.setItem(BATCH_SPEICHER, JSON.stringify(a)) : localStorage.removeItem(BATCH_SPEICHER); }catch(e){} }
 
+/* 1.3.13 (01.01.2027, Entscheidung Simon S.): Batch-Modus auch über Vertex AI im eigenen Projekt (EU-Region).
+   Ablauf: Seiten und Auftragsliste in den eigenen Cloud-Storage-Bucket, Batch-Vorhersage in der gewählten Region,
+   Ergebnis aus dem Bucket lesen, 48 Stunden nach dem Abholen Auftrag und alle Dateien löschen.
+   Anmeldung mit einem kurzlebigen OAuth-Zugangstoken (API-Schlüssel reichen für die Batch-Vorhersage nicht).
+   Die Sicherheitsrichtlinie lässt nur den Bucket zu, der beim Bauen über TP_ZUSATZ_VERBINDUNGEN freigegeben ist. */
+const GCS = "https://storage.googleapis.com";
+function vbKopf(extra){ const t = $("vbToken").value.trim(); if(!t) throw new Error("Zugangstoken fehlt (Feld unter „Zugang zu Google“)"); return {"Authorization":"Bearer "+t, ...extra}; }
+function vbRegion(){
+  const r = $("region").value;
+  if(r==="global" || r==="eu") throw new Error("Für den Batch über Vertex AI bitte eine feste EU-Region wählen (europe-west3 oder europe-west4)");
+  return r;
+}
+function vbBucket(){ const b = $("vbBucket").value.trim().replace(/^gs:\/\//,"").replace(/\/.*$/,""); if(!/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(b)) throw new Error("Bucket-Name fehlt oder ist ungültig"); return b; }
+async function vbHochladen(bucket, pfad, blob, mime){
+  let r;
+  try{ r = await fetch(`${GCS}/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?uploadType=media&name=${encodeURIComponent(pfad)}`,
+    {method:"POST", headers:vbKopf({"Content-Type":mime}), body:blob}); }
+  catch(e){ throw new Error("Der Bucket ist von dieser Seite aus nicht erreichbar. Batch über Vertex AI geht nur in einer eigenen Instanz, deren Sicherheitsrichtlinie den Bucket freigibt (Bauvariable TP_ZUSATZ_VERBINDUNGEN, siehe Anleitung eigene Instanz)."); }
+  await gJson(r, "Hochladen in den Bucket");
+  return `gs://${bucket}/${pfad}`;
+}
+async function vbLoeschePrefix(bucket, prefix){
+  let ok = true, token = "";
+  do{
+    const r = await fetch(`${GCS}/storage/v1/b/${encodeURIComponent(bucket)}/o?prefix=${encodeURIComponent(prefix)}${token?"&pageToken="+encodeURIComponent(token):""}`, {headers:vbKopf()});
+    if(!r.ok) return false;
+    const j = await r.json(); token = j.nextPageToken || "";
+    for(const o of j.items||[]){
+      const d = await fetch(`${GCS}/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(o.name)}`, {method:"DELETE", headers:vbKopf()});
+      if(!(d.ok || d.status===404)) ok = false;
+    }
+  }while(token);
+  return ok;
+}
+async function vbAuftrag(){
+  const bucket = vbBucket(), region = vbRegion(), projekt = $("projekt").value.trim();
+  if(!projekt) throw new Error("Für den Batch über Vertex AI ist die Projekt-ID nötig");
+  const id = `tp-${new Date().toISOString().slice(0,16).replace(/[-:T]/g,"")}-${Math.random().toString(36).slice(2,6)}`;
+  const modell = $("modellId").value.trim(), offen = seiten.filter(x=>x.status!=="fertig" && !x.roh);
+  const zeilen = [];
+  for(const [i,s] of offen.entries()){
+    if(abbrechen) throw new Error("abgebrochen");
+    $("laufInfo").textContent = `Batch (Vertex AI): Bild ${i+1} von ${offen.length} wird in den Bucket geladen …`;
+    await bildBereit(s);
+    const uri = await vbHochladen(bucket, `${id}/seite-${s.nr}.jpg`, b64zuBlob(s.daten, s.mime), s.mime||"image/jpeg");
+    bildFreigeben(s);
+    zeilen.push(JSON.stringify({request:{
+      systemInstruction:{parts:[{text:baueSystemprompt(s.nr)}]},
+      contents:[{role:"user", parts:[{fileData:{fileUri:uri, mimeType:s.mime||"image/jpeg"}, mediaResolution:{level:AUFL_ULTRA}},{text:NUTZERTEXT}]}],
+      safetySettings:SICHERHEIT_AUS,
+      generationConfig:{maxOutputTokens:MAX_TOKENS,
+        ...(gewaehlt.stufe ? {thinkingConfig:{thinkingLevel:gewaehlt.stufe.toUpperCase()}} : {})}}}));
+    $("balken").style.width = `${100*(i+1)/offen.length}%`;
+  }
+  $("laufInfo").textContent = "Batch (Vertex AI): Auftragsliste wird hochgeladen …";
+  const liste = await vbHochladen(bucket, `${id}/anfrage.jsonl`, new Blob([zeilen.join("\n")], {type:"application/jsonl"}), "application/jsonl");
+  const host = `${region}-aiplatform.googleapis.com`;
+  const j = await gJson(await fetch(`https://${host}/v1/projects/${encodeURIComponent(projekt)}/locations/${region}/batchPredictionJobs`, {method:"POST",
+    headers:vbKopf({"Content-Type":"application/json"}),
+    body:JSON.stringify({displayName:`Transkriptionspipeline ${id}`, model:`publishers/google/models/${modell}`,
+      inputConfig:{instancesFormat:"jsonl", gcsSource:{uris:[liste]}},
+      outputConfig:{predictionsFormat:"jsonl", gcsDestination:{outputUriPrefix:`gs://${bucket}/${id}/ergebnis/`}}})}), "Batch-Auftrag (Vertex AI)");
+  batchMerken({vertex:true, name:j.name, host, bucket, prefix:`${id}/`, modell, stufe:gewaehlt.stufe, key:gewaehlt.key, zeit:new Date().toISOString(),
+               seiten:offen.map(s=>({nr:s.nr, name:s.name}))});
+  $("laufInfo").textContent = `Batch-Auftrag bei Vertex AI erteilt (${offen.length} Seiten). Mit „Batch-Ergebnis abholen“ später nachsehen; dafür ist ein neues Zugangstoken nötig, wenn das alte abgelaufen ist.`;
+}
+async function vbAbholen(a){
+  const j = await gJson(await fetch(`https://${a.host}/v1/${a.name}`, {headers:vbKopf()}), "Abholen (Vertex AI)");
+  const zustand = j.state || "unbekannt", min = Math.round((Date.now()-Date.parse(a.zeit))/60000);
+  if(zustand!=="JOB_STATE_SUCCEEDED" && zustand!=="JOB_STATE_PARTIALLY_SUCCEEDED"){
+    const ende = /FAILED|CANCELLED|EXPIRED/.test(zustand);
+    $("laufInfo").textContent = ende ? `Batch-Auftrag beendet mit ${zustand}: ${j.error?.message||""}` : `Batch-Auftrag läuft noch (${zustand}, seit ${min} Min.). Bitte später erneut abholen.`;
+    if(ende){ aufraeumenVormerken({vertex:true, batch:a.name, host:a.host, bucket:a.bucket, prefix:a.prefix, abgeholt:new Date().toISOString()}); batchMerken(null); $("abholen").hidden=true; }
+    return null;
+  }
+  const r = await fetch(`${GCS}/storage/v1/b/${encodeURIComponent(a.bucket)}/o?prefix=${encodeURIComponent(a.prefix+"ergebnis/")}`, {headers:vbKopf()});
+  const liste = await gJson(r, "Ergebnisliste");
+  const zeilen = [];
+  for(const o of (liste.items||[]).filter(o=>/\.jsonl$/.test(o.name))){
+    const d = await fetch(`${GCS}/storage/v1/b/${encodeURIComponent(a.bucket)}/o/${encodeURIComponent(o.name)}?alt=media`, {headers:vbKopf()});
+    if(!d.ok) throw new Error("Ergebnisdatei: HTTP " + d.status);
+    for(const z of (await d.text()).split("\n").filter(z=>z.trim())){
+      const x = JSON.parse(z), uri = x.request?.contents?.[0]?.parts?.find(p=>p.fileData)?.fileData?.fileUri || "";
+      const nr = (uri.match(/seite-(\d+)\.jpg$/)||[])[1];
+      zeilen.push({key: nr ? `s${nr}` : "", response:x.response, error: x.status ? {message:x.status} : null});
+    }
+  }
+  return zeilen;
+}
+
 async function batchAuftrag(){
+  if($("dienst").value==="vertex"){
+    laeuft=true; aktualisiere(); $("stopp").disabled=false; lernStand = lernBlockBauen();
+    try{ await vbAuftrag(); }
+    catch(err){ $("laufInfo").textContent = "Batch (Vertex AI): " + err.message; }
+    laeuft=false; abbrechen=false; $("stopp").disabled=true; voranschlag=null; $("voranschlag").hidden=true;
+    $("abholen").hidden = !batchGemerkt(); aktualisiere();
+    return;
+  }
   if($("dienst").value!=="aistudio"){
     $("laufInfo").textContent = "Batch-Modus: Bitte unter „Zugang zu Google“ den Dienst „Gemini-API (Google AI Studio)“ mit einem Gemini-API-Schlüssel wählen. Mit einem Vertex-Schlüssel ist der Batch im Browser nicht möglich.";
     return;
@@ -1861,7 +2010,10 @@ $("abholen").addEventListener("click", batchAbholen);
 async function batchAbholen(){
   const a = batchGemerkt(); if(!a) return;
   try{
-    const j = await gJson(await fetch(`${GAPI}/v1beta/${a.name}`, {headers:gHead()}), "Abholen");
+    let zeilen = [], datei = null, j = {};
+    if(a.vertex){ zeilen = await vbAbholen(a); if(!zeilen) return; }
+    else {
+    j = await gJson(await fetch(`${GAPI}/v1beta/${a.name}`, {headers:gHead()}), "Abholen");
     const zustand = j.metadata?.state || j.state || (j.done ? "JOB_STATE_SUCCEEDED" : "unbekannt");
     const min = Math.round((Date.now()-Date.parse(a.zeit))/60000);
     if(!/SUCCEEDED/.test(zustand)){
@@ -1870,14 +2022,14 @@ async function batchAbholen(){
       if(/FAILED|CANCELLED|EXPIRED/.test(zustand)){ batchMerken(null); $("abholen").hidden=true; }
       return;
     }
-    const datei = j.response?.responsesFile || j.dest?.fileName || j.metadata?.output?.responsesFile;
-    let zeilen = [];
+    datei = j.response?.responsesFile || j.dest?.fileName || j.metadata?.output?.responsesFile;
     if(datei){
       const r = await fetch(`${GAPI}/download/v1beta/${datei}:download?alt=media`, {headers:gHead()});
       if(!r.ok) throw new Error("Ergebnisdatei: HTTP " + r.status);
       zeilen = (await r.text()).split("\n").filter(z=>z.trim()).map(z=>JSON.parse(z));
     } else {
       zeilen = (j.response?.inlinedResponses?.inlinedResponses || j.response?.inlinedResponses || []).map(x=>({key:x.metadata?.key, response:x.response, error:x.error}));
+    }
     }
     if(!seiten.length) seiten = a.seiten.map(x=>({...x, status:"wartet", text:""}));
     const m = MODELLE.find(x=>x.key===a.key) || gewaehlt, [pe,pa] = m.preis();
@@ -1888,13 +2040,15 @@ async function batchAbholen(){
       const text = (k?.content?.parts||[]).filter(t=>!t.thought).map(t=>t.text||"").join("").trim();
       if(!text){ s.status="fehler"; s.fehler = z.error?.message || "leere Antwort"; zeigeSeite(s); continue; }
       const u = z.response?.usageMetadata || {}, ein = u.promptTokenCount||0, aus = (u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0);
-      Object.assign(s, {roh:text, text, modell:a.modell, stufe:a.stufe, batch:true, tokens:{lesen:[ein,aus]},
+      Object.assign(s, {roh:text, text, modell:a.modell, stufe:a.stufe, batch:true, tokens:{lesen:[ein,aus]}, sek:s.sek||0,   // 1.3.13: sek fehlte, Anzeige brach bei Batch ohne Nachkorrektur ab
+                       
                         kosten:(s.kosten||0) + (ein*pe+aus*pa)/1e6*0.5, fehler:""});
       s.status = korrektor.key==="aus" ? "fertig" : "wartet";
       if(s.status==="fertig"){ s.zeit = new Date().toISOString(); s.ausgabe = s.stand = text; }
       ok++; zeigeSeite(s);
     }
-    aufraeumenVormerken({batch:a.name, dateien:[...(a.dateien||[]), datei].filter(Boolean), abgeholt:new Date().toISOString()});
+    aufraeumenVormerken(a.vertex ? {vertex:true, batch:a.name, host:a.host, bucket:a.bucket, prefix:a.prefix, abgeholt:new Date().toISOString()}
+                                 : {batch:a.name, dateien:[...(a.dateien||[]), datei].filter(Boolean), abgeholt:new Date().toISOString()});
     batchMerken(null); $("abholen").hidden = true;
     if(!auftrag){ const d=new Date(); auftrag={id:`TP-${d.toISOString().slice(0,16).replace(/[-:T]/g,"")}`, beginn:a.zeit, dauer_s:0, geschaetzt:0, laeufe:1}; }
     auftrag.ende = new Date().toISOString();

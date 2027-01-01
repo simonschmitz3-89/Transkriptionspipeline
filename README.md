@@ -27,4 +27,4 @@ Die Seite läuft vollständig im Browser. Scans und Schlüssel gehen nur an die 
 Die Cloud-Modelle sind kostenpflichtig und werden über das Konto des eingetragenen Schlüssels abgerechnet.
 
 ## Fremdcode
-pdf.js 3.11.174 (Mozilla, Apache-2.0), siehe `vendor/pdfjs-3.11.174/LICENSE`.
+pdf.js 6.5.438 (Mozilla, Apache-2.0, mit den Bilddekodern OpenJPEG und JBIG2), siehe `vendor/pdfjs-6.5.438/LICENSE*`.
