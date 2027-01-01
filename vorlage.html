@@ -1646,15 +1646,11 @@ function laufErlaubt(){
   { const p = pflichtAngabenFehlen(); if(p.length) return "Bitte in Schritt 2 eintragen: " + p.join(" und ") + ". Signatur und Kürzel stehen im Laufprotokoll, damit sich später nachvollziehen lässt, welche Akte wer transkribiert hat."; }
   return "";
 }
-async function lauf(){
-  { const grund = laufErlaubt(); if(grund){ alert(grund); return; } }
-  if($("batch").checked && gewaehlt.ort==="cloud") return batchAuftrag();
-  laeuft=true; abbrechen=false; laufSignal = new AbortController(); aktualisiere(); $("stopp").disabled=false; $("voranschlagBtn").disabled=true;
-  $("laufLeiste").hidden = false; $("leisteText").textContent = "Lauf startet …";
-  let fehlerFolge = {text:"", n:0};   // gleiche Fehlermeldung hintereinander → automatischer Stopp
+/* 1.3.20: Auftragsangaben (Laufzeit, Datenschutz, Kürzel) für normale Läufe UND Batch festhalten; vorher fehlten sie beim Batch im Protokoll */
+function auftragBeschreiben(vorsilbe){
   const jetzt = new Date();
   const zw=(n)=>String(n).padStart(2,"0");
-  if(!auftrag) auftrag = {id:`LM-${jetzt.getFullYear()}${zw(jetzt.getMonth()+1)}${zw(jetzt.getDate())}-${zw(jetzt.getHours())}${zw(jetzt.getMinutes())}`, beginn:jetzt.toISOString(), dauer_s:0, geschaetzt:0, laeufe:0};
+  if(!auftrag) auftrag = {id:`${vorsilbe}-${jetzt.getFullYear()}${zw(jetzt.getMonth()+1)}${zw(jetzt.getDate())}-${zw(jetzt.getHours())}${zw(jetzt.getMinutes())}`, beginn:jetzt.toISOString(), dauer_s:0, geschaetzt:0, laeufe:0};
   auftrag.geschaetzt += voranschlag ? voranschlag.summe : 0; auftrag.laeufe++;
   const lz = parseLaufzeit($("jahr").value);
   auftrag.laufzeit = $("jahr").value.trim();
@@ -1665,6 +1661,14 @@ async function lauf(){
     : lz && lz.bis > GRENZJAHR ? `Entstehung nach ${GRENZJAHR}`
     : ["dsPerson","dsKritis","dsUrh"].filter(id=>$(id).checked).map(id=>({dsPerson:"Personenbezug",dsKritis:"KRITIS",dsUrh:"Urheberrecht"})[id]).join(", ");
   if(dsFreigabe) auftrag.selbsterklaerung = dsFreigabe;
+}
+async function lauf(){
+  { const grund = laufErlaubt(); if(grund){ alert(grund); return; } }
+  if($("batch").checked && gewaehlt.ort==="cloud"){ auftragBeschreiben("TP"); return batchAuftrag(); }
+  laeuft=true; abbrechen=false; laufSignal = new AbortController(); aktualisiere(); $("stopp").disabled=false; $("voranschlagBtn").disabled=true;
+  $("laufLeiste").hidden = false; $("leisteText").textContent = "Lauf startet …";
+  let fehlerFolge = {text:"", n:0};   // gleiche Fehlermeldung hintereinander → automatischer Stopp
+  auftragBeschreiben("LM");
   const tLauf = performance.now();
   lernStand = lernBlockBauen();
   auftrag.lernkartei = {eintraege:lernStand.eintraege, tokens:lernStand.tokens, regel:lernStand.version||null, weggelassen:lernStand.weg};
@@ -1958,7 +1962,7 @@ async function vbAuftragKern(merkeGeladen, merkeErteilt){
       inputConfig:{instancesFormat:"jsonl", gcsSource:{uris:[liste]}},
       outputConfig:{predictionsFormat:"jsonl", gcsDestination:{outputUriPrefix:`gs://${bucket}/${id}/ergebnis/`}}})}), "Batch-Auftrag (Vertex AI)");
   merkeErteilt();
-  batchMerken({vertex:true, name:j.name, host, bucket, prefix:`${id}/`, modell, stufe:gewaehlt.stufe, key:gewaehlt.key, zeit:new Date().toISOString(),
+  batchMerken({vertex:true, auftrag, name:j.name, host, bucket, prefix:`${id}/`, modell, stufe:gewaehlt.stufe, key:gewaehlt.key, zeit:new Date().toISOString(),
                seiten:offen.map(s=>({nr:s.nr, name:s.name}))});
   $("laufInfo").textContent = `Batch-Auftrag bei Vertex AI erteilt (${offen.length} Seiten). Mit „Batch-Ergebnis abholen“ später nachsehen; dafür ist ein neues Zugangstoken nötig, wenn das alte abgelaufen ist.`;
 }
@@ -2033,7 +2037,7 @@ async function batchAuftrag(){
       headers:gHead({"Content-Type":"application/json"}),
       body:JSON.stringify({batch:{display_name:`Transkriptionspipeline ${new Date().toISOString().slice(0,16)}`, input_config:{file_name:liste.name}}})}), "Batch-Auftrag");
     const name = j.name || j.metadata?.name;
-    batchMerken({name, modell, stufe:gewaehlt.stufe, key:gewaehlt.key, zeit:new Date().toISOString(),
+    batchMerken({auftrag, name, modell, stufe:gewaehlt.stufe, key:gewaehlt.key, zeit:new Date().toISOString(),
                  seiten:offen.map(s=>({nr:s.nr, name:s.name})),
                  dateien:[...offen.map(s=>s.fileName).filter(Boolean), liste.name].filter(Boolean)});
     $("laufInfo").textContent = `Batch-Auftrag erteilt (${offen.length} Seiten, ${name}). Mit „Batch-Ergebnis abholen“ in einigen Minuten nachsehen; die Seite darf dazwischen geschlossen werden.`;
@@ -2096,6 +2100,7 @@ async function batchAbholen(automatisch){
     aufraeumenVormerken(a.vertex ? {vertex:true, batch:a.name, host:a.host, bucket:a.bucket, prefix:a.prefix, abgeholt:new Date().toISOString()}
                                  : {batch:a.name, dateien:[...(a.dateien||[]), datei].filter(Boolean), abgeholt:new Date().toISOString()});
     batchMerken(null); batchKastenZeigen();
+    if(!auftrag && a.auftrag) auftrag = a.auftrag;
     if(!auftrag){ const d=new Date(); auftrag={id:`TP-${d.toISOString().slice(0,16).replace(/[-:T]/g,"")}`, beginn:a.zeit, dauer_s:0, geschaetzt:0, laeufe:1}; }
     auftrag.ende = new Date().toISOString(); auftrag.dauer_s = (auftrag.dauer_s||0) + batchSek;
     const kosten = seiten.reduce((x,s)=>x+(s.kosten||0),0);
