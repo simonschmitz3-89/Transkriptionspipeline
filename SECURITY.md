@@ -1,10 +1,10 @@
 # Sicherheitsrichtlinie
 
-Die Transkriptionspipeline ist ein privates Open-Source-Projekt (Betreuer: Simon Schmitz). Wir nehmen Sicherheitsmeldungen ernst.
+Die Transkriptionspipeline ist ein privates Open-Source-Projekt (Betreuer: Simon S.). Wir nehmen Sicherheitsmeldungen ernst.
 
 ## Unterstützte Version
 
-Sicherheitskorrekturen gibt es nur für die jeweils aktuelle Version auf `main` (angezeigt im Programmkopf, z. B. „Version 1.3.9“). Ist eine Version wegen einer ungelösten Lücke gesperrt, zeigt das Programm das beim Start an und lässt keine neuen Aufträge zu.
+Sicherheitskorrekturen gibt es nur für die jeweils aktuelle Version auf `main` (angezeigt im Programmkopf, z. B. „Version 1.3.16“). Ist eine Version wegen einer ungelösten Lücke gesperrt, zeigt das Programm das beim Start an und lässt keine neuen Aufträge zu.
 
 ## Sicherheitslücke melden
 

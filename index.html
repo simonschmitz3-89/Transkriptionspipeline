@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transkriptionspipeline · Projektstand</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4E2IyjdqT36llvscbzDiggq7pvYHou0isUa2fV3fEGI='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-f6sPCX8oLNqqeJ5zn39WP4mSfv4Nsnhzj8gFOAEL8hU='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <style>
 /* Schriften liegen im Repo (schriften/, SIL Open Font License) statt bei Google Fonts: keine IP-Übermittlung an Dritte (26.12.2026) */
@@ -109,7 +109,7 @@ footer{font-size:14px;color:var(--blass)}
         </a>
         <a class="btn zweit" href="programm.html" download="transkriptionspipeline.html">Herunterladen (für offline)</a>
       </div>
-            <p class="stand">Version 1.3.15 vom 01.01.2027, 18:38 Uhr · mit Transkribus als Erstleser · eine Datei, 2,7 MB · läuft ohne Installation in Chrome, Edge oder Firefox</p>
+            <p class="stand">Version 1.3.16 vom 01.01.2027, 19:30 Uhr · mit Transkribus als Erstleser · eine Datei, 2,7 MB · läuft ohne Installation in Chrome, Edge oder Firefox</p>
     </div>
     <div class="bild" role="img" aria-label="Schema: links eine Handschriftenseite, über die ein Lesestreifen wandert, rechts die gelesenen Textzeilen">
       <svg viewBox="0 0 500 400" preserveAspectRatio="xMidYMid slice">
@@ -160,33 +160,41 @@ footer{font-size:14px;color:var(--blass)}
 <main>
 <section class="band" id="anleitung"><div class="innen">
   <h2>So geht’s</h2>
-  <p>Einmal einrichten, danach dauert ein Auftrag nur wenige Klicks. Für die Cloud-Modelle braucht man einen Google-Schlüssel; das Programm enthält eine Schritt-für-Schritt-Anleitung dazu.</p>
+  <p>Einmal einrichten, danach dauert ein Auftrag nur wenige Klicks. Für die Cloud-Modelle braucht man einen Google-Schlüssel; das Programm enthält eine Schritt-für-Schritt-Anleitung dazu. Wer Transkribus als Erstleser nutzen will, braucht zusätzlich ein Transkribus-Konto mit Credits.</p>
   <ol class="schritte">
     <li><b>Herunterladen und öffnen</b>Oben „Im Browser starten“ klicken. Für die Arbeit ohne Internet-Seite: herunterladen und doppelklicken.</li>
     <li><b>Datenschutz prüfen</b>Entstehungsjahr eintragen, Schutzgründe ankreuzen. Mit Schutzgrund bleibt nur die lokale Verarbeitung; nach dem Grenzjahr (150 Jahre vor dem laufenden Jahr, 2027: 1877) nur dann Cloud, wenn man mit Kürzel bestätigt, dass keine Schutzgründe vorliegen.</li>
-    <li><b>Modell und Schlüssel</b>Empfohlen ist Gemini 4 Carbon über Vertex AI. Schlüssel einfügen, Projekt-ID und Region eintragen. Oder einmal eine passwortgeschützte Schlüsseldatei anlegen und künftig nur noch diese laden.</li>
+    <li><b>Modell und Schlüssel</b>Günstigster Weg: Gemini 4 Carbon über Vertex AI. Genauester Weg: Transkribus Text Titan II liest zuerst, Carbon korrigiert nach (Hybrid). Schlüssel einfügen, Projekt-ID und Region eintragen (z. B. „eu“ oder „europe-west3“ für Frankfurt). Oder einmal eine passwortgeschützte Schlüsseldatei anlegen und künftig nur noch diese laden.</li>
     <li><b>Scans hineinziehen</b>PDF, JPEG, PNG oder einen ganzen Ordner direkt vom Desktop. Auf Wunsch nur bestimmte Seiten, z. B. „1-10“ oder „1-5, 8“.</li>
     <li><b>Kosten bestätigen</b>Die Transkriptionspipeline erstellt einen Kostenvoranschlag. Erst nach Bestätigung startet der Auftrag; eine Kostenbremse hält ihn notfalls an.</li>
-    <li><b>Prüfen und speichern</b>In der Prüfansicht mit großem, zoombarem Scan korrigieren. Die Ausgabe der Pipeline bleibt erhalten, Änderungen werden markiert und protokolliert. Speichern als Word, Text oder mit Herkunftsangaben (.json); die .json-Datei lässt sich später wieder laden, um weiterzuarbeiten.</li>
+    <li><b>Prüfen und speichern</b>In der Prüfansicht mit großem, zoombarem Scan korrigieren. Zeilennummern, die markierte Zeile im Scan, Sprung zu Seite und Zeile (Strg+G) und eine Volltextsuche über alle Seiten helfen beim Vergleichen; Beobachtungen hält man als Notiz fest. Die Ausgabe der Pipeline bleibt erhalten, Änderungen werden markiert und protokolliert. Der Arbeitsstand wird alle 30 Minuten gesichert. Speichern als Word, Text oder mit Herkunftsangaben (.json); die .json-Datei lässt sich später wieder laden, um weiterzuarbeiten.</li>
     <li><b>Prüfbericht mitnehmen</b>Jede Seite bekommt eine Ampel. Der Bericht nennt nicht transkribierte Seiten, Kosten und Zeit und empfiehlt, welche Seiten zu prüfen sind. Als CSV mit festen Spalten lassen sich die Berichte aller Aufträge in einer Tabelle sammeln.</li>
   </ol>
 </div></section>
 
 <section class="band grau" id="ergebnisse"><div class="innen">
-  <h2>Carbon allein liest fast so gut wie die teuren Modelle</h2>
-  <p>Gemessen an 65 eigenen, von Hand transkribierten Testseiten aus dem 16. bis 18. Jahrhundert (Stand 22./23.11.2026).</p>
+  <h2>Transkribus plus Carbon liest am genauesten, Carbon allein am günstigsten</h2>
+  <p>Gemessen an 65 eigenen, von Hand transkribierten Testseiten aus dem 16. bis 18. Jahrhundert. Die Zeichenfehlerrate (englisch Character Error Rate, CER) gibt an, wie viele Zeichen falsch, zu viel oder zu wenig sind: 5 % heißt, in einer Zeile mit 60 Zeichen sind im Schnitt 3 Zeichen falsch.</p>
   <div class="zahlen">
-    <div><b>6,8 %</b><span>Zeichenfehler mit Gemini 4 Carbon</span></div>
-    <div><b>≈ 88 %</b><span>Wörter sinngemäß richtig</span></div>
-    <div><b>1,3 ct</b><span>je Seite (Listenpreis, ab 1.12. ≈ 2,6 ct)</span></div>
+    <div><b>5,7 %</b><span>Zeichenfehler mit Gemini 4 Carbon allein (hohe Bildauflösung, 65 Seiten)</span></div>
+    <div><b>3,6–4,0 %</b><span>mit Transkribus Titan II als Erstleser und Carbon als Nachkorrektur</span></div>
+    <div><b>≈ 2,6 ct</b><span>je Seite mit Carbon allein (Listenpreis seit 1.12.2026; im Batch-Modus etwa die Hälfte) (hochgerechnet aus der Messung vom November, nicht neu gemessen)</span></div>
   </div>
-  <h3>Zeichenfehlerrate je Verfahren</h3>
+  <h3>Neuere Messungen (Dezember 2026)</h3>
+  <ul>
+    <li>Carbon allein, hohe Bildauflösung: 5,7 % Zeichenfehler, 85,5 % der Wörter sinngemäß richtig (65 Seiten).</li>
+    <li>Hybrid Titan II + Carbon: 3,6 % (23 Seiten) bzw. 4,0 % (42 weitere Seiten), rund 88 % der Wörter sinngemäß richtig.</li>
+    <li>Hybrid mit Wörterbuch- und Namenshilfe für den Korrektor: 3,7 % und 92,7 % der Wörter sinngemäß richtig (42 Seiten). Die Hilfe findet vor allem ganze Namen richtig, z. B. einen Ortsnamen, den der Erstleser verlesen hat. Sie ist gemessen, aber noch nicht im Programm.</li>
+    <li>Ohne messbaren Gewinn blieben: Musteralphabete, Kürzungslisten, Sonderzeichen-Regeln, Schreibgewohnheiten und Erschließungsdaten als Vorwissen im Prompt.</li>
+  </ul>
+  <p class="legende">Bewertet nach den Bewertungsregeln 1.4 (z. B. zählen „æ“ und „ae“ oder verschiedene Trennzeichen am Zeilenende nicht als Fehler). Ziel: mehr als 93 % der Wörter sinngemäß richtig.</p>
+  <h3>Zeichenfehlerrate je Verfahren (Vergleichstest November 2026)</h3>
   <div class="balken" id="balken"></div>
-  <p class="legende">Kürzer ist besser. Grün: Grundlinie des Programms. Rechts: Listenkosten je Seite in US-Dollar. Werte mit * auf 23 Testseiten gemessen, übrige auf 65 Seiten. Das Ziel war ≈ 10 % auf gut lesbaren Seiten.</p>
+  <p class="legende">Kürzer ist besser. Grün: Grundlinie des Programms. Rechts: Listenkosten je Seite in US-Dollar zum Zeitpunkt der Messung (Gemini 4 bis 30.11.2026 zum Einführungspreis, seither etwa doppelt so teuer). Werte mit * auf 23 Testseiten gemessen, übrige auf 65 Seiten. Stand 22./23.11.2026, Bewertungsregeln 1.2, normale Bildauflösung; die Werte sind daher nicht direkt mit den neueren Messungen oben vergleichbar.</p>
 </div></section>
 
 <section class="band" id="pipeline"><div class="innen">
-  <h2>Sechs Stufen, zwei davon stecken schon in der Transkriptionspipeline</h2>
+  <h2>Sechs Stufen, drei davon stecken schon in der Transkriptionspipeline</h2>
   <p>Jeder Scan läuft wie auf einem Fließband durch die Stationen. Jede Station ist ein austauschbares Modul: Wird ein besseres oder günstigeres Modell verfügbar, wird nur diese Station umgerüstet.</p>
   <div class="halle scroll" role="img" aria-label="Fließband mit sechs Stationen: Bild aufbereiten, Wissenspaket, Erstlesung, Nachkorrektur, Wörterbuchprüfung, Qualitätssicherung. Links kommt der Scan herein, rechts geht der fertige Text hinaus."><svg id="fliessband" viewBox="0 0 1200 340"></svg></div>
   <p class="legende">Lampe grün: in der Transkriptionspipeline · gelb: im Test · grau: folgt</p>
@@ -198,9 +206,13 @@ footer{font-size:14px;color:var(--blass)}
     <h2>Was noch offen ist</h2>
     <p>Die Transkriptionspipeline ist ein Prototyp. Sie zeigt das Zielbild, ersetzt aber noch nicht die geprüfte Pipeline.</p>
     <ul>
-      <li>Lokales Modell für Bestände nach dem Grenzjahr oder mit Schutzgründen: Hardware und Messung stehen aus.</li>
-      <li>Transkribus als Erstleser plus KI-Korrektur liegt mit ≈ 3,9 % vorn, kostet aber ein Mehrfaches. Ob die bessere Lesung den Preis lohnt, ist noch zu entscheiden.</li>
-      <li>Durchsuchbares PDF, Doppelseiten-Teilung und Wörterbuchprüfung folgen.</li>
+      <li>Lokales Modell für Bestände nach dem Grenzjahr oder mit Schutzgründen: Das Programm kann schon mit einem lokalen Modellserver arbeiten (LM Studio oder Ollama), Hardware und Messung stehen aus.</li>
+      <li>Transkribus als Erstleser plus KI-Korrektur liegt mit 3,6–4,0 % vorn, kostet aber ein Mehrfaches (siehe Kosten). Ob die bessere Lesung den Preis lohnt, ist noch zu entscheiden.</li>
+      <li>Wörterbuch- und Namenshilfe für den Korrektor: gemessen und wirksam, Einbau ins Programm folgt nach einer Gegenprobe an korrigierten Seiten der Hofratsprotokolle.</li>
+      <li>Beta-Test an einem Protokollbuch des Kurtrierer Hofrats (18. Jahrhundert).</li>
+      <li>Durchsuchbares PDF und Doppelseiten-Teilung folgen.</li>
+      <li>Das Grenzjahr für die Cloud ist jetzt mitlaufend: Unterlagen bis 150 Jahre vor dem laufenden Jahr (2027: 1877) dürfen ohne Einzelprüfung in die Cloud. Hergeleitet ist das aus der längsten Sperrfrist der Landesarchivverwaltung für Online-Veröffentlichungen: 150 Jahre nach der Geburt, wenn Angaben aus dem Kern der Intimsphäre stammen. Jüngere Unterlagen sind nicht ausgeschlossen, sie laufen nach Prüfung. Bisher galt pauschal 1870.</li>
+      <li>Für den dienstlichen Einsatz fehlen noch das Votum des Datenschutzes, die Entscheidung der Leitung, ein eigenes Google-Cloud-Projekt der Dienststelle und die Wahl der Lizenz. Wie eine Dienststelle oder eine Privatperson eine eigene Instanz einrichtet (mit Ausgabenobergrenze als Not-Aus), steht in der <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline/blob/main/anleitung-eigene-instanz.md">Anleitung eigene Instanz</a>.</li>
       <li>Am Ende soll ein Programm für die Arbeitsplatzrechner stehen, gepflegt nach klaren Regeln.</li>
     </ul>
   </div>
@@ -209,39 +221,42 @@ footer{font-size:14px;color:var(--blass)}
 <section class="band" id="regeln"><div class="innen zwei">
   <div>
     <h2>Datenschutz</h2>
-    <p>Die Transkriptionspipeline fragt vor jedem Auftrag ab, ob die Vorlage personenbezogene Daten enthält, kritische Infrastruktur betrifft oder urheberrechtlich geschützt ist. Trifft eines davon zu, sind alle Cloud-Modelle gesperrt. Bei Vorlagen nach dem Grenzjahr (laufendes Jahr − 150, 2027: 1877) muss die bearbeitende Person das Fehlen dieser Gründe ausdrücklich bestätigen (Selbsterklärung mit Kürzel, wird im Protokoll festgehalten).</p>
-    <p>Die Datei läuft vollständig im Browser. Scans und Schlüssel gehen nur an den gewählten Dienst, nirgendwohin sonst. Jede Ausgabe trägt die Kennzeichnung „[KI]“ nach EU-KI-Verordnung, nach redaktioneller Prüfung „[KI, geprüft]“.</p>
+    <p>Die Transkriptionspipeline fragt vor jedem Auftrag ab, ob die Vorlage personenbezogene Daten enthält, kritische Infrastruktur betrifft oder urheberrechtlich geschützt ist. Trifft eines davon zu, sind alle Cloud-Modelle gesperrt. Bei Vorlagen nach dem Grenzjahr muss die bearbeitende Person das Fehlen dieser Gründe ausdrücklich bestätigen (Selbsterklärung mit Kürzel, wird im Protokoll festgehalten).</p>
+    <p>Die Datei läuft vollständig im Browser. Scans und Schlüssel gehen nur an den gewählten Dienst. Einzige Zwischenstation: Transkribus erreicht das Programm über einen Vermittler bei Google Cloud in Frankfurt, weil Transkribus keine Aufrufe direkt aus dem Browser zulässt. Bei Vertex AI lässt sich die Verarbeitung auf die EU oder Frankfurt festlegen (Feld „Region“). Die Kontextprüfung von Namen und Orten schickt Namen aus dem Text an die Google-Suche; bei Vorlagen, die nur lokal verarbeitet werden dürfen, ist sie gesperrt.</p>
+    <p>Die Website setzt keine Cookies, zählt keine Besuche und lädt keine fremden Schriften. Beim Start fragt das Programm nur die kleine Datei <code>status.json</code> ab, um auf neue Versionen oder eine gesperrte Version hinzuweisen. Arbeitsstand, Sicherungen und Lernkartei liegen nur im Browser des eigenen Geräts und lassen sich mit einem Knopf löschen. Jede Ausgabe trägt die Kennzeichnung „[KI]“ nach EU-KI-Verordnung, nach redaktioneller Prüfung „[KI, geprüft]“. Einzelheiten stehen in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
   </div>
   <div>
     <h2>Kosten</h2>
     <p>Die Cloud-Modelle sind kostenpflichtig und werden über das Konto des hinterlegten Schlüssels abgerechnet. Vor jedem Auftrag zeigt das Programm einen Kostenvoranschlag mit Spanne; gestartet wird erst nach Bestätigung.</p>
     <p>Richtwerte je Seite (Listenpreise in US-Dollar):</p>
     <ul>
-      <li>Gemini 4 Carbon: ≈ 0,013 $ (ab 1.12.2026 ≈ 0,026 $)</li>
-      <li>Carbon mit Nachkorrektur durch Claude Opus: ≈ 0,10 $</li>
-      <li>Transkribus (Titan II) über die API mit Carbon-Korrektur: ≈ 0,07–0,13 $ <em>(Schätzwert, muss noch verifiziert werden)</em></li>
+      <li>Gemini 4 Carbon: ≈ 0,026 $ seit 1.12.2026 (bis 30.11. Einführungspreis ≈ 0,013 $); im Batch-Modus der Gemini-API zum halben Preis</li>
+      <li>Carbon mit Nachkorrektur durch Claude Opus: ≈ 0,11 $ [hochgerechnet aus der Messung vom November, nicht neu gemessen]</li>
+      <li>Transkribus (Titan II) über die API mit Carbon-Korrektur: ≈ 0,08 $. Transkribus bucht je Bild 0,5 Credits ab (gemessen 13.12.2026, ≈ 0,048 $ bei 0,095 $ je Credit), dazu ≈ 0,033 $ für die Korrektur durch Carbon (gemessen 22.12.2026). Was ein Credit kostet, hängt vom Transkribus-Abo ab; Credits gibt es nur im Jahresabo.</li>
     </ul>
-    <p>Für eine Akte mit 100 Seiten heißt das ≈ 1,30 $, ≈ 10 $ bzw. ≈ 7–13 $.</p>
+    <p>Für eine Akte mit 100 Seiten heißt das ≈ 2,60 $ mit Carbon allein, ≈ 11 $ mit Opus-Korrektur bzw. ≈ 8 $ mit Transkribus und Carbon.</p>
   </div>
 </div></section>
 
 <section class="band grau" id="technik"><div class="innen">
   <h2>Für Technikinteressierte</h2>
-  <p>Quelltext des Programms: dieses Repository, <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline">github.com/simonschmitz3-89/Transkriptionspipeline</a>. Die Test-Pipeline mit Testdaten und Messergebnissen wird in einem eigenen, nicht öffentlichen Repository entwickelt. Fragen und Hinweise gern über <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline/issues">GitHub Issues</a>.</p>
+  <p>Quelltext des Programms: dieses Repository, <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline">github.com/simonschmitz3-89/Transkriptionspipeline</a>. Die Test-Pipeline mit Testdaten und Messergebnissen wird in einem eigenen, nicht öffentlichen Repository entwickelt. Fragen und Hinweise gern über <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline/issues">GitHub Issues</a>. Sicherheitslücken bitte nicht öffentlich, sondern vertraulich melden, wie in der <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline/blob/main/SECURITY.md">Sicherheitsrichtlinie</a> beschrieben.</p>
   <details><summary>Wo liegt was auf GitHub?</summary>
     <ul>
       <li><a href="https://github.com/simonschmitz3-89/Transkriptionspipeline">Öffentliches Repository</a>: <code>index.html</code> ist diese Infoseite, <code>programm.html</code> das fertige Programm, <code>vorlage.html</code> der bearbeitbare Quelltext, <code>baue.py</code> setzt beides zusammen.</li>
-      <li><code>regeln/transkription.md</code> und <code>regeln/nachkorrektur.md</code>: die Anweisungen an die Modelle (Regel 1.2 und 1.0).</li>
-          </ul>
+      <li><code>regeln/</code>: die Anweisungen an die Modelle, nämlich <code>transkription.md</code> (Regel 1.3), <code>nachkorrektur.md</code> (1.0), <code>nachkorrektur_htr.md</code> für die Korrektur hinter Transkribus (2.0) und <code>lernkartei.md</code> (1.0).</li>
+      <li><code>status.json</code> und <code>pruefsummen.txt</code>: aktuelle Version mit SHA-256-Prüfsumme und Sperrstatus. Zu jeder Version gibt es außerdem einen signierten Herkunftsnachweis, dass <code>programm.html</code> unverändert aus dem Quelltext gebaut wurde.</li>
+      <li><code>SECURITY.md</code>, <code>impressum.html</code>, <code>datenschutz.html</code>: Sicherheitsrichtlinie und Rechtstexte.</li>
+    </ul>
   </details>
   <details><summary>Welche Modelle stehen zur Wahl?</summary>
-    <p>Erstlesung: Gemini 4 Carbon (empfohlen), Gemini 4 Argon, Gemini 3.1 Flash Lite, lokales Modell über LM Studio. Nachkorrektur: keine (empfohlen), Claude Opus 5.5, Claude Fable 5.2, Gemini 4 Argon. Die Empfehlungsliste wird etwa alle zwei Monate mit einem neuen Vergleichstest aktualisiert.</p>
+    <p>Erstlesung: Gemini 4 Carbon (empfohlen), Gemini 4 Argon, Gemini 3.1 Flash Lite, Transkribus Text Titan II, Transkribus German Genius, ein beliebiges Transkribus-Modell über seine Nummer, lokales Modell über LM Studio oder Ollama. Nachkorrektur: keine (empfohlen bei Carbon als Erstleser), Gemini 4 Carbon (empfohlen hinter Transkribus), Claude Opus 5.5, Claude Fable 5.2, Gemini 4 Argon. Die Empfehlungsliste wird etwa alle zwei Monate mit einem neuen Vergleichstest aktualisiert.</p>
   </details>
 </div></section>
 </main>
 
 <footer class="band"><div class="innen">
-  Stand 24.11.2026 · Fähigkeit 1 „Transkription“ im KI-Agenten-Ökosystem für Archive
+  Stand 1.1.2027 · Fähigkeit 1 „Transkription“ im KI-Agenten-Ökosystem für Archive
   · <a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a>
 </div></footer>
 
@@ -263,12 +278,12 @@ footer{font-size:14px;color:var(--blass)}
     `<span class="w">${w.toLocaleString("de-DE",{minimumFractionDigits:1})} %</span><span class="p">${p} $</span></div>`).join("");
 
   const STUFEN = [
-    ["1","Bild aufbereiten","Doppelseiten am Falz teilen, Kontrast und Rauschen verbessern. Die Falzerkennung muss noch nachgebessert werden.","offen"],
-    ["2","Wissenspaket","Musteralphabete, Abkürzungs- und Wörterlisten zum Mitgeben. Bisher ohne messbaren Gewinn, daher noch nicht eingebaut.","test"],
-    ["3","Erstlesung","Ein Bildmodell liest die Seite nach den Transkriptionsregeln (Regel 1.2, Marburger Grundsätze). Grundlinie: Gemini 4 Carbon.","da"],
-    ["4","Nachkorrektur","Ein Modell einer anderen Familie prüft die Lesung am Bild und ändert nur Belegbares. In der Transkriptionspipeline wählbar.","da"],
-    ["5","Wörterbuchprüfung","Abgleich mit rund 890.000 Stichwörtern historischer Wörterbücher, um Lesefehler aufzuspüren.","offen"],
-    ["6","Qualitätssicherung","Stichproben und strittige Stellen prüft ein Mensch. Korrekturen fließen in künftige Verbesserungen zurück.","offen"]
+    ["1","Bild aufbereiten","Die Seiten gehen schon in hoher Auflösung an das Modell. Doppelseiten am Falz teilen und Kontrast verbessern folgt; die Falzerkennung muss noch nachgebessert werden.","offen"],
+    ["2","Wissenspaket","Eingebaut ist die Lernkartei: Sie merkt sich Korrekturen aus der Prüfansicht (z. B. „vnd“ statt „und“) und gibt sie beim nächsten Auftrag mit. Musteralphabete, Kürzungs- und Sonderzeichenlisten brachten keinen messbaren Gewinn.","test"],
+    ["3","Erstlesung","Ein Bildmodell oder eine Handschriftenerkennung liest die Seite nach den Transkriptionsregeln (Regel 1.3, Marburger Grundsätze). Grundlinie: Gemini 4 Carbon oder Transkribus Text Titan II.","da"],
+    ["4","Nachkorrektur","Ein zweites Modell prüft die Lesung am Bild und ändert nur Belegbares. Hinter Transkribus korrigiert Carbon Zeile für Zeile, damit die Zeilenpositionen im Scan erhalten bleiben. In der Transkriptionspipeline wählbar.","da"],
+    ["5","Wörterbuchprüfung","Abgleich mit rund 890.000 Stichwörtern historischer Wörterbücher und einer Liste historischer Orts- und Personennamen. Als Hilfe für den Korrektor gemessen und wirksam, Einbau folgt. Die Kontextprüfung von Namen und Orten mit der Google-Suche ist als Test im Programm.","test"],
+    ["6","Qualitätssicherung","Jede Seite bekommt eine Ampel, der Prüfbericht empfiehlt eine Stichprobe, ein Mensch prüft in der Prüfansicht. Korrekturen fließen über die Lernkartei zurück. Die Ampel wird noch an echten Korrekturmengen geeicht.","da"]
   ];
   const label = {da:"in der Transkriptionspipeline", test:"im Test", offen:"folgt"};
 
