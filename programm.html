@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TlK+qIQbB9JPKdwsp6ttpwf4ssAbCLt0PHt6NYMe+Vc=' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://aiplatform.googleapis.com https://aiplatform.eu.rep.googleapis.com https://europe-west3-aiplatform.googleapis.com https://europe-west4-aiplatform.googleapis.com https://api.anthropic.com https://storage.googleapis.com https://*.run.app https://*.cloudfunctions.net http://127.0.0.1:1234 http://localhost:1234 http://127.0.0.1:11434 http://localhost:11434 'self' https://simonschmitz3-89.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d8l3QPpNsEDWkDmFRz7X4nd/kDEEgkfLADpLAMazLGc=' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://aiplatform.googleapis.com https://aiplatform.eu.rep.googleapis.com https://europe-west3-aiplatform.googleapis.com https://europe-west4-aiplatform.googleapis.com https://api.anthropic.com https://storage.googleapis.com https://*.run.app https://*.cloudfunctions.net http://127.0.0.1:1234 http://localhost:1234 http://127.0.0.1:11434 http://localhost:11434 'self' https://simonschmitz3-89.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Transkriptionspipeline — Prototyp (Fähigkeit 1)</title>
 <!--
@@ -206,7 +206,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version 1.3.17</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 01.01.2027, 20:15 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version 1.3.18</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 01.01.2027, 20:34 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 <div id="sicherheitshinweis" role="alert" hidden></div>
@@ -495,6 +495,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
     </div>
     <label class="haken" id="kenntnisZeile"><input type="checkbox" id="kenntnis"> <span id="kenntnisText"></span></label>
     <label class="haken" id="batchZeile"><input type="checkbox" id="batch"> <span><strong>Batch-Modus:</strong> halber Preis, Auftrag jetzt erteilen und später abholen (meist nach Minuten, spätestens nach 24 Stunden). Nur Erstlesung; mit Dienst „Gemini-API (Google AI Studio)“ oder mit Vertex AI (eigenes Projekt, Bucket und Zugangstoken). Die Nachkorrektur läuft danach auf Wunsch sofort.</span></label>
+    <div class="zeile" id="batchDienstZeile" hidden style="margin:2px 0 0 28px"><label class="feld"><span>Batch läuft über</span><select id="batchDienst"><option value="vertex">Vertex AI (eigenes Projekt mit Bucket)</option><option value="aistudio">Gemini-API (Google AI Studio)</option></select></label><span class="klein" style="align-self:end">dieselbe Einstellung wie „Dienst“ unter „Zugang zu Google“</span></div>
     <div class="zeile" style="margin-top:8px">
       <button id="start" disabled>Auftrag kostenpflichtig erteilen</button>
       <button id="stopp" class="zweit" disabled>Sofort abbrechen</button>
@@ -789,7 +790,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = true, standNurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.17";   // 1.3.17 (01.01.2027): Batch über Vertex AI auch auf der öffentlichen Seite (eigene Verantwortung); Lernkartei-Haken „saubere Messung“ standardmäßig aus, unter „Nur für Testläufe“.  1.3.16 (01.01.2027): Stand-Datei hebt die Sperre „nur lokal“ nicht mehr auf (C-01); Website auf Stand 19.12. 1.3.15 (01.01.2027): Menübezeichnungen der Google-Ausgabenobergrenze an die Konsole angepasst. 1.3.14 (01.01.2027): pdf.js 6.5.438 statt 3.11.174 (Befund S-026), Dekoder eingebettet. 1.3.13 (01.01.2027): Batch-Modus auch über Vertex AI im eigenen Projekt (Bucket, Zugangstoken, Löschung nach 48 Stunden). 1.3.12 (01.01.2027): Vertex-Region standardmäßig EU mit Hinweis bei global, Löschen der Batch-Daten 48 Stunden nach dem Abholen, drei Speicherschalter, Hinweis bei geänderter Datenschutzerklärung, Grenzjahr mitlaufend (laufendes Jahr − 150), Vorab-Einstufung als CSV. 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
+const WERKZEUG = "Transkriptionspipeline 1.3.18";   // 1.3.18 (01.01.2027): Dienstauswahl auch beim Batch-Haken; klare Meldung und Aufräumen, wenn ein Vertex-Batch vor der Auftragserteilung scheitert. 1.3.17 (01.01.2027): Batch über Vertex AI auch auf der öffentlichen Seite (eigene Verantwortung); Lernkartei-Haken „saubere Messung“ standardmäßig aus, unter „Nur für Testläufe“.  1.3.16 (01.01.2027): Stand-Datei hebt die Sperre „nur lokal“ nicht mehr auf (C-01); Website auf Stand 19.12. 1.3.15 (01.01.2027): Menübezeichnungen der Google-Ausgabenobergrenze an die Konsole angepasst. 1.3.14 (01.01.2027): pdf.js 6.5.438 statt 3.11.174 (Befund S-026), Dekoder eingebettet. 1.3.13 (01.01.2027): Batch-Modus auch über Vertex AI im eigenen Projekt (Bucket, Zugangstoken, Löschung nach 48 Stunden). 1.3.12 (01.01.2027): Vertex-Region standardmäßig EU mit Hinweis bei global, Löschen der Batch-Daten 48 Stunden nach dem Abholen, drei Speicherschalter, Hinweis bei geänderter Datenschutzerklärung, Grenzjahr mitlaufend (laufendes Jahr − 150), Vorab-Einstufung als CSV. 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
 //   // 1.3.8 (26.12.): Sicherheit – Content Security Policy, Eingaben aus fremden Stand-Dateien bereinigt, Zugangsdaten/lokale Daten löschen, Impressum/Datenschutz · 1.3.7 (25.12.): Scan-Markierung als Zeilenband (Grundlinie) + Leseregeln 1.3 (ij → y) · 1.3.6: Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
 //   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 // 1.3.9 (G-13): nicht in fremden Rahmen bedienbar (Schutz vor Klick-Täuschung; GitHub Pages erlaubt keine Kopfzeile dafür)
@@ -871,7 +872,9 @@ function pruefeDatenschutz(){
 }
 function sperre(an){ ["s2","s3","s4"].forEach(s=>{ $(s).classList.toggle("gesperrt",an); $(s).inert = an; }); aktualisiere(); }   // inert: auch per Tastatur gesperrt (G-03)
 ["jahr","dsPerson","dsKritis","dsUrh","dsOkPerson","dsOkKritis","dsOkUrh","dsWer"].forEach(id=>$(id).addEventListener("input",pruefeDatenschutz));
-function vbFelderZeigen(){ $("vertexBatchFelder").hidden = !($("batch").checked && $("dienst").value==="vertex"); }
+function vbFelderZeigen(){ $("vertexBatchFelder").hidden = !($("batch").checked && $("dienst").value==="vertex");
+  $("batchDienstZeile").hidden = !($("batch").checked && brauchtGoogle()); $("batchDienst").value = $("dienst").value; }   // 1.3.18: Dienst auch beim Batch-Haken wählbar
+$("batchDienst").addEventListener("change", ()=>{ $("dienst").value = $("batchDienst").value; $("dienst").dispatchEvent(new Event("change")); });
 ["batch","dienst"].forEach(id=>$(id).addEventListener("change", ()=>{ vbFelderZeigen(); batchAufraeumen(); }));
 $("vbToken").addEventListener("change", batchAufraeumen);
 
@@ -943,7 +946,7 @@ function waehle(key){
 }
 function brauchtGoogle(){ return (gewaehlt && gewaehlt.ort==="cloud") || korrektor.anbieter==="google"; }
 function zugangAnzeigen(){
-  $("googleZugang").hidden = !brauchtGoogle();
+  $("googleZugang").hidden = !brauchtGoogle(); if($("batchDienstZeile")) vbFelderZeigen();
   $("lokalZugang").hidden = !(gewaehlt && gewaehlt.ort==="lokal");
   $("tkZugang").hidden = !(gewaehlt && gewaehlt.ort==="transkribus");
   const vertex = $("dienst").value==="vertex";
@@ -1972,6 +1975,15 @@ async function vbLoeschePrefix(bucket, prefix){
   return ok;
 }
 async function vbAuftrag(){
+  let geladen = null, erteilt = false;   // 1.3.18: bei Fehler vor der Auftragserteilung Hochgeladenes gleich löschen
+  try{ return await vbAuftragKern(p=>{ geladen = p; }, ()=>{ erteilt = true; }); }
+  catch(err){
+    err.aufgeraeumt = geladen ? false : null;
+    if(!erteilt && geladen){ try{ err.aufgeraeumt = (await vbLoeschePrefix(geladen.bucket, geladen.prefix)) !== false; }catch(e){} }
+    err.vorErteilung = !erteilt; throw err;
+  }
+}
+async function vbAuftragKern(merkeGeladen, merkeErteilt){
   const bucket = vbBucket(), region = vbRegion(), projekt = $("projekt").value.trim();
   if(!projekt) throw new Error("Für den Batch über Vertex AI ist die Projekt-ID nötig");
   const id = `tp-${new Date().toISOString().slice(0,16).replace(/[-:T]/g,"")}-${Math.random().toString(36).slice(2,6)}`;
@@ -1981,6 +1993,7 @@ async function vbAuftrag(){
     if(abbrechen) throw new Error("abgebrochen");
     $("laufInfo").textContent = `Batch (Vertex AI): Bild ${i+1} von ${offen.length} wird in den Bucket geladen …`;
     await bildBereit(s);
+    merkeGeladen({bucket, prefix:`${id}/`});
     const uri = await vbHochladen(bucket, `${id}/seite-${s.nr}.jpg`, b64zuBlob(s.daten, s.mime), s.mime||"image/jpeg");
     bildFreigeben(s);
     zeilen.push(JSON.stringify({request:{
@@ -1999,6 +2012,7 @@ async function vbAuftrag(){
     body:JSON.stringify({displayName:`Transkriptionspipeline ${id}`, model:`publishers/google/models/${modell}`,
       inputConfig:{instancesFormat:"jsonl", gcsSource:{uris:[liste]}},
       outputConfig:{predictionsFormat:"jsonl", gcsDestination:{outputUriPrefix:`gs://${bucket}/${id}/ergebnis/`}}})}), "Batch-Auftrag (Vertex AI)");
+  merkeErteilt();
   batchMerken({vertex:true, name:j.name, host, bucket, prefix:`${id}/`, modell, stufe:gewaehlt.stufe, key:gewaehlt.key, zeit:new Date().toISOString(),
                seiten:offen.map(s=>({nr:s.nr, name:s.name}))});
   $("laufInfo").textContent = `Batch-Auftrag bei Vertex AI erteilt (${offen.length} Seiten). Mit „Batch-Ergebnis abholen“ später nachsehen; dafür ist ein neues Zugangstoken nötig, wenn das alte abgelaufen ist.`;
@@ -2031,7 +2045,9 @@ async function batchAuftrag(){
   if($("dienst").value==="vertex"){
     laeuft=true; aktualisiere(); $("stopp").disabled=false; lernStand = lernBlockBauen();
     try{ await vbAuftrag(); }
-    catch(err){ $("laufInfo").textContent = "Batch (Vertex AI): " + err.message; }
+    catch(err){ $("laufInfo").textContent = err.vorErteilung
+      ? `Batch (Vertex AI) nicht gestartet: ${err.message}. Der Lauf ist beendet, und Vertex AI hat nichts berechnet. ${err.aufgeraeumt===null ? "Es wurde nichts hochgeladen." : err.aufgeraeumt ? "Schon hochgeladene Bilder wurden wieder gelöscht." : "Schon hochgeladene Bilder ließen sich nicht löschen; bitte im Bucket löschen (spätestens nach 3 Tagen löscht sie die Lebenszyklusregel)."} Bitte die Angaben korrigieren und den Auftrag neu erteilen.`
+      : "Batch (Vertex AI): " + err.message; $("balken").style.width = "0%"; }
     laeuft=false; abbrechen=false; $("stopp").disabled=true; voranschlag=null; $("voranschlag").hidden=true;
     $("abholen").hidden = !batchGemerkt(); aktualisiere();
     return;
