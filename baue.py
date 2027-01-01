@@ -41,6 +41,9 @@ VERBINDUNGEN = [
     "https://aiplatform.googleapis.com", "https://aiplatform.eu.rep.googleapis.com",
     "https://europe-west3-aiplatform.googleapis.com", "https://europe-west4-aiplatform.googleapis.com",
     "https://api.anthropic.com",         # Claude
+    # 1.3.17 (01.01.2027, Entscheidung Simon S.): Batch über Vertex AI auch auf der öffentlichen Seite wählbar;
+    # Projekt und Bucket verantworten die Nutzenden. Eigene Instanzen engen das über TP_ZUSATZ_VERBINDUNGEN auf ihren Bucket ein.
+    "https://storage.googleapis.com",
     # eigener Transkribus-Vermittler (Cloud Function). Noch breit, weil jede Umgebung ihren eigenen hat; ab Phase 3
     # wird die konkrete Adresse beim Bauen über TP_ZUSATZ_VERBINDUNGEN gesetzt und die Platzhalter entfallen (G-04).
     "https://*.run.app", "https://*.cloudfunctions.net",
@@ -76,6 +79,12 @@ def pruefsumme_und_status(version: str, baustand: str) -> None:
     (HIER / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+def verbindungen(zusatz):
+    """Gibt eine eigene Instanz einen Bucket frei, gilt nur dieser statt ganz Cloud Storage (1.3.17)."""
+    eng = any(z.startswith("https://storage.googleapis.com/") for z in zusatz)
+    return [v for v in VERBINDUNGEN if not (eng and v == "https://storage.googleapis.com")] + zusatz
+
+
 def csp_einsetzen(html: str, startseite: bool = False) -> str:
     import base64
     import hashlib
@@ -108,7 +117,7 @@ def csp_einsetzen(html: str, startseite: bool = False) -> str:
         "worker-src blob:",
         "style-src 'unsafe-inline'",
         "img-src data: blob:",
-        "connect-src " + " ".join(VERBINDUNGEN + zusatz),
+        "connect-src " + " ".join(verbindungen(zusatz)),
         "base-uri 'none'",
         "form-action 'none'",
         "object-src 'none'",

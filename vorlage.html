@@ -343,7 +343,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
         <input type="text" id="vbBucket" class="mono" placeholder="tp-batch-lav" autocomplete="off"></label>
       <label class="feld"><span>Zugangstoken (OAuth, gilt 1 Stunde; wird nicht gespeichert)</span>
         <input type="password" id="vbToken" autocomplete="off" placeholder="ya29…" style="min-width:280px"></label>
-      <p class="klein" style="max-width:900px;margin:2px 0 0">Batch über Vertex AI läuft im eigenen Google-Cloud-Projekt: Die Seiten werden in den Bucket geladen, Vertex AI liest sie dort und schreibt die Ergebnisse zurück; 48 Stunden nach dem Abholen löscht das Programm Auftrag, Bilder und Ergebnisse. Das Token erhalten Sie z. B. in Cloud Shell mit <span class="mono">gcloud auth print-access-token</span>. Die Seite darf nur den Bucket erreichen, der beim Bauen der Instanz freigegeben wurde.</p>
+      <p class="klein" style="max-width:900px;margin:2px 0 0">Batch über Vertex AI läuft im eigenen Google-Cloud-Projekt: Die Seiten werden in den Bucket geladen, Vertex AI liest sie dort und schreibt die Ergebnisse zurück; 48 Stunden nach dem Abholen löscht das Programm Auftrag, Bilder und Ergebnisse. Das Token erhalten Sie z. B. in Cloud Shell mit <span class="mono">gcloud auth print-access-token</span>. Projekt und Bucket verantworten Sie selbst; die Seite erreicht Google Cloud Storage nur, um Ihre Dateien in Ihren Bucket zu laden, die Ergebnisse zu lesen und alles wieder zu löschen. Eigene Instanzen lassen nur ihren eigenen Bucket zu.</p>
     </div>
     <div id="regionHinweis" class="hinweis warn" hidden></div>
     <details class="anleitung" id="anleitungVertex">
@@ -718,7 +718,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = true, standNurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.16";   // 1.3.16 (01.01.2027): Stand-Datei hebt die Sperre „nur lokal“ nicht mehr auf (C-01); Website auf Stand 19.12. 1.3.15 (01.01.2027): Menübezeichnungen der Google-Ausgabenobergrenze an die Konsole angepasst. 1.3.14 (01.01.2027): pdf.js 6.5.438 statt 3.11.174 (Befund S-026), Dekoder eingebettet. 1.3.13 (01.01.2027): Batch-Modus auch über Vertex AI im eigenen Projekt (Bucket, Zugangstoken, Löschung nach 48 Stunden). 1.3.12 (01.01.2027): Vertex-Region standardmäßig EU mit Hinweis bei global, Löschen der Batch-Daten 48 Stunden nach dem Abholen, drei Speicherschalter, Hinweis bei geänderter Datenschutzerklärung, Grenzjahr mitlaufend (laufendes Jahr − 150), Vorab-Einstufung als CSV. 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
+const WERKZEUG = "Transkriptionspipeline 1.3.17";   // 1.3.17 (01.01.2027): Batch über Vertex AI auch auf der öffentlichen Seite (eigene Verantwortung).  1.3.16 (01.01.2027): Stand-Datei hebt die Sperre „nur lokal“ nicht mehr auf (C-01); Website auf Stand 19.12. 1.3.15 (01.01.2027): Menübezeichnungen der Google-Ausgabenobergrenze an die Konsole angepasst. 1.3.14 (01.01.2027): pdf.js 6.5.438 statt 3.11.174 (Befund S-026), Dekoder eingebettet. 1.3.13 (01.01.2027): Batch-Modus auch über Vertex AI im eigenen Projekt (Bucket, Zugangstoken, Löschung nach 48 Stunden). 1.3.12 (01.01.2027): Vertex-Region standardmäßig EU mit Hinweis bei global, Löschen der Batch-Daten 48 Stunden nach dem Abholen, drei Speicherschalter, Hinweis bei geänderter Datenschutzerklärung, Grenzjahr mitlaufend (laufendes Jahr − 150), Vorab-Einstufung als CSV. 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
 //   // 1.3.8 (26.12.): Sicherheit – Content Security Policy, Eingaben aus fremden Stand-Dateien bereinigt, Zugangsdaten/lokale Daten löschen, Impressum/Datenschutz · 1.3.7 (25.12.): Scan-Markierung als Zeilenband (Grundlinie) + Leseregeln 1.3 (ij → y) · 1.3.6: Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
 //   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 // 1.3.9 (G-13): nicht in fremden Rahmen bedienbar (Schutz vor Klick-Täuschung; GitHub Pages erlaubt keine Kopfzeile dafür)
@@ -1869,7 +1869,8 @@ function batchMerken(a){ try{ a ? localStorage.setItem(BATCH_SPEICHER, JSON.stri
    Ablauf: Seiten und Auftragsliste in den eigenen Cloud-Storage-Bucket, Batch-Vorhersage in der gewählten Region,
    Ergebnis aus dem Bucket lesen, 48 Stunden nach dem Abholen Auftrag und alle Dateien löschen.
    Anmeldung mit einem kurzlebigen OAuth-Zugangstoken (API-Schlüssel reichen für die Batch-Vorhersage nicht).
-   Die Sicherheitsrichtlinie lässt nur den Bucket zu, der beim Bauen über TP_ZUSATZ_VERBINDUNGEN freigegeben ist. */
+   1.3.17 (Simon S.): auf der öffentlichen Seite für alle wählbar (eigene Verantwortung); eigene Instanzen lassen über
+   TP_ZUSATZ_VERBINDUNGEN nur ihren Bucket zu. */
 const GCS = "https://storage.googleapis.com";
 function vbKopf(extra){ const t = $("vbToken").value.trim(); if(!t) throw new Error("Zugangstoken fehlt (Feld unter „Zugang zu Google“)"); return {"Authorization":"Bearer "+t, ...extra}; }
 function vbRegion(){
@@ -1882,7 +1883,7 @@ async function vbHochladen(bucket, pfad, blob, mime){
   let r;
   try{ r = await fetch(`${GCS}/upload/storage/v1/b/${encodeURIComponent(bucket)}/o?uploadType=media&name=${encodeURIComponent(pfad)}`,
     {method:"POST", headers:vbKopf({"Content-Type":mime}), body:blob}); }
-  catch(e){ throw new Error("Der Bucket ist von dieser Seite aus nicht erreichbar. Batch über Vertex AI geht nur in einer eigenen Instanz, deren Sicherheitsrichtlinie den Bucket freigibt (Bauvariable TP_ZUSATZ_VERBINDUNGEN, siehe Anleitung eigene Instanz)."); }
+  catch(e){ throw new Error("Der Bucket ist nicht erreichbar. Bitte Bucket-Name, Zugangstoken und Netz prüfen; in einer eigenen Instanz muss die Sicherheitsrichtlinie genau diesen Bucket freigeben (Bauvariable TP_ZUSATZ_VERBINDUNGEN, siehe Anleitung eigene Instanz)."); }
   await gJson(r, "Hochladen in den Bucket");
   return `gs://${bucket}/${pfad}`;
 }

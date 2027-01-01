@@ -33,7 +33,7 @@ Das Programm fragt vor jedem Auftrag die Entstehungszeit ab. Unterlagen bis zum 
 
 1. Einen Cloud-Storage-Bucket in der Region der Instanz anlegen, öffentlicher Zugriff verhindert, Lebenszyklusregel „Objekte nach 3 Tagen löschen“.
 2. Dem Vertex-AI-Dienstkonto des Projekts Lese- und Schreibrechte auf den Bucket geben.
-3. Das Programm mit freigegebenem Bucket selbst bauen (die öffentliche Fassung blockiert Cloud Storage):
+3. Das Programm selbst bauen und dabei nur den eigenen Bucket freigeben (die öffentliche Fassung lässt seit 1.3.17 ganz Cloud Storage zu; mit dieser Bauvariable gilt nur noch Ihr Bucket):
    `TP_ZUSATZ_VERBINDUNGEN="https://storage.googleapis.com/upload/storage/v1/b/BUCKET/ https://storage.googleapis.com/storage/v1/b/BUCKET/" python3 baue.py programm.html`
 4. Im Programm: Dienst „Vertex AI“, Projekt-ID, Region `europe-west3` oder `europe-west4`, Batch anhaken, Bucket und ein Zugangstoken (`gcloud auth print-access-token`, gilt eine Stunde) eintragen. Das Programm löscht Auftrag und Dateien 48 Stunden nach dem Abholen.
 

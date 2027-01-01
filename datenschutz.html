@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="datenschutz-stand" content="2026-12-31">
+<meta name="datenschutz-stand" content="2027-01-01">
 <title>Datenschutz · Transkriptionspipeline</title>
 <style>
 @font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url(schriften/inter-latin-400-normal.woff2) format('woff2')}
@@ -22,8 +22,8 @@ a{color:#1d5fa8} footer{margin-top:40px;font-size:13px;color:#666}
 <body>
 <p><a href="index.html">← Startseite</a> · <a href="programm.html">zum Programm</a> · <a href="impressum.html">Impressum</a></p>
 <h1>Datenschutzerklärung</h1>
-<p>Fassung 1 vom 31.12.2026.</p>
-<p class="neu"><strong>Neu zu lesen:</strong> Erste ausführliche Fassung, gegliedert nach der Datenschutzerklärung des Landesbeauftragten für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz. Sie ersetzt die kurze Fassung vom 30.12.2026.</p>
+<p>Fassung 2 vom 01.01.2027.</p>
+<p class="neu"><strong>Neu zu lesen:</strong> Neu: Batch-Modus über Vertex AI im eigenen Google-Cloud-Projekt (Abschnitt 4.1 e und Speicherfristen). Fassung 1 vom 31.12.2026 ersetzte die kurze Fassung vom 30.12.2026.</p>
 <h2>0. Kurzfassung</h2>
 <p>Diese Website und das Programm „Transkriptionspipeline“ setzen keine Cookies, verwenden kein Tracking und laden keine fremden Schriften oder Skripte. Das Programm läuft vollständig in Ihrem Browser. Ihre Scans und Texte verlassen Ihr Gerät nur, wenn Sie selbst einen Cloud-Dienst auswählen und eine Verarbeitung starten. Dann gehen sie mit Ihrem eigenen Zugang direkt an Google (Gemini) oder Anthropic (Claude), über das Google-Cloud-Projekt Ihrer Dienststelle (Vertex AI, Verarbeitung in der EU) oder über Ihren eigenen Vermittler (bei Google Cloud oder auf einem Server Ihrer Dienststelle) an Transkribus. Für diese Dienste sind Sie bzw. Ihre Dienststelle verantwortlich. Ich selbst verarbeite nur technische Zugriffsdaten beim Aufruf der Website (durch GitHub) und – ausschließlich für von mir eingeladene Testpersonen – Daten, die über meinen eigenen Vermittler (bei Google Cloud als meinem Auftragsverarbeiter, Abschnitt 3 b) zu Transkribus laufen. Bei beiden Verarbeitungen können Sie widersprechen (Abschnitt 5 d). Unterlagen nach dem Grenzjahr (Grenzjahr: 150 Jahre vor dem laufenden Jahr, 2027 also 1877) oder mit Schutzgründen verarbeiten Sie bitte nur lokal.</p>
 <h2>1. Wer ist der Anbieter?</h2>
@@ -164,6 +164,7 @@ a{color:#1d5fa8} footer{margin-top:40px;font-size:13px;color:#666}
 <p>Für die Arbeitsübersetzung wird der transkribierte Text an Gemini gesendet. Es gelten die Angaben unter 4.1 b.</p>
 <h2>4.1 e) Batch-Modus</h2>
 <p>Im Batch-Modus lädt das Programm Ihre Scans über die Dateischnittstelle bei Google hoch. Hochgeladene Dateien löscht Google automatisch nach 48 Stunden; sie lassen sich auch vorher löschen. Aufträge, die länger als 48 Stunden warten oder laufen, verfallen. Ergebnisse bleiben standardmäßig 6 Wochen abrufbar und werden dann endgültig gelöscht. Das Programm löscht den Auftrag, die hochgeladenen Bilder, die Auftragsliste und die Ergebnisdatei 48 Stunden nach dem Abholen der Ergebnisse bei Google. Die Löschung läuft, sobald Sie das Programm danach wieder mit Ihrem Gemini-Schlüssel öffnen; dafür merkt es sich die Namen der Aufträge und Dateien in Ihrem Browser. Öffnen Sie es nicht mehr, gelten die genannten Fristen von Google. Quellen (geprüft am 30.12.2026): <a href="https://ai.google.dev/gemini-api/docs/batch-mode" rel="noopener noreferrer">Batch API</a>, <a href="https://ai.google.dev/gemini-api/docs/files" rel="noopener noreferrer">Files API</a>.</p>
+<p>Batch über Vertex AI: Wählen Sie als Dienst Vertex AI und den Batch-Modus, lädt das Programm Ihre Scans und die Auftragsliste in einen Speicher (Bucket) in Ihrem eigenen Google-Cloud-Projekt; Vertex AI schreibt die Ergebnisse dorthin zurück. Dafür geben Sie den Namen des Buckets und ein kurzlebiges Zugangstoken ein; beides bleibt in Ihrem Browser. Verantwortlich für Projekt, Bucket und Region sind Sie selbst. Das Programm löscht Auftrag, Bilder und Ergebnisse 48 Stunden nach dem Abholen, sobald Sie es danach wieder öffnen; als zweite Sicherung empfehlen wir eine Lebenszyklusregel im Bucket, die Dateien nach 3 Tagen löscht. Ich habe keinen Zugriff auf Ihr Projekt. Quelle (geprüft am 01.01.2027): <a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/batch-prediction-gemini" rel="noopener noreferrer">Vertex AI: Batch-Vorhersage</a>.</p>
 <h2>4.1 f) Anthropic Claude</h2>
 <p>Anbieter: für Kunden im EWR, in der Schweiz und im Vereinigten Königreich Anthropic Ireland, Limited (es gilt irisches Recht); Verarbeitung und Speicherung in den USA. Der Auftragsverarbeitungsvertrag ist automatisch Teil der kommerziellen Bedingungen; als Übermittlungsmechanismus nennt Anthropic EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO), eine Zertifizierung unter dem Data Privacy Framework nennt Anthropic nicht. Anthropic darf Inhalte aus den Diensten nicht zum Training verwenden. Eingaben und Ausgaben über die Schnittstelle löscht Anthropic binnen 30 Tagen; bei Verdacht auf Verstöße gegen die Nutzungsrichtlinie bis zu 2 Jahre, Klassifizierungswerte bis zu 7 Jahre (Stand 01.07.2026). Über Vertex AI legt Anthropic die Aufbewahrung für Claude-Modelle fest; je nach Modell findet keine Protokollierung statt oder eine bis zu 30 Tage (u. a. bei Claude Opus 5.6 und Fable). Die Modelle Claude Opus 5.6, Fable und Mythos setzen über Vertex AI eine Datenweitergabe an Anthropic und eine Aufbewahrung von mindestens 30 Tagen voraus; für personenbezogene Daten sind sie daher nicht geeignet. Für Behörden empfehlen wir Claude über Vertex AI am EU-Endpunkt, von Google selbst betrieben, mit Claude Opus 5.5, Sonnet 5.6, Sonnet 5.5 oder Haiku 5.5. Das Prompt-Caching von Claude ist nur auf Anforderung aktiv und wird nicht gesetzt. Quellen (geprüft am 30.12.2026): <a href="https://www.anthropic.com/legal/commercial-terms" rel="noopener noreferrer">Kommerzielle Bedingungen</a>, <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" rel="noopener noreferrer">Speicherdauer</a>, <a href="https://privacy.claude.com/de/articles/7996862-how-do-i-view-and-sign-your-data-processing-addendum-dpa" rel="noopener noreferrer">Auftragsverarbeitungsvertrag</a>, <a href="https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention" rel="noopener noreferrer">Vertex AI: Null-Datenaufbewahrung</a>.</p>
 <h2>4.1 g) Transkribus</h2>
@@ -231,6 +232,11 @@ a{color:#1d5fa8} footer{margin-top:40px;font-size:13px;color:#666}
 <td><a href="https://ai.google.dev/gemini-api/docs/batch-mode" rel="noopener noreferrer">Batch API</a></td>
 </tr>
 <tr>
+<td>Vertex AI, Batch-Vorhersage (Speicher im eigenen Google-Cloud-Projekt)</td>
+<td>Bilder, Auftragsliste und Ergebnisse: Löschung durch das Programm 48 Stunden nach dem Abholen; empfohlen zusätzlich eine Lebenszyklusregel im Bucket (3 Tage)</td>
+<td>eigene Einstellung; <a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/multimodal/batch-prediction-gemini" rel="noopener noreferrer">Vertex AI: Batch-Vorhersage</a></td>
+</tr>
+<tr>
 <td>Anthropic, Schnittstelle</td>
 <td>Löschung binnen 30 Tagen; markierte Inhalte bis 2 Jahre, Klassifizierungswerte bis 7 Jahre (Stand 01.07.2026)</td>
 <td><a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" rel="noopener noreferrer">Anthropic Privacy Center</a></td>
@@ -266,7 +272,7 @@ a{color:#1d5fa8} footer{margin-top:40px;font-size:13px;color:#666}
 <li>Minderjährigenschutz: Kinder und Personen unter 18 Jahren sollten ohne Zustimmung der Eltern oder Erziehungsberechtigten keine personenbezogenen Daten an mich übermitteln. Ich fordere keine personenbezogenen Daten von Kindern an, sammle sie nicht und gebe sie nicht weiter.</li>
 </ul>
 <h2>7. Stand, Änderungen und frühere Fassungen</h2>
-<p>Stand: 31.12.2026, Fassung 1. Ändert sich diese Erklärung, sehen Sie das beim nächsten Programmstart: Oben erscheint einmalig der Hinweis „Die Datenschutzerklärung wurde am … geändert“ mit einem Link auf diese Seite. Neue Programmversionen kündigt derselbe Hinweisbereich gesondert an („Es gibt eine neuere Version …“). Was sich gegenüber der vorigen Fassung geändert hat, steht jeweils oben unter „Neu zu lesen“. Frühere Fassungen: <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline/commits/main/datenschutz.html" rel="noopener noreferrer">Verlauf dieser Seite im Repository</a>.</p>
+<p>Stand: 01.01.2027, Fassung 2. Ändert sich diese Erklärung, sehen Sie das beim nächsten Programmstart: Oben erscheint einmalig der Hinweis „Die Datenschutzerklärung wurde am … geändert“ mit einem Link auf diese Seite. Neue Programmversionen kündigt derselbe Hinweisbereich gesondert an („Es gibt eine neuere Version …“). Was sich gegenüber der vorigen Fassung geändert hat, steht jeweils oben unter „Neu zu lesen“. Frühere Fassungen: <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline/commits/main/datenschutz.html" rel="noopener noreferrer">Verlauf dieser Seite im Repository</a>.</p>
 <footer>Kein Ersatz für Rechtsberatung. Die Erklärung beschreibt die Transkriptionspipeline in der jeweils aktuellen Version.</footer>
 </body>
 </html>
