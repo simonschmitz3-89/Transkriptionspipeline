@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ip4GwfRQRHdQD1BFYgRvHPFV3Bl2jYhYprpG0QLCH94=' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://aiplatform.googleapis.com https://aiplatform.eu.rep.googleapis.com https://europe-west3-aiplatform.googleapis.com https://europe-west4-aiplatform.googleapis.com https://api.anthropic.com https://storage.googleapis.com https://*.run.app https://*.cloudfunctions.net http://127.0.0.1:1234 http://localhost:1234 http://127.0.0.1:11434 http://localhost:11434 'self' https://simonschmitz3-89.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-u+q8KUfJQXk/7hJzGisT4FE9BNkqG6vIHflompmkn7w=' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://aiplatform.googleapis.com https://aiplatform.eu.rep.googleapis.com https://europe-west3-aiplatform.googleapis.com https://europe-west4-aiplatform.googleapis.com https://api.anthropic.com https://storage.googleapis.com https://*.run.app https://*.cloudfunctions.net http://127.0.0.1:1234 http://localhost:1234 http://127.0.0.1:11434 http://localhost:11434 'self' https://simonschmitz3-89.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Transkriptionspipeline — Prototyp (Fähigkeit 1)</title>
 <!--
@@ -206,7 +206,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version 1.3.19</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 01.01.2027, 20:48 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version 1.3.19</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 01.01.2027, 21:01 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 <div id="sicherheitshinweis" role="alert" hidden></div>
@@ -345,7 +345,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
         <input type="text" id="vbBucket" class="mono" placeholder="tp-batch-lav" autocomplete="off"></label>
       <label class="feld"><span>Zugangstoken (OAuth, gilt 1 Stunde; wird nicht gespeichert)</span>
         <input type="password" id="vbToken" autocomplete="off" placeholder="ya29…" style="min-width:280px"></label>
-      <p class="klein" style="max-width:900px;margin:2px 0 0">Batch über Vertex AI läuft im eigenen Google-Cloud-Projekt: Die Seiten werden in den Bucket geladen, Vertex AI liest sie dort und schreibt die Ergebnisse zurück; 48 Stunden nach dem Abholen löscht das Programm Auftrag, Bilder und Ergebnisse. Das Token erhalten Sie z. B. in Cloud Shell mit <span class="mono">gcloud auth print-access-token</span>. Projekt und Bucket verantworten Sie selbst; die Seite erreicht Google Cloud Storage nur, um Ihre Dateien in Ihren Bucket zu laden, die Ergebnisse zu lesen und alles wieder zu löschen. Eigene Instanzen lassen nur ihren eigenen Bucket zu.</p>
+      <p class="klein" style="max-width:900px;margin:2px 0 0">Batch über Vertex AI läuft im eigenen Google-Cloud-Projekt. Für Gemini 4 Region „eu“ wählen und einen Bucket mit Standort Multiregion „EU“ nutzen. Die Seiten werden in den Bucket geladen, Vertex AI liest sie dort und schreibt die Ergebnisse zurück; 48 Stunden nach dem Abholen löscht das Programm Auftrag, Bilder und Ergebnisse. Das Token erhalten Sie z. B. in Cloud Shell mit <span class="mono">gcloud auth print-access-token</span>. Projekt und Bucket verantworten Sie selbst; die Seite erreicht Google Cloud Storage nur, um Ihre Dateien in Ihren Bucket zu laden, die Ergebnisse zu lesen und alles wieder zu löschen. Eigene Instanzen lassen nur ihren eigenen Bucket zu.</p>
     </div>
     <div id="regionHinweis" class="hinweis warn" hidden></div>
     <details class="anleitung" id="anleitungVertex">
@@ -792,7 +792,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = true, standNurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.19";   // 1.3.19 (01.01.2027): Bei Unterlagen nach dem Grenzjahr sind Signatur und Kürzel Pflicht und stehen im Laufprotokoll. 1.3.18 (01.01.2027): Dienstauswahl auch beim Batch-Haken; klare Meldung und Aufräumen, wenn ein Vertex-Batch vor der Auftragserteilung scheitert. 1.3.17 (01.01.2027): Batch über Vertex AI auch auf der öffentlichen Seite (eigene Verantwortung); Lernkartei-Haken „saubere Messung“ standardmäßig aus, unter „Nur für Testläufe“.  1.3.16 (01.01.2027): Stand-Datei hebt die Sperre „nur lokal“ nicht mehr auf (C-01); Website auf Stand 19.12. 1.3.15 (01.01.2027): Menübezeichnungen der Google-Ausgabenobergrenze an die Konsole angepasst. 1.3.14 (01.01.2027): pdf.js 6.5.438 statt 3.11.174 (Befund S-026), Dekoder eingebettet. 1.3.13 (01.01.2027): Batch-Modus auch über Vertex AI im eigenen Projekt (Bucket, Zugangstoken, Löschung nach 48 Stunden). 1.3.12 (01.01.2027): Vertex-Region standardmäßig EU mit Hinweis bei global, Löschen der Batch-Daten 48 Stunden nach dem Abholen, drei Speicherschalter, Hinweis bei geänderter Datenschutzerklärung, Grenzjahr mitlaufend (laufendes Jahr − 150), Vorab-Einstufung als CSV. 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
+const WERKZEUG = "Transkriptionspipeline 1.3.19";   // 1.3.19 (01.01.2027): Batch über Vertex AI auch über den EU-weiten Zugang „eu“ (nötig für Gemini 4). Bei Unterlagen nach dem Grenzjahr sind Signatur und Kürzel Pflicht und stehen im Laufprotokoll. 1.3.18 (01.01.2027): Dienstauswahl auch beim Batch-Haken; klare Meldung und Aufräumen, wenn ein Vertex-Batch vor der Auftragserteilung scheitert. 1.3.17 (01.01.2027): Batch über Vertex AI auch auf der öffentlichen Seite (eigene Verantwortung); Lernkartei-Haken „saubere Messung“ standardmäßig aus, unter „Nur für Testläufe“.  1.3.16 (01.01.2027): Stand-Datei hebt die Sperre „nur lokal“ nicht mehr auf (C-01); Website auf Stand 19.12. 1.3.15 (01.01.2027): Menübezeichnungen der Google-Ausgabenobergrenze an die Konsole angepasst. 1.3.14 (01.01.2027): pdf.js 6.5.438 statt 3.11.174 (Befund S-026), Dekoder eingebettet. 1.3.13 (01.01.2027): Batch-Modus auch über Vertex AI im eigenen Projekt (Bucket, Zugangstoken, Löschung nach 48 Stunden). 1.3.12 (01.01.2027): Vertex-Region standardmäßig EU mit Hinweis bei global, Löschen der Batch-Daten 48 Stunden nach dem Abholen, drei Speicherschalter, Hinweis bei geänderter Datenschutzerklärung, Grenzjahr mitlaufend (laufendes Jahr − 150), Vorab-Einstufung als CSV. 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
 //   // 1.3.8 (26.12.): Sicherheit – Content Security Policy, Eingaben aus fremden Stand-Dateien bereinigt, Zugangsdaten/lokale Daten löschen, Impressum/Datenschutz · 1.3.7 (25.12.): Scan-Markierung als Zeilenband (Grundlinie) + Leseregeln 1.3 (ij → y) · 1.3.6: Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
 //   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 // 1.3.9 (G-13): nicht in fremden Rahmen bedienbar (Schutz vor Klick-Täuschung; GitHub Pages erlaubt keine Kopfzeile dafür)
@@ -1960,7 +1960,8 @@ const GCS = "https://storage.googleapis.com";
 function vbKopf(extra){ const t = $("vbToken").value.trim(); if(!t) throw new Error("Zugangstoken fehlt (Feld unter „Zugang zu Google“)"); return {"Authorization":"Bearer "+t, ...extra}; }
 function vbRegion(){
   const r = $("region").value;
-  if(r==="global" || r==="eu") throw new Error("Für den Batch über Vertex AI bitte eine feste EU-Region wählen (europe-west3 oder europe-west4)");
+  // 1.3.19: Gemini 4 gibt es nicht in einzelnen EU-Regionen, nur über den EU-weiten Zugang „eu“ (Test Simon S., 01.01.2027). Dafür muss der Bucket ein EU-Multiregion-Bucket sein.
+  if(r==="global") throw new Error("Für den Batch über Vertex AI bitte „eu“ (EU-weit) oder eine feste EU-Region wählen; „global“ garantiert keine Verarbeitung in der EU");
   return r;
 }
 function vbBucket(){ const b = $("vbBucket").value.trim().replace(/^gs:\/\//,"").replace(/\/.*$/,""); if(!/^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$/.test(b)) throw new Error("Bucket-Name fehlt oder ist ungültig"); return b; }
@@ -2017,7 +2018,7 @@ async function vbAuftragKern(merkeGeladen, merkeErteilt){
   }
   $("laufInfo").textContent = "Batch (Vertex AI): Auftragsliste wird hochgeladen …";
   const liste = await vbHochladen(bucket, `${id}/anfrage.jsonl`, new Blob([zeilen.join("\n")], {type:"application/jsonl"}), "application/jsonl");
-  const host = `${region}-aiplatform.googleapis.com`;
+  const host = region==="eu" ? "aiplatform.eu.rep.googleapis.com" : `${region}-aiplatform.googleapis.com`;
   const j = await gJson(await fetch(`https://${host}/v1/projects/${encodeURIComponent(projekt)}/locations/${region}/batchPredictionJobs`, {method:"POST",
     headers:vbKopf({"Content-Type":"application/json"}),
     body:JSON.stringify({displayName:`Transkriptionspipeline ${id}`, model:`publishers/google/models/${modell}`,
