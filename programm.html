@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-u+q8KUfJQXk/7hJzGisT4FE9BNkqG6vIHflompmkn7w=' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://aiplatform.googleapis.com https://aiplatform.eu.rep.googleapis.com https://europe-west3-aiplatform.googleapis.com https://europe-west4-aiplatform.googleapis.com https://api.anthropic.com https://storage.googleapis.com https://*.run.app https://*.cloudfunctions.net http://127.0.0.1:1234 http://localhost:1234 http://127.0.0.1:11434 http://localhost:11434 'self' https://simonschmitz3-89.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qZzWp3j71Eq6wMnPPBBAEOkh4UixqUmxH5CxdgI33tQ=' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://generativelanguage.googleapis.com https://aiplatform.googleapis.com https://aiplatform.eu.rep.googleapis.com https://europe-west3-aiplatform.googleapis.com https://europe-west4-aiplatform.googleapis.com https://api.anthropic.com https://storage.googleapis.com https://*.run.app https://*.cloudfunctions.net http://127.0.0.1:1234 http://localhost:1234 http://127.0.0.1:11434 http://localhost:11434 'self' https://simonschmitz3-89.github.io; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Transkriptionspipeline — Prototyp (Fähigkeit 1)</title>
 <!--
@@ -206,7 +206,7 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
 </head>
 <body>
 <header><div class="innen">
-  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version 1.3.19</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 01.01.2027, 21:01 Uhr</span></h1>
+  <h1>Transkriptionspipeline <span class="marke" title="Versionsnummer des Programms (steht auch in jeder gespeicherten Datei)">Version 1.3.20</span> <span class="klein" title="Zeitpunkt, an dem diese Version gebaut wurde">Stand 01.01.2027, 21:27 Uhr</span></h1>
   <p class="unter">Fähigkeit 1: Transkription handschriftlicher und maschinenschriftlicher Texte des 16. bis 19. Jahrhunderts</p>
 </div></header>
 <div id="sicherheitshinweis" role="alert" hidden></div>
@@ -501,11 +501,14 @@ button.auge{padding:0 8px;min-width:0;background:transparent;border:1px solid cu
     <div class="zeile" style="margin-top:8px">
       <button id="start" disabled>Auftrag kostenpflichtig erteilen</button>
       <button id="stopp" class="zweit" disabled>Sofort abbrechen</button>
-      <button id="abholen" class="zweit" hidden>Batch-Ergebnis abholen</button>
     </div>
   </div>
   <div class="fortschritt"><i id="balken"></i></div>
   <div id="laufInfo" class="klein"></div>
+  <div id="batchKasten" class="hinweis info" hidden style="margin-top:8px">   <!-- 1.3.20: Batch-Stand sichtbar, auch wenn der Voranschlag zu ist -->
+    <strong>Batch-Auftrag unterwegs.</strong> <span id="batchStand">Das Programm sieht jede Minute nach und zeigt die Texte an, sobald sie fertig sind.</span>
+    <div class="zeile" style="margin-top:6px"><button id="abholen" class="zweit">Jetzt nachsehen und abholen</button></div>
+  </div>
 </section>
 
 <!-- 6 Ergebnis -->
@@ -792,7 +795,7 @@ const SPANNE = [0.7, 1.6];   // Unsicherheit des Voranschlags (Seitenlänge, Den
 
 /* ===== Zustand ===== */
 let gewaehlt = null, korrektor = KORREKTOREN[0], seiten = [], laeuft = false, abbrechen = false, nurLokal = true, standNurLokal = false, voranschlag = null, auftrag = null;
-const WERKZEUG = "Transkriptionspipeline 1.3.19";   // 1.3.19 (01.01.2027): Batch über Vertex AI auch über den EU-weiten Zugang „eu“ (nötig für Gemini 4). Bei Unterlagen nach dem Grenzjahr sind Signatur und Kürzel Pflicht und stehen im Laufprotokoll. 1.3.18 (01.01.2027): Dienstauswahl auch beim Batch-Haken; klare Meldung und Aufräumen, wenn ein Vertex-Batch vor der Auftragserteilung scheitert. 1.3.17 (01.01.2027): Batch über Vertex AI auch auf der öffentlichen Seite (eigene Verantwortung); Lernkartei-Haken „saubere Messung“ standardmäßig aus, unter „Nur für Testläufe“.  1.3.16 (01.01.2027): Stand-Datei hebt die Sperre „nur lokal“ nicht mehr auf (C-01); Website auf Stand 19.12. 1.3.15 (01.01.2027): Menübezeichnungen der Google-Ausgabenobergrenze an die Konsole angepasst. 1.3.14 (01.01.2027): pdf.js 6.5.438 statt 3.11.174 (Befund S-026), Dekoder eingebettet. 1.3.13 (01.01.2027): Batch-Modus auch über Vertex AI im eigenen Projekt (Bucket, Zugangstoken, Löschung nach 48 Stunden). 1.3.12 (01.01.2027): Vertex-Region standardmäßig EU mit Hinweis bei global, Löschen der Batch-Daten 48 Stunden nach dem Abholen, drei Speicherschalter, Hinweis bei geänderter Datenschutzerklärung, Grenzjahr mitlaufend (laufendes Jahr − 150), Vorab-Einstufung als CSV. 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
+const WERKZEUG = "Transkriptionspipeline 1.3.20";   // 1.3.20 (01.01.2027): Batch-Stand im eigenen Kasten mit Fortschritt, automatisches Nachsehen und Anzeigen der Texte, Laufzeit aus den Zeitstempeln. 1.3.19 (01.01.2027): Batch über Vertex AI auch über den EU-weiten Zugang „eu“ (nötig für Gemini 4). Bei Unterlagen nach dem Grenzjahr sind Signatur und Kürzel Pflicht und stehen im Laufprotokoll. 1.3.18 (01.01.2027): Dienstauswahl auch beim Batch-Haken; klare Meldung und Aufräumen, wenn ein Vertex-Batch vor der Auftragserteilung scheitert. 1.3.17 (01.01.2027): Batch über Vertex AI auch auf der öffentlichen Seite (eigene Verantwortung); Lernkartei-Haken „saubere Messung“ standardmäßig aus, unter „Nur für Testläufe“.  1.3.16 (01.01.2027): Stand-Datei hebt die Sperre „nur lokal“ nicht mehr auf (C-01); Website auf Stand 19.12. 1.3.15 (01.01.2027): Menübezeichnungen der Google-Ausgabenobergrenze an die Konsole angepasst. 1.3.14 (01.01.2027): pdf.js 6.5.438 statt 3.11.174 (Befund S-026), Dekoder eingebettet. 1.3.13 (01.01.2027): Batch-Modus auch über Vertex AI im eigenen Projekt (Bucket, Zugangstoken, Löschung nach 48 Stunden). 1.3.12 (01.01.2027): Vertex-Region standardmäßig EU mit Hinweis bei global, Löschen der Batch-Daten 48 Stunden nach dem Abholen, drei Speicherschalter, Hinweis bei geänderter Datenschutzerklärung, Grenzjahr mitlaufend (laufendes Jahr − 150), Vorab-Einstufung als CSV. 1.3.11 (27.12.): Zugriff auf den eigenen Rechner nur noch über die Ports 1234 und 11434 (S-022). 1.3.10 (27.12.): Lernkartei-Vorschläge in der Prüfansicht ein- und ausklappbar. 1.3.9 (26.12.): Versionshinweis und Sperrstatus beim Start (T4), Prüfsumme je Version (P9)
 //   // 1.3.8 (26.12.): Sicherheit – Content Security Policy, Eingaben aus fremden Stand-Dateien bereinigt, Zugangsdaten/lokale Daten löschen, Impressum/Datenschutz · 1.3.7 (25.12.): Scan-Markierung als Zeilenband (Grundlinie) + Leseregeln 1.3 (ij → y) · 1.3.6: Volltextsuche über alle Seiten · 1.3.5: Textzeile im Scan markieren · 1.3.4: Springen zu Seite/Zeile (Strg+G) · 1.3.3: Zeilennummern in der Prüfansicht
 //   // 1.3.2 (25.12.): fehlende Fingerabdrücke zugeordneter Seiten werden nachberechnet
 // 1.3.9 (G-13): nicht in fremden Rahmen bedienbar (Schutz vor Klick-Täuschung; GitHub Pages erlaubt keine Kopfzeile dafür)
@@ -2029,13 +2032,17 @@ async function vbAuftragKern(merkeGeladen, merkeErteilt){
                seiten:offen.map(s=>({nr:s.nr, name:s.name}))});
   $("laufInfo").textContent = `Batch-Auftrag bei Vertex AI erteilt (${offen.length} Seiten). Mit „Batch-Ergebnis abholen“ später nachsehen; dafür ist ein neues Zugangstoken nötig, wenn das alte abgelaufen ist.`;
 }
+function zustandDeutsch(z){ return ({JOB_STATE_QUEUED:"Wartet in der Schlange bei Google", JOB_STATE_PENDING:"Wird bei Google vorbereitet", JOB_STATE_RUNNING:"Läuft bei Google", BATCH_STATE_PENDING:"Wartet bei Google", BATCH_STATE_RUNNING:"Läuft bei Google"})[z] || `Läuft noch (${z})`; }
 async function vbAbholen(a){
   const j = await gJson(await fetch(`https://${a.host}/v1/${a.name}`, {headers:vbKopf()}), "Abholen (Vertex AI)");
   const zustand = j.state || "unbekannt", min = Math.round((Date.now()-Date.parse(a.zeit))/60000);
   if(zustand!=="JOB_STATE_SUCCEEDED" && zustand!=="JOB_STATE_PARTIALLY_SUCCEEDED"){
     const ende = /FAILED|CANCELLED|EXPIRED/.test(zustand);
-    $("laufInfo").textContent = ende ? `Batch-Auftrag beendet mit ${zustand}: ${j.error?.message||""}` : `Batch-Auftrag läuft noch (${zustand}, seit ${min} Min.). Bitte später erneut abholen.`;
-    if(ende){ aufraeumenVormerken({vertex:true, batch:a.name, host:a.host, bucket:a.bucket, prefix:a.prefix, abgeholt:new Date().toISOString()}); batchMerken(null); $("abholen").hidden=true; }
+    const cs = j.completionStats||{}, fertig = (+cs.successfulCount||0)+(+cs.failedCount||0), gesamt = a.seiten?.length||0;
+    const txt = ende ? `Batch-Auftrag beendet mit ${zustand}: ${j.error?.message||""}`
+      : `${zustandDeutsch(zustand)}${fertig&&gesamt?`, ${fertig} von ${gesamt} Seiten fertig`:""}, seit ${min} Min. Zuletzt nachgesehen ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}.`;
+    $("laufInfo").textContent = txt; batchStand(txt);
+    if(ende){ aufraeumenVormerken({vertex:true, batch:a.name, host:a.host, bucket:a.bucket, prefix:a.prefix, abgeholt:new Date().toISOString()}); batchMerken(null); batchKastenZeigen(); }
     return null;
   }
   const r = await fetch(`${GCS}/storage/v1/b/${encodeURIComponent(a.bucket)}/o?prefix=${encodeURIComponent(a.prefix+"ergebnis/")}`, {headers:vbKopf()});
@@ -2050,6 +2057,7 @@ async function vbAbholen(a){
       zeilen.push({key: nr ? `s${nr}` : "", response:x.response, error: x.status ? {message:x.status} : null});
     }
   }
+  zeilen.job = j;   // 1.3.20: Zeitstempel für die Laufzeit
   return zeilen;
 }
 
@@ -2061,7 +2069,7 @@ async function batchAuftrag(){
       ? `Batch (Vertex AI) nicht gestartet: ${err.message}. Der Lauf ist beendet, und Vertex AI hat nichts berechnet. ${err.aufgeraeumt===null ? "Es wurde nichts hochgeladen." : err.aufgeraeumt ? "Schon hochgeladene Bilder wurden wieder gelöscht." : "Schon hochgeladene Bilder ließen sich nicht löschen; bitte im Bucket löschen (spätestens nach 3 Tagen löscht sie die Lebenszyklusregel)."} Bitte die Angaben korrigieren und den Auftrag neu erteilen.`
       : "Batch (Vertex AI): " + err.message; $("balken").style.width = "0%"; }
     laeuft=false; abbrechen=false; $("stopp").disabled=true; voranschlag=null; $("voranschlag").hidden=true;
-    $("abholen").hidden = !batchGemerkt(); aktualisiere();
+    batchKastenZeigen(); aktualisiere();
     return;
   }
   if($("dienst").value!=="aistudio"){
@@ -2103,12 +2111,15 @@ async function batchAuftrag(){
     $("laufInfo").textContent = "Batch: " + err.message + (err.message==="abgebrochen" ? "" : " — bereits hochgeladene Bilder werden beim nächsten Versuch wiederverwendet.");
   }
   laeuft=false; abbrechen=false; $("stopp").disabled=true; voranschlag=null; $("voranschlag").hidden=true;
-  $("abholen").hidden = !batchGemerkt(); aktualisiere();
+  batchKastenZeigen(); aktualisiere();
 }
 
-$("abholen").addEventListener("click", batchAbholen);
-async function batchAbholen(){
-  const a = batchGemerkt(); if(!a) return;
+$("abholen").addEventListener("click", ()=>batchAbholen(false));
+let abholenLaeuft = false;
+async function batchAbholen(automatisch){
+  const a = batchGemerkt(); if(!a || abholenLaeuft) return;
+  if(automatisch===true && a.vertex && !$("vbToken").value.trim()) return;
+  abholenLaeuft = true;
   try{
     let zeilen = [], datei = null, j = {};
     if(a.vertex){ zeilen = await vbAbholen(a); if(!zeilen) return; }
@@ -2117,9 +2128,10 @@ async function batchAbholen(){
     const zustand = j.metadata?.state || j.state || (j.done ? "JOB_STATE_SUCCEEDED" : "unbekannt");
     const min = Math.round((Date.now()-Date.parse(a.zeit))/60000);
     if(!/SUCCEEDED/.test(zustand)){
-      $("laufInfo").textContent = /FAILED|CANCELLED|EXPIRED/.test(zustand)
-        ? `Batch-Auftrag beendet mit ${zustand}: ${j.error?.message||""}` : `Batch-Auftrag läuft noch (${zustand}, seit ${min} Min.). Bitte später erneut abholen.`;
-      if(/FAILED|CANCELLED|EXPIRED/.test(zustand)){ batchMerken(null); $("abholen").hidden=true; }
+      const txt = /FAILED|CANCELLED|EXPIRED/.test(zustand)
+        ? `Batch-Auftrag beendet mit ${zustand}: ${j.error?.message||""}` : `${zustandDeutsch(zustand)}, seit ${min} Min. Zuletzt nachgesehen ${new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}.`;
+      $("laufInfo").textContent = txt; batchStand(txt);
+      if(/FAILED|CANCELLED|EXPIRED/.test(zustand)){ batchMerken(null); batchKastenZeigen(); }
       return;
     }
     datei = j.response?.responsesFile || j.dest?.fileName || j.metadata?.output?.responsesFile;
@@ -2132,6 +2144,10 @@ async function batchAbholen(){
     }
     }
     if(!seiten.length) seiten = a.seiten.map(x=>({...x, status:"wartet", text:""}));
+    // 1.3.20: Laufzeit bei Google aus den Zeitstempeln des Auftrags (Warten + Rechnen), anteilig je Seite; vorher stand 0 s
+    const jj = a.vertex ? (zeilen.job||{}) : {...(j.metadata||{}), ...j};
+    const t0 = Date.parse(jj.createTime || a.zeit), t1 = Date.parse(jj.endTime || jj.updateTime || "") || Date.now();
+    const batchSek = Number.isFinite(t0) && t1>t0 ? (t1-t0)/1000 : 0, jeSeite = zeilen.length ? batchSek/zeilen.length : 0;
     const m = MODELLE.find(x=>x.key===a.key) || gewaehlt, [pe,pa] = m.preis();
     let ok = 0;
     for(const z of zeilen){
@@ -2140,7 +2156,7 @@ async function batchAbholen(){
       const text = (k?.content?.parts||[]).filter(t=>!t.thought).map(t=>t.text||"").join("").trim();
       if(!text){ s.status="fehler"; s.fehler = z.error?.message || "leere Antwort"; zeigeSeite(s); continue; }
       const u = z.response?.usageMetadata || {}, ein = u.promptTokenCount||0, aus = (u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0);
-      Object.assign(s, {roh:text, text, modell:a.modell, stufe:a.stufe, batch:true, tokens:{lesen:[ein,aus]}, sek:s.sek||0,   // 1.3.13: sek fehlte, Anzeige brach bei Batch ohne Nachkorrektur ab
+      Object.assign(s, {roh:text, text, modell:a.modell, stufe:a.stufe, batch:true, tokens:{lesen:[ein,aus]}, sek:(s.sek||0)+jeSeite, sekLesen:jeSeite, batchAnteilig:true,   // 1.3.20: anteilige Laufzeit des Batch-Auftrags
                        
                         kosten:(s.kosten||0) + (ein*pe+aus*pa)/1e6*0.5, fehler:""});
       s.status = korrektor.key==="aus" ? "fertig" : "wartet";
@@ -2149,20 +2165,33 @@ async function batchAbholen(){
     }
     aufraeumenVormerken(a.vertex ? {vertex:true, batch:a.name, host:a.host, bucket:a.bucket, prefix:a.prefix, abgeholt:new Date().toISOString()}
                                  : {batch:a.name, dateien:[...(a.dateien||[]), datei].filter(Boolean), abgeholt:new Date().toISOString()});
-    batchMerken(null); $("abholen").hidden = true;
+    batchMerken(null); batchKastenZeigen();
     if(!auftrag){ const d=new Date(); auftrag={id:`TP-${d.toISOString().slice(0,16).replace(/[-:T]/g,"")}`, beginn:a.zeit, dauer_s:0, geschaetzt:0, laeufe:1}; }
-    auftrag.ende = new Date().toISOString();
+    auftrag.ende = new Date().toISOString(); auftrag.dauer_s = (auftrag.dauer_s||0) + batchSek;
     const kosten = seiten.reduce((x,s)=>x+(s.kosten||0),0);
-    $("laufInfo").textContent = `Batch-Ergebnis abgeholt: ${ok} von ${a.seiten.length} Seiten gelesen · Kosten ≈ ${geld(kosten)} $ (Listenpreis, Batch)` +
+    $("laufInfo").textContent = `Batch-Ergebnis abgeholt: ${ok} von ${a.seiten.length} Seiten gelesen · Kosten ≈ ${geld(kosten)} $ (Listenpreis, Batch) · Laufzeit bei Google ${Math.round(batchSek/60)} Min. (Warten und Rechnen, je Seite anteilig)` +
       (korrektor.key!=="aus" ? ` · Für die Nachkorrektur Kostenvoranschlag erstellen und Auftrag erteilen (ohne Batch-Haken).` : "");
     seiten.forEach(s=>{ if(s.status==="fertig"||s.status==="fehler") s.qs = pruefeSeite(s); zeigeSeite(s); });
     sichernBald();
     $("dlTxt").disabled = $("dlDocx").disabled = $("dlJson").disabled = $("dlKorr").disabled = $("dlPaket").disabled = !seiten.some(x=>x.status==="fertig");
     $("dlXlsx").disabled = $("dlCsv").disabled = !seiten.some(x=>x.status==="fertig" && /\t/.test(x.text||""));
     $("s6").classList.remove("gesperrt"); zeigeBericht(); aktualisiere();
-  }catch(err){ $("laufInfo").textContent = "Abholen: " + err.message; }
+    $("s6").scrollIntoView({behavior:"smooth", block:"start"});
+  }catch(err){
+    if(/401|UNAUTHENTICATED|invalid authentication|Zugangstoken fehlt/i.test(err.message)) batchStand("Das Zugangstoken ist abgelaufen oder fehlt. Bitte unter „Zugang zu Google“ ein neues eintragen (Cloud Shell: gcloud auth print-access-token); danach sieht das Programm wieder von selbst nach.");
+    else batchStand("Nachsehen fehlgeschlagen: " + err.message + ". Das Programm versucht es in einer Minute erneut.");
+  }
+  finally{ abholenLaeuft = false; }
 }
-if(batchGemerkt()){ $("abholen").hidden = false; }
+/* 1.3.20 (Hinweis Simon S., 01.01.2027): Batch-Stand im eigenen Kasten, automatisches Nachsehen jede Minute, Texte erscheinen von selbst */
+let batchUhr = null;
+function batchKastenZeigen(){
+  const a = batchGemerkt(); $("batchKasten").hidden = !a;
+  if(a && !batchUhr) batchUhr = setInterval(()=>{ if(!laeuft && batchGemerkt()) batchAbholen(true); }, 60000);
+  if(!a && batchUhr){ clearInterval(batchUhr); batchUhr = null; }
+}
+function batchStand(text){ $("batchStand").textContent = text; }
+batchKastenZeigen();
 
 /* ===== Anzeige ===== */
 function zeigeSeiten(){ $("seiten").innerHTML=""; seiten.forEach(zeigeSeite); }
