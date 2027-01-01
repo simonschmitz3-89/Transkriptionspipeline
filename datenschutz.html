@@ -5,54 +5,268 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="datenschutz-stand" content="2026-12-31">
 <title>Datenschutz · Transkriptionspipeline</title>
 <style>
 @font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url(schriften/inter-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(schriften/inter-latin-600-normal.woff2) format('woff2')}
-body{font-family:Inter,system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#222}
-h1{font-size:28px} h2{font-size:19px;margin-top:28px} .entwurf{background:#fff4d6;border:1px solid #e0c060;padding:8px 12px;border-radius:6px}
+body{font-family:Inter,system-ui,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;line-height:1.6;color:#222}
+h1{font-size:28px} h2{font-size:19px;margin-top:30px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0} th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top} th{background:#f3f3f3}
+.neu{background:#eef5ff;border:1px solid #9bbbe0;padding:8px 12px;border-radius:6px}
+.platzhalter{background:#fff2a8}
+code{background:#f3f3f3;padding:0 3px;border-radius:3px}
 a{color:#1d5fa8} footer{margin-top:40px;font-size:13px;color:#666}
 </style>
 </head>
 <body>
-<p><a href="index.html">← Startseite</a> · <a href="programm.html">zum Programm</a></p>
+<p><a href="index.html">← Startseite</a> · <a href="programm.html">zum Programm</a> · <a href="impressum.html">Impressum</a></p>
 <h1>Datenschutzerklärung</h1>
-<p class="entwurf">Stand 30.12.2026.</p>
-
-<h2>Das Wichtigste in Kürze</h2>
-<p>Die Transkriptionspipeline läuft vollständig in Ihrem Browser. Ihre Scans und Transkriptionen werden direkt an die KI-Dienste geschickt, die Sie selbst auswählen, und zwar mit Ihren eigenen Zugangsschlüsseln. Der Betreiber dieser Website erhält weder Scans noch Texte noch Schlüssel; einzige Ausnahme ist der Vermittler für Transkribus, wenn Sie den des Betreibers nutzen (Abschnitt 3). Es gibt keine Cookies, kein Tracking und keine eingebundenen Inhalte von Dritten.</p>
-
-<h2>1. Verantwortlicher</h2>
-<p>Verantwortlich für diese Website: Simon Schmitz, c/o flexdienst – #23062, Kurt-Schumacher-Straße 74, 67663 Kaiserslautern, Deutschland, E-Mail: <a href="mailto:s89.schmitz@gmail.com">s89.schmitz@gmail.com</a>. Einen Datenschutzbeauftragten muss eine Privatperson nicht benennen.</p>
-<p>Für die Verarbeitung durch die KI-Dienste ist verantwortlich, wer die Anwendung mit seinem eigenen Konto nutzt. Setzt eine Behörde oder ein Archiv die Anwendung ein, ist diese Stelle Verantwortlicher und informiert ihre Beschäftigten selbst.</p>
-
-<h2>2. Aufruf der Website (GitHub Pages)</h2>
-<p>Die Website liegt bei GitHub Pages (GitHub Inc., USA, ein Unternehmen von Microsoft). Beim Aufruf verarbeitet GitHub technisch notwendige Daten, darunter Ihre IP-Adresse, Datum und Uhrzeit sowie Angaben zum Browser, und speichert sie zur Sicherheit des Dienstes. GitHub handelt dabei in eigener Verantwortung. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse liegt im sicheren Bereitstellen der Website. Die Übermittlung in die USA stützt sich auf das EU-US Data Privacy Framework. Einzelheiten: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
-
-<p><strong>Abfrage von Version und Sicherheitsstatus:</strong> Beim Start fragt das Programm die kleine Datei <code>status.json</code> von dieser Website ab, auch wenn Sie eine heruntergeladene Kopie verwenden. So erfahren Sie, ob es eine neuere Version gibt oder ob Ihre Version wegen einer Sicherheitslücke gesperrt ist. Übertragen wird dabei nur die normale Abfrage an GitHub (wie beim Aufruf der Website); Inhalte, Schlüssel oder Angaben zu Ihrer Nutzung werden nicht gesendet. Ist die Verbindung blockiert, arbeitet das Programm ohne diesen Hinweis weiter.</p>
-
-<h2>3. KI-Dienste, die Sie selbst auswählen</h2>
-<p>Wenn Sie eine Transkription starten, sendet Ihr Browser die Scans und Arbeitsanweisungen direkt an den gewählten Dienst. Dabei werden Ihre IP-Adresse und Ihr Zugangsschlüssel übermittelt. Je nach Auswahl:</p>
+<p>Fassung 1 vom 31.12.2026.</p>
+<p class="neu"><strong>Neu zu lesen:</strong> Erste ausführliche Fassung, gegliedert nach der Datenschutzerklärung des Landesbeauftragten für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz. Sie ersetzt die kurze Fassung vom 30.12.2026.</p>
+<h2>0. Kurzfassung</h2>
+<p>Diese Website und das Programm „Transkriptionspipeline“ setzen keine Cookies, verwenden kein Tracking und laden keine fremden Schriften oder Skripte. Das Programm läuft vollständig in Ihrem Browser. Ihre Scans und Texte verlassen Ihr Gerät nur, wenn Sie selbst einen Cloud-Dienst auswählen und eine Verarbeitung starten. Dann gehen sie mit Ihrem eigenen Zugang direkt an Google (Gemini) oder Anthropic (Claude), über das Google-Cloud-Projekt Ihrer Dienststelle (Vertex AI, Verarbeitung in der EU) oder über Ihren eigenen Vermittler (bei Google Cloud oder auf einem Server Ihrer Dienststelle) an Transkribus. Für diese Dienste sind Sie bzw. Ihre Dienststelle verantwortlich. Ich selbst verarbeite nur technische Zugriffsdaten beim Aufruf der Website (durch GitHub) und – ausschließlich für von mir eingeladene Testpersonen – Daten, die über meinen eigenen Vermittler (bei Google Cloud als meinem Auftragsverarbeiter, Abschnitt 3 b) zu Transkribus laufen. Bei beiden Verarbeitungen können Sie widersprechen (Abschnitt 5 d). Unterlagen nach dem Grenzjahr (Grenzjahr: 150 Jahre vor dem laufenden Jahr, 2027 also 1877) oder mit Schutzgründen verarbeiten Sie bitte nur lokal.</p>
+<h2>1. Wer ist der Anbieter?</h2>
+<p>1.1 Datenschutzbeauftragter: Ein Datenschutzbeauftragter ist nicht benannt, weil keine gesetzliche Pflicht dazu besteht (Art. 37 DSGVO, § 38 Bundesdatenschutzgesetz).</p>
+<p>1.2 Verantwortlicher: Verantwortlich für die in dieser Erklärung als „meine“ bezeichneten Verarbeitungen ist: Simon Schmitz, c/o flexdienst – #23062, Kurt-Schumacher-Straße 74, 67663 Kaiserslautern, Deutschland, E-Mail: <a href="mailto:s89.schmitz@gmail.com">s89.schmitz@gmail.com</a>. Ich betreibe dieses Projekt privat und nichtkommerziell.</p>
+<h2>2. Worauf bezieht sich diese Erklärung?</h2>
+<p>Diese Erklärung gilt für die Website und das Programm „Transkriptionspipeline“ unter simonschmitz3-89.github.io/Transkriptionspipeline, einschließlich der heruntergeladenen Programmdatei. Sie gilt nicht für die Angebote anderer Anbieter, die Sie aus dem Programm heraus nutzen oder über Links erreichen, etwa Google, Anthropic, READ-COOP (Transkribus) oder GitHub. Dort gelten deren eigene Datenschutzhinweise; was dabei mit Ihren Daten geschieht, beschreiben die Abschnitte 3 und 4.1 zur Orientierung.</p>
+<h2>3. Wer hilft technisch, und wer ist wofür verantwortlich?</h2>
+<table>
+<thead>
+<tr>
+<th>Verarbeitung</th>
+<th>Wer ist verantwortlich?</th>
+<th>Rolle der anderen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aufruf der Website, Abruf status.json</td>
+<td>Simon Schmitz</td>
+<td>GitHub verarbeitet IP-Adressen zusätzlich für eigene Sicherheitszwecke</td>
+</tr>
+<tr>
+<td>Vermittler (Cloud Function, Frankfurt), nur eingeladene Testpersonen</td>
+<td>Simon Schmitz</td>
+<td>Google Cloud = Auftragsverarbeiter</td>
+</tr>
+<tr>
+<td>Vermittler einer Behörde oder anderer Nutzender</td>
+<td>die betreibende Stelle</td>
+<td>Simon Schmitz nicht beteiligt</td>
+</tr>
+<tr>
+<td>Speicherung im Browser</td>
+<td>Daten bleiben auf dem Gerät; § 25 TDDDG trifft den Anbieter (Simon Schmitz)</td>
+<td>kein Zugriff Dritter</td>
+</tr>
+<tr>
+<td>Anfragen an Gemini, Claude, Transkribus mit eigenem Schlüssel</td>
+<td>Nutzende bzw. einsetzende Stelle</td>
+<td>Anbieter je nach Vertrag Auftragsverarbeiter oder eigener Verantwortlicher</td>
+</tr>
+<tr>
+<td>Inhalte der Scans bei dienstlicher Nutzung</td>
+<td>Behörde bzw. Archiv (Art. 6 Abs. 1 lit. e DSGVO)</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<p>Ich stelle die Software bereit. Wenn Sie aus dem Programm heraus einen Cloud-Dienst mit Ihrem eigenen Konto und Schlüssel nutzen, schließen Sie den Vertrag mit diesem Anbieter, und Sie (bzw. Ihre Dienststelle) entscheiden, welche Unterlagen übermittelt werden. Ich erhalte hiervon keine Daten. Setzt eine Behörde oder ein Archiv das Programm dienstlich ein, ist diese Stelle Verantwortliche für die dabei verarbeiteten Inhalte. Rechtsgrundlage ist dann in der Regel Art. 6 Abs. 1 lit. e DSGVO in Verbindung mit dem jeweiligen Landesrecht, in Rheinland-Pfalz § 3 Landesdatenschutzgesetz und § 1 Abs. 1 Satz 1 sowie § 9 Abs. 1 Satz 1 Landesarchivgesetz. Bitte beachten Sie die Datenschutzinformationen und Dienstanweisungen Ihrer Stelle.</p>
+<p>Empfänger personenbezogener Daten: GitHub (Auslieferung der Website, 3 a), Google Cloud als mein Auftragsverarbeiter für den Vermittler (3 b) und Google als E-Mail-Anbieter (5 a); außerdem die KI-Dienste, die mit dem jeweiligen eigenen Zugangsschlüssel genutzt werden (4.1).</p>
+<h2>3 a) Auslieferung der Website (GitHub Pages)</h2>
+<p>Die Website wird über GitHub Pages ausgeliefert. Die dabei anfallenden Daten verarbeiten GitHub, Inc. (88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA) und GitHub B.V. (Prins Bernhardplein 200, 1097 JB Amsterdam, Niederlande) nach der GitHub-Datenschutzerklärung als eigene Verantwortliche; Datenschutzbeauftragter von GitHub: dpo@github.com. Beim Aufruf verarbeitet GitHub Ihre IP-Adresse sowie technische Angaben (aufgerufene Datei, Zeitpunkt, Browserkennung), um die Seite auszuliefern. Nach Angaben von GitHub wird beim Besuch einer GitHub-Pages-Website die IP-Adresse zu Sicherheitszwecken protokolliert und gespeichert, unabhängig davon, ob Sie bei GitHub angemeldet sind. Ich habe auf diese Protokolle keinen Zugriff. Rechtsgrundlage für meine Nutzung von GitHub Pages: Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse liegt in einer sicheren, kostenfreien und stabilen Bereitstellung der Website. Speicherdauer: legt GitHub fest; eine feste Frist ist nicht veröffentlicht. GitHub bewahrt personenbezogene Daten nach eigenen Angaben so lange auf, wie es für vertragliche Pflichten, gesetzliche Vorschriften, die Beilegung von Streitigkeiten und die Durchsetzung von Vereinbarungen erforderlich ist. Drittland: USA. GitHub ist nach eigenen Angaben unter dem EU-US Data Privacy Framework sowie dessen Erweiterungen für das Vereinigte Königreich und die Schweiz zertifiziert (Angemessenheitsbeschluss der EU-Kommission vom 10.07.2023, Art. 45 DSGVO). Die hier vorliegende Website setzt keine Cookies; die Cookie-Liste von GitHub betrifft github.com, nicht diese Seite. Weitere Informationen: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener noreferrer">Allgemeine Datenschutzerklärung für GitHub</a> und <a href="https://docs.github.com/de/pages/getting-started-with-github-pages/about-github-pages" rel="noopener noreferrer">Über GitHub Pages, Abschnitt Datensammlung</a> (geprüft an der Quelle am 30.12.2026).</p>
+<p>Widerspruchs- und Beseitigungsmöglichkeit: Ohne diese Zugriffsdaten kann keine Website ausgeliefert werden. Vermeiden lässt sich die Erfassung nur, indem Sie die Programmdatei einmal herunterladen und danach ohne Aufruf der Website nutzen. Ihr Widerspruchsrecht steht in Abschnitt 5 d.</p>
+<h2>3 b) Vermittler (Weiterleitungsdienst für Transkribus)</h2>
+<p>Browser können Transkribus aus technischen Gründen nicht direkt ansprechen. Dafür braucht es eine kleine Weiterleitungsfunktion („Vermittler“), etwa bei Google Cloud. Wer Transkribus aus dem Programm nutzen möchte, betreibt einen eigenen Vermittler in seinem Google-Cloud-Projekt oder auf einem Server seiner Dienststelle bzw. eines Rechenzentrums (eine Anleitung folgt); dann bin ich an der Verarbeitung nicht beteiligt.</p>
+<p>Meinen eigenen Vermittler (Cloud Run functions, Region Frankfurt am Main) habe ich nur für von mir eingeladene Testpersonen freigeschaltet; er ist durch einen Zugangsschlüssel geschützt. Er leitet die Anfrage (Scans, Texte, Transkribus-Anmeldedaten) unverändert an Transkribus weiter und die Antwort zurück. Inhalte werden dabei nicht gespeichert. Google Cloud protokolliert automatisch IP-Adresse, aufgerufene Adresse und Zeitpunkt; diese Protokolle werden nach 10 Tagen gelöscht. Verantwortlicher ist Simon Schmitz; Google Cloud handelt als mein Auftragsverarbeiter auf Grundlage der Google-Cloud-Datenverarbeitungsbedingungen (Art. 28 DSGVO). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse liegt darin, die gewünschte Verbindung zu Transkribus technisch zu ermöglichen und Missbrauch sowie Störungen zu erkennen. Die Verarbeitung findet nur statt, wenn Transkribus aktiv ausgewählt wird. Drittlandbezug: Die Verarbeitung erfolgt in Frankfurt; ein Zugriff durch Google LLC (USA), etwa für Support oder aufgrund von US-Recht, ist nicht auszuschließen. Google LLC ist unter dem EU-US Data Privacy Framework zertifiziert; zusätzlich gelten EU-Standardvertragsklauseln. Diese Garantien veröffentlicht Google mit den Google-Cloud-Datenverarbeitungsbedingungen (<a href="https://cloud.google.com/terms/data-processing-addendum" rel="noopener noreferrer">Cloud Data Processing Addendum</a>, Standardvertragsklauseln in Anhang 3). Die Protokolldaten werden nicht mit anderen Daten zusammengeführt.</p>
+<p>Inhalt der Protokolle: Zeitpunkt, IP-Adresse, aufgerufene Adresse, Art der Anfrage, Statuscode, Datenmenge, Dauer, Browserkennung und Herkunftsseite. Scans, Texte und Transkribus-Anmeldedaten werden nicht protokolliert; der Vermittler schreibt selbst keine Protokolle. Wer hinter einer IP-Adresse steht, versuche ich nur bei rechtswidrigen Zugriffen herauszufinden. Widerspruchs- und Beseitigungsmöglichkeit: Die Verarbeitung entfällt, wenn Sie Transkribus nicht auswählen oder einen eigenen Vermittler betreiben; Ihr Widerspruchsrecht steht in Abschnitt 5 d.</p>
+<h2>3 c) Übersicht Drittländer</h2>
+<p>USA: GitHub für die Auslieferung der Website und die Versionsabfrage (3 a, 4 a; Data Privacy Framework), Google LLC für den möglichen Zugriff auf den Vermittler (3 b), die E-Mail über Gmail (5 a) und die Gemini-API (4.1 b; Data Privacy Framework und Standardvertragsklauseln), Anthropic für Claude mit direktem Zugang (4.1 f; Standardvertragsklauseln, kein Data Privacy Framework).</p>
+<p>EU/EWR: Google Cloud Frankfurt für den Vermittler (3 b), Vertex AI am EU-Endpunkt für Gemini und Claude (4.1 b, 4.1 f), READ-COOP (Österreich) für Transkribus (4.1 g). Die Gültigkeit des Data Privacy Framework ist Gegenstand eines Rechtsmittelverfahrens beim Gerichtshof der EU (C-703/25 P). Ich passe diese Erklärung an, falls sich die Rechtslage ändert.</p>
+<p>Zugriff von Behörden: Nach eigenen Angaben gibt GitHub IP-Protokolle nur auf einen gültigen Gerichtsbeschluss oder Durchsuchungsbefehl heraus; ausländische Behörden verweist GitHub auf den Rechtshilfeweg über das US-Justizministerium (<a href="https://docs.github.com/de/site-policy/other-site-policies/guidelines-for-legal-requests-of-user-data" rel="noopener noreferrer">Richtlinien für rechtliche Anfragen von Benutzerdaten</a>, geprüft an der Quelle am 30.12.2026). Google (Vermittler und E-Mail) prüft nach eigenen Angaben jedes Ersuchen einer Behörde, versucht zu weit gefasste Anfragen einzugrenzen, benachrichtigt die Kontoinhaber vor einer Herausgabe, soweit das nicht gesetzlich untersagt ist, und veröffentlicht die Zahl der Anfragen im Transparenzbericht; US-Sicherheitsbehörden können Daten auch auf Grundlage des Foreign Intelligence Surveillance Act anfordern (<a href="https://policies.google.com/terms/information-requests" rel="noopener noreferrer">So geht Google mit behördlichen Anfragen um</a>, geprüft am 31.12.2026). Für Anthropic, Gemini und Transkribus steht das hier nicht, weil diese Dienste mit dem eigenen Zugangsschlüssel der Nutzenden laufen und ich dort keine Daten verarbeite; Transkribus verarbeitet zudem nur in der EU.</p>
+<h2>4. Welche Daten fallen automatisch an, und warum?</h2>
+<p>Die Website setzt keine Cookies, misst keine Reichweite, bindet keine Social Plugins ein und verwendet keine Mechanismen, mit denen Besucherinnen und Besucher wiedererkannt oder über Websites oder Geräte hinweg verfolgt werden (kein Tracking). Automatisch fallen nur an: die Zugriffsdaten bei GitHub (Abschnitt 3 a), die Versionsabfrage (4 a) und die Speicherung in Ihrem Browser (4 b), die auf Ihrem Gerät bleibt.</p>
+<h2>4 a) Versions- und Sicherheitsabfrage</h2>
+<p>Beim Start ruft das Programm die Datei „status.json“ von GitHub Pages ab, um Sie auf neue Versionen hinzuweisen und bei bekannten Fehlern die Nutzung sperren zu können. Dabei fallen dieselben Zugriffsdaten wie in Abschnitt 3 a an; Inhalte aus dem Programm werden nicht übertragen. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Interesse: Schutz der Nutzenden vor fehlerhaften Versionen). Bei Offline-Nutzung der heruntergeladenen Datei schlägt die Abfrage ohne Folgen fehl, sollte keine Internetverbindung vorhanden bzw. der Zugriff auf GitHub Pages blockiert sein.</p>
+<h2>4 b) Speicherung in Ihrem Browser</h2>
+<p>Das Programm speichert folgende Angaben ausschließlich in Ihrem Browser auf Ihrem Gerät. Ich habe keinen Zugriff darauf.</p>
+<table>
+<thead>
+<tr>
+<th>Was</th>
+<th>Speicherort</th>
+<th>Zweck</th>
+<th>Dauer</th>
+<th>Abschaltbar?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Automatische Sicherung des Bearbeitungsstands</td>
+<td>IndexedDB/localStorage</td>
+<td>Schutz vor Datenverlust</td>
+<td>bis Sie sie löschen</td>
+<td>ja, Schalter „Arbeitsstand automatisch sichern“ (standardmäßig an)</td>
+</tr>
+<tr>
+<td>Sicherungsverlauf</td>
+<td>IndexedDB</td>
+<td>Rückkehr zu früheren Ständen</td>
+<td>10 Fassungen plus je eine der letzten 3 Tage</td>
+<td>ja, Schalter „Sicherungsverlauf“ (standardmäßig an)</td>
+</tr>
+<tr>
+<td>Lernkartei</td>
+<td>localStorage</td>
+<td>Verbesserung künftiger Erkennung aus Ihren Korrekturen</td>
+<td>bis Sie sie löschen</td>
+<td>ja, Schalter „Lernkartei aus Korrekturen“ (standardmäßig an)</td>
+</tr>
+<tr>
+<td>Name fürs Korrekturprotokoll</td>
+<td>localStorage</td>
+<td>Kennzeichnung Ihrer Korrekturen</td>
+<td>bis Sie ihn löschen</td>
+<td>ja (leer lassen oder Pseudonymisieren)</td>
+</tr>
+<tr>
+<td>Anzeigeeinstellungen</td>
+<td>localStorage</td>
+<td>Ihre gewählte Darstellung</td>
+<td>bis Sie sie ändern</td>
+<td>ja</td>
+</tr>
+<tr>
+<td>Zugangsschlüssel</td>
+<td>sessionStorage, nur bei gesetztem Haken</td>
+<td>Komfort innerhalb einer Sitzung</td>
+<td>bis Tab oder Browser geschlossen wird</td>
+<td>ja (Haken)</td>
+</tr>
+</tbody>
+</table>
+<p>Rechtsgrundlage für das Speichern und Auslesen der in der Tabelle genannten Daten ist § 25 Abs. 2 Nr. 2 TDDDG: Die Speicherung ist unbedingt erforderlich, damit die von Ihnen ausdrücklich gewünschte Funktion bereitsteht. Ihren Wunsch zeigen Sie dadurch, dass Sie das Programm aufrufen und die jeweilige Funktion nutzen, etwa einen Scan bearbeiten, einen Namen fürs Korrekturprotokoll eintragen oder den Haken für den Zugangsschlüssel setzen. Ein eigenes Signal dafür, etwa ein Klick auf „Einverstanden“, ist nicht nötig. Sicherung, Verlauf und Lernkartei sind standardmäßig eingeschaltet; jeder Schalter steht sichtbar beschriftet unten auf der Programmseite unter „Im Browser speichern“ und lässt sich jederzeit ausschalten. Löschen können Sie alles über „Alle lokalen Daten löschen“ unten auf der Programmseite oder über die Browser-Einstellungen („Websitedaten löschen“). Achtung: An gemeinsam genutzten Dienstrechnern können andere Personen mit demselben Benutzerkonto diese Daten sehen.</p>
+<p>Warum Sicherung, Verlauf und Lernkartei standardmäßig eingeschaltet sind: Sie gehören zum Kern des Programms. Die Lernkartei dient unmittelbar der Qualität der Transkription und der Qualitätssicherung, die Sicherung schützt Ihre Arbeit vor Verlust. Alle drei bleiben auf Ihrem Gerät und lassen sich jederzeit abschalten und löschen.</p>
+<h2>4 c) Lokale Modelle (LM Studio, Ollama)</h2>
+<p>Wählen Sie einen lokalen Modellserver, gehen Scans und Texte nur an Ihren eigenen Rechner (localhost, Port 1234 bzw. 11434). Es verlassen keine Daten Ihr Gerät.</p>
+<h2>4.1 Angebote Dritter, Links und JavaScript</h2>
+<p>Das Programm und die Website verlinken auf andere Anbieter: GitHub (Projektseite, Fehlermeldungen, Sicherheitsrichtlinie, Hilfe), die Google-Suche (Knopf „Suchen“, 4.1 h) und die Website des LfDI Rheinland-Pfalz; in dieser Erklärung zusätzlich die Belegquellen von Google, Anthropic und READ-COOP. Daten an diese Anbieter fließen erst, wenn Sie einen Link anklicken; dort gelten deren Bedingungen, und es können deren Cookies gesetzt werden. Fehlermeldungen in GitHub Issues sind öffentlich und setzen ein GitHub-Konto voraus; stellen Sie dort keine Inhalte aus Unterlagen ein und melden Sie Sicherheitslücken vertraulich über die Sicherheitsrichtlinie. Das Programm braucht JavaScript; es lädt keine Skripte, Schriften oder Bibliotheken von fremden Servern.</p>
+<h2>4.1 a) Cloud-KI-Dienste mit Ihrem eigenen Zugang (allgemein)</h2>
+<p>Starten Sie eine Verarbeitung mit einem Cloud-Dienst, sendet Ihr Browser die ausgewählten Scans, Texte und Anweisungen direkt mit Ihrem API-Schlüssel an den Anbieter. Verantwortlich sind Sie bzw. Ihre Dienststelle; es gelten Ihr Vertrag mit dem jeweiligen Cloud-Dienstleister und die Datenschutzhinweise des Anbieters. Ich erhalte hiervon keine Daten. Die folgenden Angaben sollen Ihnen die Entscheidung erleichtern (Stand der Quellen: 30.12.2026).</p>
+<h2>4.1 b) Google Gemini</h2>
+<p>Anbieter: Google (Gemini-API: Google LLC, USA; Vertex AI über den EU-Endpunkt mit Verarbeitung innerhalb der EU; eine Festlegung allein auf Frankfurt ist nicht für alle Modelle möglich). Google LLC ist unter dem EU-US Data Privacy Framework zertifiziert. Bei kostenlosen Kontingenten der Gemini-API darf Google Inhalte nach seinen Bedingungen zur Verbesserung seiner Produkte nutzen, auch durch menschliche Prüfer. Für Nutzende im EWR, in der Schweiz und im Vereinigten Königreich gelten laut den Gemini-API-Zusatzbedingungen jedoch die Regeln der kostenpflichtigen Dienste für alle Dienste: keine Nutzung zur Produktverbesserung, Verarbeitung nach den Auftragsverarbeitungsbedingungen von Google. Google speichert Anfragen, Kontext und Antworten 55 Tage zur Missbrauchserkennung. Zusätzlich kann im eigenen Google-Projekt eine Protokollierung („Logs“) aktiv sein: bei Projekten ab dem 26.10.2026 standardmäßig an, Aufbewahrung bis 55 Tage, in AI Studio unter „Logs and Datasets“ einstell- und abschaltbar; diese Protokolle sind nur im eigenen Projekt sichtbar und werden ohne Ihre Freigabe nicht zur Produktverbesserung genutzt. Über Vertex AI nutzt Google die Daten nicht zum Training; ein Zwischenspeicher im Arbeitsspeicher (höchstens 24 Stunden) lässt sich abschalten. Vertragliche Grundlage: Für die kostenpflichtige Gemini-API (und für Nutzende im EWR auch für die kostenlose) gilt das „Google Data Processing Addendum for Products Where Google is a Data Processor“ (Version 10 vom 07.05.2026); Übermittlungen in die USA stützt Google darin vorrangig auf das Data Privacy Framework, hilfsweise auf Standardvertragsklauseln. Für Vertex AI gelten stattdessen die Google-Cloud-Bedingungen mit dem Cloud Data Processing Addendum. Die allgemeine Google-Datenschutzerklärung gilt für beide Schnittstellen nicht; sie betrifft Google-Konten und Dienste wie die Google-Suche. Für dienstliche Nutzung empfehlen wir Vertex AI in einer EU-Region, weil die Verarbeitung dort in der EU bleibt, Google die Daten nicht zum Training nutzt, sich der Zwischenspeicher abschalten lässt und die Google-Cloud-Bedingungen mit dem Cloud Data Processing Addendum gelten. Bei der Gemini-API (AI Studio) gibt es dagegen keine garantierte Null-Speicherung und keine Wahl der Region. Die Protokollierung zur Missbrauchserkennung behält sich Google allerdings auch bei Vertex AI vor. Weitere Quellen: Google Data Processing Addendum (business.safety.google/processorterms), Liste der erfassten Dienste (business.safety.google/services, Eintrag „Gemini API Paid Services“). Quellen (geprüft am 30.12.2026): <a href="https://ai.google.dev/gemini-api/terms" rel="noopener noreferrer">Gemini-API-Zusatzbedingungen</a>, <a href="https://ai.google.dev/gemini-api/docs/usage-policies" rel="noopener noreferrer">Nutzungsrichtlinien</a>, <a href="https://ai.google.dev/gemini-api/docs/logs-policy" rel="noopener noreferrer">Logs-Richtlinie</a>, <a href="https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention" rel="noopener noreferrer">Vertex AI: Null-Datenaufbewahrung</a>.</p>
+<p>Region bei Vertex AI: Das Programm ist auf „eu“ voreingestellt, die Verarbeitung findet dann in der EU statt. Wählen Sie „global“ oder nutzen Sie den Express-Modus ohne eigenes Projekt, kann Google die Anfrage auch außerhalb der EU verarbeiten; das Programm weist darauf hin. Diese Einstellungen sind nur für Unterlagen bis zum Grenzjahr ohne Schutzgründe gedacht. Bei der Gemini-API über AI Studio lässt sich keine Region wählen; für Unterlagen nach dem Grenzjahr nutzen Sie daher möglichst Vertex AI mit eigenem Projekt.</p>
+<h2>4.1 c) Kontextprüfung Namen und Orte (Grounding mit Google-Suche)</h2>
+<p>Bei der Kontextprüfung schickt das Programm die markierten Namen, Orte und den umgebenden Text an Gemini mit Suchanbindung. Über die Gemini-API speichert Google dabei Anfragen, Kontext und Ausgaben 30 Tage; diese Daten können zur Fehlersuche und zum Testen der Suchanbindung verwendet werden. Über Vertex AI speichert Google aus den Anfragen abgeleitete Suchanfragen bis zu 3 Tage zur Fehlersuche. Beide Speicherungen lassen sich nicht abschalten. Nutzen Sie die Kontextprüfung daher nicht für Namen lebender Personen. Quellen (geprüft am 30.12.2026): <a href="https://ai.google.dev/gemini-api/terms" rel="noopener noreferrer">Gemini-API-Zusatzbedingungen</a>, <a href="https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention" rel="noopener noreferrer">Vertex AI: Null-Datenaufbewahrung</a>.</p>
+<h2>4.1 d) Arbeitsübersetzung</h2>
+<p>Für die Arbeitsübersetzung wird der transkribierte Text an Gemini gesendet. Es gelten die Angaben unter 4.1 b.</p>
+<h2>4.1 e) Batch-Modus</h2>
+<p>Im Batch-Modus lädt das Programm Ihre Scans über die Dateischnittstelle bei Google hoch. Hochgeladene Dateien löscht Google automatisch nach 48 Stunden; sie lassen sich auch vorher löschen. Aufträge, die länger als 48 Stunden warten oder laufen, verfallen. Ergebnisse bleiben standardmäßig 6 Wochen abrufbar und werden dann endgültig gelöscht. Das Programm löscht den Auftrag, die hochgeladenen Bilder, die Auftragsliste und die Ergebnisdatei 48 Stunden nach dem Abholen der Ergebnisse bei Google. Die Löschung läuft, sobald Sie das Programm danach wieder mit Ihrem Gemini-Schlüssel öffnen; dafür merkt es sich die Namen der Aufträge und Dateien in Ihrem Browser. Öffnen Sie es nicht mehr, gelten die genannten Fristen von Google. Quellen (geprüft am 30.12.2026): <a href="https://ai.google.dev/gemini-api/docs/batch-mode" rel="noopener noreferrer">Batch API</a>, <a href="https://ai.google.dev/gemini-api/docs/files" rel="noopener noreferrer">Files API</a>.</p>
+<h2>4.1 f) Anthropic Claude</h2>
+<p>Anbieter: für Kunden im EWR, in der Schweiz und im Vereinigten Königreich Anthropic Ireland, Limited (es gilt irisches Recht); Verarbeitung und Speicherung in den USA. Der Auftragsverarbeitungsvertrag ist automatisch Teil der kommerziellen Bedingungen; als Übermittlungsmechanismus nennt Anthropic EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO), eine Zertifizierung unter dem Data Privacy Framework nennt Anthropic nicht. Anthropic darf Inhalte aus den Diensten nicht zum Training verwenden. Eingaben und Ausgaben über die Schnittstelle löscht Anthropic binnen 30 Tagen; bei Verdacht auf Verstöße gegen die Nutzungsrichtlinie bis zu 2 Jahre, Klassifizierungswerte bis zu 7 Jahre (Stand 01.07.2026). Über Vertex AI legt Anthropic die Aufbewahrung für Claude-Modelle fest; je nach Modell findet keine Protokollierung statt oder eine bis zu 30 Tage (u. a. bei Claude Opus 5.6 und Fable). Die Modelle Claude Opus 5.6, Fable und Mythos setzen über Vertex AI eine Datenweitergabe an Anthropic und eine Aufbewahrung von mindestens 30 Tagen voraus; für personenbezogene Daten sind sie daher nicht geeignet. Für Behörden empfehlen wir Claude über Vertex AI am EU-Endpunkt, von Google selbst betrieben, mit Claude Opus 5.5, Sonnet 5.6, Sonnet 5.5 oder Haiku 5.5. Das Prompt-Caching von Claude ist nur auf Anforderung aktiv und wird nicht gesetzt. Quellen (geprüft am 30.12.2026): <a href="https://www.anthropic.com/legal/commercial-terms" rel="noopener noreferrer">Kommerzielle Bedingungen</a>, <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" rel="noopener noreferrer">Speicherdauer</a>, <a href="https://privacy.claude.com/de/articles/7996862-how-do-i-view-and-sign-your-data-processing-addendum-dpa" rel="noopener noreferrer">Auftragsverarbeitungsvertrag</a>, <a href="https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention" rel="noopener noreferrer">Vertex AI: Null-Datenaufbewahrung</a>.</p>
+<h2>4.1 g) Transkribus</h2>
+<p>Anbieter: READ-COOP SCE mbH, Völser Straße 11, 6020 Innsbruck, Österreich. Hochgeladene Bilder, erkannter Text und Modelle liegen auf Servern in Österreich; insgesamt nennt READ-COOP EU-Server in Österreich und Deutschland. Für diese Daten gibt es keine Übermittlung in ein Drittland. Speicherdauer: Für die Verarbeitungsschnittstelle (Metagrapho) löscht READ-COOP die Daten binnen 48 Stunden nach Abschluss; für die Web- und Desktop-Fassung von Transkribus nennt READ-COOP keine feste Frist. Personenbezogene Daten dürfen nur hochgeladen werden, wenn zuvor ein Auftragsverarbeitungsvertrag mit READ-COOP geschlossen wurde. Die Verbindung läuft über einen Vermittler (Abschnitt 3 b). Quelle (geprüft am 30.12.2026): <a href="https://www.transkribus.org/legal/privacy" rel="noopener noreferrer">Datenschutzrichtlinie Transkribus</a>.</p>
+<h2>4.1 h) Knopf „Suchen“</h2>
+<p>Der Knopf öffnet die Google-Suche in einem neuen Tab, mit dem markierten Begriff in der Adresse. Ab dann gelten die Datenschutzhinweise von Google (Google Ireland Limited). Ich verarbeite dabei nichts. Suchen Sie bitte nicht nach Namen lebender Personen aus geschützten Unterlagen.</p>
+<h2>5. Daten, die Sie mir geben, Speicherdauer und Ihre Rechte</h2>
+<p>Das Programm fragt keine Daten aktiv bei Ihnen ab (z. B. Nutzerkonto, Fragebögen etc.) und braucht keine Anmeldung. Zugangsschlüssel für Cloud-Dienste bleiben in Ihrem Browser (Abschnitt 4 b) und gehen nur an den jeweiligen Anbieter. Personenbezogene Daten erhalte ich nur, wenn Sie mir schreiben.</p>
+<h2>5 a) Kontakt per E-Mail</h2>
+<p>Wenn Sie mir eine E-Mail schreiben, verarbeite ich Ihre Adresse, Ihren Namen, soweit angegeben, und den Inhalt, um Ihre Anfrage zu beantworten. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO; mein berechtigtes Interesse ist die Beantwortung.</p>
+<p>Ich lösche die E-Mail, sobald die Anfrage erledigt ist und keine Aufbewahrungspflicht entgegensteht. Meine Adresse ist ein Gmail-Konto; Ihre Nachricht wird daher bei Google gespeichert, auch bei Google LLC in den USA (Data Privacy Framework, Abschnitt 3 c). Schicken Sie bitte keine Scans oder Inhalte aus Unterlagen per E-Mail. Widerspruchs- und Beseitigungsmöglichkeit: Sie können jederzeit verlangen, dass ich Ihre E-Mails lösche.</p>
+<h2>5 b) Speicherdauern (Übersicht)</h2>
+<table>
+<thead>
+<tr>
+<th>Stelle</th>
+<th>Frist</th>
+<th>Quelle (geprüft an der Quelle am 30.12.2026)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub Pages, IP-Protokolle</td>
+<td>keine feste Angabe; Aufbewahrung, solange für Verträge, gesetzliche Pflichten, Streitbeilegung und Durchsetzung erforderlich</td>
+<td><a href="https://docs.github.com/de/pages/getting-started-with-github-pages/about-github-pages" rel="noopener noreferrer">Über GitHub Pages</a>, <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener noreferrer">GitHub-Datenschutzerklärung</a></td>
+</tr>
+<tr>
+<td>Google Cloud Logging, Vermittler</td>
+<td>10 Tage (eigene Einstellung seit 29.12.2026; Standard wären 30)</td>
+<td>eigene Einstellung</td>
+</tr>
+<tr>
+<td>Gemini-API, Missbrauchserkennung</td>
+<td>55 Tage</td>
+<td><a href="https://ai.google.dev/gemini-api/docs/usage-policies" rel="noopener noreferrer">Gemini-Nutzungsrichtlinien</a></td>
+</tr>
+<tr>
+<td>Gemini-API, „Logs“ im eigenen Projekt</td>
+<td>bis 55 Tage (einstellbar 7/14/28/55), standardmäßig an für Projekte ab 26.10.2026, abschaltbar</td>
+<td><a href="https://ai.google.dev/gemini-api/docs/logs-policy" rel="noopener noreferrer">Logs-Richtlinie</a></td>
+</tr>
+<tr>
+<td>Gemini-API, Grounding mit Google-Suche</td>
+<td>30 Tage, nicht abschaltbar</td>
+<td><a href="https://ai.google.dev/gemini-api/terms" rel="noopener noreferrer">Gemini-API-Zusatzbedingungen</a></td>
+</tr>
+<tr>
+<td>Vertex AI, Grounding mit Google-Suche</td>
+<td>bis 3 Tage (abgeleitete Suchanfragen), nicht abschaltbar</td>
+<td><a href="https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention" rel="noopener noreferrer">Vertex AI: Null-Datenaufbewahrung</a></td>
+</tr>
+<tr>
+<td>Vertex AI, Zwischenspeicher im Arbeitsspeicher</td>
+<td>höchstens 24 Stunden, abschaltbar</td>
+<td>ebenda</td>
+</tr>
+<tr>
+<td>Gemini-Dateischnittstelle (Uploads)</td>
+<td>48 Stunden, vorher manuell löschbar</td>
+<td><a href="https://ai.google.dev/gemini-api/docs/files" rel="noopener noreferrer">Files API</a></td>
+</tr>
+<tr>
+<td>Gemini Batch-Schnittstelle</td>
+<td>Ergebnisse 6 Wochen; Aufträge verfallen nach 48 Stunden</td>
+<td><a href="https://ai.google.dev/gemini-api/docs/batch-mode" rel="noopener noreferrer">Batch API</a></td>
+</tr>
+<tr>
+<td>Anthropic, Schnittstelle</td>
+<td>Löschung binnen 30 Tagen; markierte Inhalte bis 2 Jahre, Klassifizierungswerte bis 7 Jahre (Stand 01.07.2026)</td>
+<td><a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" rel="noopener noreferrer">Anthropic Privacy Center</a></td>
+</tr>
+<tr>
+<td>Claude über Vertex AI</td>
+<td>Opus 5.5, Sonnet 5.6 und 5.5, Haiku 5.5: keine Protokollierung; Opus 5.6, Fable, Mythos: mindestens 30 Tage und Datenweitergabe an Anthropic</td>
+<td><a href="https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention" rel="noopener noreferrer">Vertex AI: Null-Datenaufbewahrung</a></td>
+</tr>
+<tr>
+<td>Transkribus, Verarbeitungsschnittstelle</td>
+<td>Löschung binnen 48 Stunden nach Abschluss (Metagrapho); Web- und Desktop-Fassung: keine feste Frist</td>
+<td><a href="https://www.transkribus.org/legal/privacy" rel="noopener noreferrer">Datenschutzrichtlinie Transkribus</a></td>
+</tr>
+</tbody>
+</table>
+<h2>5 c) Müssen Sie Daten bereitstellen?</h2>
+<p>Sie sind weder gesetzlich noch vertraglich verpflichtet, Daten bereitzustellen. Ohne die technischen Zugriffsdaten (Abschnitt 3 a) kann die Website nicht ausgeliefert werden. Ohne Übermittlung an einen Cloud-Dienst können Sie das Programm lokal oder mit lokalen Modellen nutzen. Das Programm braucht keine Anmeldung; Sie können es anonym nutzen (§ 19 Abs. 2 Telekommunikation-Digitale-Dienste-Datenschutz-Gesetz).</p>
+<h2>5 d) Ihre Rechte und Widerspruchsrecht</h2>
+<p>Ihnen stehen die Rechte auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung (Art. 18) und Unterrichtung der Empfänger über eine Berichtigung, Löschung oder Einschränkung (Art. 19 DSGVO) zu. Ein Recht auf Datenübertragbarkeit (Art. 20) besteht nicht, weil keine Verarbeitung auf einer Einwilligung oder einem Vertrag beruht; aus demselben Grund gibt es keine Einwilligung, die Sie widerrufen müssten. Praktisch liegen bei mir nur Protokolle des Vermittlers (10 Tage, nur bei eingeladenen Testpersonen) und E-Mails vor, die Sie mir geschickt haben. Für eine Auskunft zu Protokollen brauche ich Ihre IP-Adresse und den ungefähren Zeitraum, weil ich die Protokolle sonst keiner Person zuordnen kann (Art. 11 Abs. 2 DSGVO). Für Verarbeitungen durch Cloud-Anbieter mit Ihrem Konto wenden Sie sich bitte an den jeweiligen Anbieter.</p>
+<p><strong>Widerspruchsrecht (Art. 21 DSGVO):</strong> Soweit ich Daten auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeite (Abschnitte 3 a, 3 b, 4 a und 5 a), können Sie jederzeit aus Gründen, die sich aus Ihrer besonderen Situation ergeben, widersprechen. Ich verarbeite die Daten dann nicht mehr, es sei denn, ich kann zwingende schutzwürdige Gründe nachweisen oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen.</p>
+<h2>5 e) Beschwerderecht</h2>
+<p>Sie können sich bei jeder Datenschutz-Aufsichtsbehörde beschweren, insbesondere in dem Mitgliedstaat Ihres Aufenthaltsorts, Ihres Arbeitsplatzes oder des mutmaßlichen Verstoßes (Art. 77 DSGVO). Für mich zuständig ist der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz, Hintere Bleiche 34, 55116 Mainz, www.datenschutz.rlp.de (Anschrift geprüft am 31.12.2026).</p>
+<h2>5 f) Keine automatisierte Entscheidungsfindung</h2>
+<p>Es findet keine automatisierte Entscheidungsfindung einschließlich Profiling nach Art. 22 DSGVO statt. KI-Ergebnisse sind Vorschläge, die als solche gekennzeichnet werden müssen (Art. 50 KI-Verordnung) und die durch Menschen zumindest hinreichend stichprobenmäßig überprüft werden sollten.</p>
+<h2>6. Wie schütze ich Ihre Daten?</h2>
 <ul>
-<li><strong>Google Gemini</strong> (Google AI Studio oder Vertex AI; bei Vertex AI in der von Ihnen gewählten Region, z. B. Frankfurt). Es gelten Ihre Vereinbarungen mit Google.</li>
-<li><strong>Anthropic Claude</strong> (Anthropic PBC, USA). Es gelten Ihre Vereinbarungen mit Anthropic.</li>
-<li><strong>Transkribus</strong> (READ-COOP SCE, Österreich), über einen Vermittler (Google Cloud Function in Frankfurt), weil Transkribus keine direkten Aufrufe aus dem Browser erlaubt. Der Vermittler reicht Anfragen nur durch und speichert keine Inhalte. Durch ihn laufen dabei Ihre Scans, die erkannten Texte und Ihre Transkribus-Anmeldung. Wird der Vermittler des Betreibers dieser Website genutzt, verarbeitet ihn Google Cloud im Auftrag des Betreibers (Auftragsverarbeitung nach Art. 28 DSGVO); Google protokolliert dabei technisch IP-Adresse, aufgerufene Adresse und Zeitpunkt (Voreinstellung: 30 Tage). Archive, die die Anwendung selbst einsetzen, betreiben einen eigenen Vermittler.</li>
-<li><strong>Google-Suche bei der Kontextprüfung</strong> (nur wenn Sie „Kontextprüfung Namen/Orte“ einschalten): Gemini schlägt Namen und Orte aus dem Text in der Google-Suche nach.</li>
-<li><strong>Batch-Modus von Gemini</strong> (halber Preis, Ergebnis später): Die Bilder werden über die Datei-Schnittstelle von Google hochgeladen; Google hält sie nach eigenen Angaben bis zu 48 Stunden und die Ergebnisse des Auftrags bis zu sechs Wochen bereit.</li>
-<li><strong>Knopf „Suchen“ in der Prüfansicht</strong>: öffnet die Google-Suche in einem neuen Tab mit dem markierten Wort. Das geschieht nur auf Ihren Klick.</li>
-<li><strong>Lokaler Modellserver</strong> auf Ihrem eigenen Rechner. Dabei verlassen die Daten Ihren Rechner nicht.</li>
+<li>Verschlüsselung: Die Website ist nur über HTTPS erreichbar; ein Aufruf über HTTP wird automatisch umgestellt. Alle Verbindungen zu KI-Diensten und zum Vermittler laufen verschlüsselt (TLS); Zugangsschlüssel werden nur verschlüsselt übertragen.</li>
+<li>Kein eigener Server für Inhalte: Ihre Scans und Texte werden nicht bei mir gespeichert.</li>
+<li>Sicherheitsrichtlinie im Browser (Content Security Policy): Das Programm darf nur die Dienste ansprechen, die es für die gewählten Funktionen braucht.</li>
+<li>Prüfsumme: Für die Programmdatei wird eine Prüfsumme veröffentlicht, damit Sie prüfen können, dass sie nicht verändert wurde. So geht es: Berechnen Sie nach dem Herunterladen die SHA-256-Prüfsumme der Datei, unter Windows in der Eingabeaufforderung mit <code>certutil -hashfile [Dateiname] SHA256</code>, unter macOS und Linux im Terminal mit <code>shasum -a 256 [Dateiname]</code>. Vergleichen Sie den angezeigten Wert mit dem veröffentlichten (Datei <a href="https://simonschmitz3-89.github.io/Transkriptionspipeline/pruefsummen.txt" rel="noopener noreferrer">pruefsummen.txt</a> auf der Projektseite, je Version neu erzeugt; Dateiname des Programms: programm.html). Stimmen beide Zeichen für Zeichen überein, ist die Datei unverändert; weicht auch nur ein Zeichen ab, nutzen Sie die Datei bitte nicht.</li>
+<li>Bei Fehlern kann die Nutzung einer Version über die Versionsabfrage (4 a) gesperrt werden. Sperren kann nur ich als Anbieter, indem ich die betroffene Version in der Datei „status.json“ als fehlerhaft markiere. Sie selbst müssen dafür nichts tun: Das Programm fragt den Stand bei jedem Start automatisch ab und weist Sie auf die Sperre und eine neuere Version hin. Ohne Internetverbindung entfällt die Abfrage und damit auch die Sperre.</li>
+<li>Minderjährigenschutz: Kinder und Personen unter 18 Jahren sollten ohne Zustimmung der Eltern oder Erziehungsberechtigten keine personenbezogenen Daten an mich übermitteln. Ich fordere keine personenbezogenen Daten von Kindern an, sammle sie nicht und gebe sie nicht weiter.</li>
 </ul>
-<p>Laden Sie keine Unterlagen mit Angaben zu lebenden Personen oder mit laufenden archivischen Schutzfristen in Cloud-Dienste. Die Anwendung fragt dazu die Laufzeit ab und sperrt Cloud-Dienste, wenn Schutzgründe angegeben sind.</p>
-
-<h2>4. Speicherung in Ihrem Browser</h2>
-<p>Die Anwendung speichert in Ihrem Browser (localStorage, sessionStorage, IndexedDB): automatische Sicherungen Ihres Bearbeitungsstands, die Lernkartei, den Namen für das Korrekturprotokoll und Anzeigeeinstellungen. Zugangsschlüssel bleiben nur in diesem Browser-Tab, und nur wenn Sie „Schlüssel für diesen Browser-Tab merken“ ankreuzen; beim Schließen des Tabs werden sie gelöscht. Diese Speicherung ist für die von Ihnen gewünschten Funktionen unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 Telekommunikation-Digitale-Dienste-Datenschutz-Gesetz). Nichts davon wird an den Betreiber übertragen. Löschen können Sie alles mit „Alle lokalen Daten löschen“ unten auf der Programmseite.</p>
-
-<h2>5. Keine Cookies, kein Tracking, keine fremden Inhalte</h2>
-<p>Die Website setzt keine Cookies, nutzt keine Analyse- oder Statistikdienste und lädt keine Schriften oder Skripte von fremden Servern. Die Schriften liegen auf derselben Website. Technisch wird das durch eine Content Security Policy abgesichert, die Verbindungen nur zu den oben genannten Diensten zulässt.</p>
-
-<h2>6. Ihre Rechte</h2>
-<p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Eine automatisierte Entscheidung im Sinne von Art. 22 DSGVO findet nicht statt.</p>
-<p>Sie können sich bei einer Aufsichtsbehörde beschweren, zum Beispiel beim Landesbeauftragten für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz, Hintere Bleiche 34, 55116 Mainz, <a href="https://www.datenschutz.rlp.de">www.datenschutz.rlp.de</a>.</p>
-<footer><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline">Quelltext</a></footer>
+<h2>7. Stand, Änderungen und frühere Fassungen</h2>
+<p>Stand: 31.12.2026, Fassung 1. Ändert sich diese Erklärung, sehen Sie das beim nächsten Programmstart: Oben erscheint einmalig der Hinweis „Die Datenschutzerklärung wurde am … geändert“ mit einem Link auf diese Seite. Neue Programmversionen kündigt derselbe Hinweisbereich gesondert an („Es gibt eine neuere Version …“). Was sich gegenüber der vorigen Fassung geändert hat, steht jeweils oben unter „Neu zu lesen“. Frühere Fassungen: <a href="https://github.com/simonschmitz3-89/Transkriptionspipeline/commits/main/datenschutz.html" rel="noopener noreferrer">Verlauf dieser Seite im Repository</a>.</p>
+<footer>Kein Ersatz für Rechtsberatung. Die Erklärung beschreibt die Transkriptionspipeline in der jeweils aktuellen Version.</footer>
 </body>
 </html>

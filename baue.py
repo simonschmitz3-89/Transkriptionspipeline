@@ -51,7 +51,7 @@ VERBINDUNGEN = [
 
 
 def pruefsumme_und_status(version: str, baustand: str) -> None:
-    """P9/T4/G6 (Sicherheitsmodul, 26.12.2026): Prüfsumme der Programmdatei und status.json schreiben.
+    """P9/T4/G6 (Sicherheits- und Rechtsmodul, 26.12.2026): Prüfsumme der Programmdatei und status.json schreiben.
     status.json fragt jedes Programm beim Start ab (Versionshinweis, Sperre). Die Sperre selbst steht in
     sperre.json und wird nur nach Regel G6 geändert (sicherheitsmodul/richtlinien/sperre.md)."""
     import hashlib
@@ -65,6 +65,13 @@ def pruefsumme_und_status(version: str, baustand: str) -> None:
     sperre = json.loads(sperre_datei.read_text(encoding="utf-8")) if sperre_datei.exists() else {"aktiv": False}
     status = {"anwendung": "Transkriptionspipeline", "version": version, "gebaut": baustand,
               "programm_sha256": summe, "sperre": sperre}
+    # Stand der Datenschutzerklärung (31.12.2026): steht in datenschutz.html als <meta name="datenschutz-stand" content="JJJJ-MM-TT">;
+    # das Programm zeigt bei einer Änderung einmal je Browser einen Hinweis.
+    import re
+    ds = HIER / "datenschutz.html"
+    m = re.search(r'<meta name="datenschutz-stand" content="(\d{4}-\d{2}-\d{2})">', ds.read_text(encoding="utf-8")) if ds.exists() else None
+    if m:
+        status["datenschutz_stand"] = m.group(1)
     (HIER / "status.json").write_text(json.dumps(status, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
